@@ -124,7 +124,7 @@ private fun Dock(nav: Navegador, modifier: Modifier) {
             .shadow(18.dp, RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
             .background(p.vidrio)
-            .border(1.dp, p.linea, RoundedCornerShape(24.dp))
+            .border(1.dp, bordeLuz(p), RoundedCornerShape(24.dp))
             .padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

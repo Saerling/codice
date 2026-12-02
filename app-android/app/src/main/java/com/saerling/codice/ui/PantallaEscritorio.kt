@@ -48,7 +48,7 @@ fun PantallaEscritorio(nav: Navegador) {
     val pr by a.repo.proyecto.collectAsState()
     val tarea by a.musa.tarea.collectAsState()
     val hoy = LocalDate.now()
-    val fecha = hoy.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("es"))).replaceFirstChar { it.uppercase() }
+    val fecha = hoy.format(DateTimeFormatter.ofPattern("EEEE · d MMM", Locale.forLanguageTag("es"))).replaceFirstChar { it.uppercase() }
     val hora = java.time.LocalTime.now().hour
     val saludo = when (hora) { in 5..11 -> "Buenos días"; in 12..18 -> "Buenas tardes"; else -> "Buenas noches" }
 
@@ -58,8 +58,8 @@ fun PantallaEscritorio(nav: Navegador) {
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(fecha, style = Tipo.pequeno, color = p.tenue)
-                Text(saludo, style = Tipo.titulo, color = p.texto)
+                Text(fecha.uppercase(), style = Tipo.antetitulo, color = p.tenue)
+                Text(saludo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(top = 2.dp))
             }
             BotonIcono(Iconos.ajustes, "Ajustes") { nav.ir(Ruta.Ajustes) }
         }
@@ -82,6 +82,21 @@ fun PantallaEscritorio(nav: Navegador) {
                     Barra(frac)
                 }
             }
+        }
+
+        // Pista adaptativa: cambia según cómo va el día.
+        val hoyPalabras = pr.palabrasHoy()
+        val meta = pr.ajustes.metaDiaria
+        val pista = when {
+            hoyPalabras == 0 && pr.racha() > 0 -> "Aún no escribes hoy: unas líneas bastan para no romper la racha de ${pr.racha()} días."
+            hoyPalabras == 0 -> "Hoy es buen día para empezar una racha."
+            hoyPalabras < meta -> "Te faltan ${meta - hoyPalabras} palabras para tu meta de hoy."
+            else -> "Meta cumplida. Lo que escribas ahora es extra."
+        }
+        Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(pista, style = Tipo.pequeno, color = p.texto2)
         }
 
         // Continuar

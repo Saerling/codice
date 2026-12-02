@@ -37,6 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -61,12 +66,33 @@ fun Tarjeta(
         modifier
             .clip(RoundedCornerShape(18.dp))
             .background(p.tarjeta)
-            .border(1.dp, p.linea, RoundedCornerShape(18.dp))
+            .border(1.dp, bordeLuz(p), RoundedCornerShape(18.dp))
             .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
             .padding(relleno),
         content = contenido,
     )
 }
+
+/** Profundidad por tono, no por sombra: un filo de luz arriba que se apaga hacia abajo. */
+fun bordeLuz(p: Paleta): Brush = Brush.verticalGradient(
+    listOf(if (p.claro) Color.White.copy(alpha = 0.9f) else p.texto.copy(alpha = 0.10f), p.linea),
+)
+
+// ---- Grano de papel (muy sutil) para el editor ----
+private val pincelGrano: ShaderBrush by lazy {
+    val n = 128
+    val azar = java.util.Random(7)
+    val px = IntArray(n * n) {
+        val alfa = azar.nextInt(16)
+        val tono = if (azar.nextBoolean()) 0xFFFFFF else 0x000000
+        (alfa shl 24) or tono
+    }
+    val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    bmp.setPixels(px, 0, n, 0, 0, n, n)
+    ShaderBrush(ImageShader(bmp.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+}
+
+fun Modifier.papel(p: Paleta): Modifier = this.background(p.fondo).drawBehind { drawRect(pincelGrano) }
 
 enum class TonoChip { NEUTRO, ACENTO, VERDE, AMARILLO, ROJO, NARANJA, MORADO }
 

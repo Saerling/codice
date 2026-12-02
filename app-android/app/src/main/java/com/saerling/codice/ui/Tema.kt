@@ -55,7 +55,7 @@ val PaletaOscura = Paleta(
     acento2 = Color(0xFF81A1C1),
     acento3 = Color(0xFF5E81AC),
     sobreAcento = Color(0xFF2E3440),
-    vidrio = Color(0xE63B4252),
+    vidrio = Color(0xD93B4252),
     tinta = Color(0xFFE5E9F0),
 )
 
@@ -72,7 +72,7 @@ val PaletaClara = Paleta(
     acento2 = Color(0xFF81A1C1),
     acento3 = Color(0xFF4C6A93),
     sobreAcento = Color(0xFFF3F5F8),
-    vidrio = Color(0xEBF3F5F8),
+    vidrio = Color(0xDDF3F5F8),
     tinta = Color(0xFF2E3440),
     amarillo = Color(0xFFB8913A),
     verde = Color(0xFF6E9A52),
@@ -96,7 +96,9 @@ val Literata = FontFamily(
 )
 
 object Tipo {
-    val titulo = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 27.sp, letterSpacing = (-0.025).em, lineHeight = 31.sp)
+    // v0.2: títulos en serif (tendencia editorial / type-first); la interfaz sigue en Inter.
+    val titulo = TextStyle(fontFamily = Literata, fontWeight = FontWeight.SemiBold, fontSize = 29.sp, letterSpacing = (-0.012).em, lineHeight = 34.sp)
+    val antetitulo = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, letterSpacing = 0.14.em)
     val subtitulo = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, letterSpacing = (-0.01).em)
     val cuerpo = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 13.5.sp, lineHeight = 19.sp)
     val fuerte = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, lineHeight = 19.sp)

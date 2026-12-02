@@ -1,6 +1,15 @@
 package com.saerling.codice.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -22,8 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,6 +108,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     val rangosAviso = remember(avisos, valor.text) { rangosDeAvisos(avisos, pr.hechos.filter { it.escenaId == escenaId }.map { it.texto to it.cita }, valor.text) }
     val transformacion = remember(analisis, rangosAviso, p) { Resaltado(analisis.marcas, rangosAviso, p) }
 
+    Box(Modifier.fillMaxSize().papel(p)) {
     Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
         // Barra superior
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -117,28 +125,20 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                 Spacer(Modifier.width(4.dp))
             }
             Icon(Iconos.foco, "Modo foco", tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
-            Box {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { menuMusa = true }, contentAlignment = Alignment.Center) {
-                    Orbe(20.dp, pensando = tarea != null)
-                }
-                MenuMusa(menuMusa, { menuMusa = false }) { accion ->
-                    menuMusa = false
-                    a.repo.guardarTexto(escenaId, valor.text)
-                    a.conMusa {
-                        when (accion) {
-                            0 -> a.musa.revisarEscena(escenaId).let { r -> if (r.avisos + r.nuevas + r.hechos == 0) "Revisada: todo en orden." else "Revisada: ${r.avisos} avisos, ${r.nuevas} cosas nuevas, ${r.hechos} hechos." }
-                            1 -> "Lector beta: ${a.musa.lectorBeta(escenaId)} observaciones."
-                            else -> a.musa.realismo(escenaId).let { n -> if (n == 0) "Lógica y ciencia: nada raro." else "Lógica y ciencia: $n observaciones." }
-                        }
-                    }
-                }
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { menuMusa = true }, contentAlignment = Alignment.Center) {
+                Orbe(20.dp, pensando = tarea != null)
             }
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(p.control)) {
             Box(Modifier.fillMaxWidth((pr.palabrasHoy().toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).background(p.acento))
         }
 
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          // En tablet el texto no pasa de ~65 caracteres por línea.
+          Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
             if (tarea != null) {
                 Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Orbe(14.dp, pensando = true)
@@ -173,6 +173,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                     }
                 },
             )
+          }
         }
 
         if (!foco) Leyenda(analisis)
@@ -180,14 +181,74 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
             alInsertar = { antes, despues -> valor = envolver(valor, antes, despues) },
         )
     }
+    HojaMusa(menuMusa, alCerrar = { menuMusa = false }) { accion ->
+        menuMusa = false
+        a.repo.guardarTexto(escenaId, valor.text)
+        a.conMusa {
+            when (accion) {
+                0 -> a.musa.revisarEscena(escenaId).let { r -> if (r.avisos + r.nuevas + r.hechos == 0) "Revisada: todo en orden." else "Revisada: ${r.avisos} avisos, ${r.nuevas} cosas nuevas, ${r.hechos} hechos." }
+                1 -> "Lector beta: ${a.musa.lectorBeta(escenaId)} observaciones."
+                else -> a.musa.realismo(escenaId).let { n -> if (n == 0) "Lógica y ciencia: nada raro." else "Lógica y ciencia: $n observaciones." }
+            }
+        }
+    }
+    }
+}
+
+/** Hoja inferior de vidrio con las acciones de la Musa (al alcance del pulgar). */
+@Composable
+private fun BoxScope.HojaMusa(abierta: Boolean, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
+    val p = nord
+    AnimatedVisibility(abierta, enter = fadeIn(), exit = fadeOut()) {
+        Box(Modifier.fillMaxSize().background(Color(0x73141720)).clickable(onClick = alCerrar))
+    }
+    AnimatedVisibility(
+        abierta,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically { it } + fadeIn(),
+        exit = slideOutVertically { it } + fadeOut(),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().widthIn(max = 640.dp)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(p.tarjeta.copy(alpha = 0.97f))
+                .border(1.dp, Brush.verticalGradient(listOf(p.texto.copy(alpha = 0.14f), Color.Transparent)), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .clickable(enabled = false) {}
+                .navigationBarsPadding()
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).clip(RoundedCornerShape(4.dp)).background(p.borde))
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Orbe(26.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("¿Qué hago con esta escena?", style = Tipo.subtitulo.copy(fontFamily = Literata), color = p.texto)
+                    Text("La Musa corre en tu teléfono", style = Tipo.diminuto, color = p.tenue)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OpcionHoja(Iconos.alerta, p.rojo, "Revisar continuidad", "Hechos, entidades nuevas y reglas de magia") { alElegir(0) }
+            OpcionHoja(Iconos.ojo, p.acento, "Lector beta", "Dónde se cae la atención, qué falta") { alElegir(1) }
+            OpcionHoja(Iconos.ciencia, p.naranja, "Lógica y ciencia", "Viajes, física y cuentas, con herramientas") { alElegir(2) }
+        }
+    }
 }
 
 @Composable
-private fun MenuMusa(abierto: Boolean, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
-    DropdownMenu(expanded = abierto, onDismissRequest = alCerrar) {
-        DropdownMenuItem(text = { Text("Revisar escena (continuidad)") }, leadingIcon = { Icon(Iconos.alerta, null) }, onClick = { alElegir(0) })
-        DropdownMenuItem(text = { Text("Lector beta") }, leadingIcon = { Icon(Iconos.ojo, null) }, onClick = { alElegir(1) })
-        DropdownMenuItem(text = { Text("Lógica y ciencia") }, leadingIcon = { Icon(Iconos.ciencia, null) }, onClick = { alElegir(2) })
+private fun OpcionHoja(icono: androidx.compose.ui.graphics.vector.ImageVector, color: Color, titulo: String, detalle: String, alPulsar: () -> Unit) {
+    val p = nord
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = alPulsar).padding(vertical = 11.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CuadroIcono(icono, color, 34.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Tipo.fuerte, color = p.texto)
+            Text(detalle, style = Tipo.pequeno, color = p.tenue)
+        }
+        Icon(Iconos.derecha, null, tint = p.tenue, modifier = Modifier.size(15.dp))
     }
 }
 

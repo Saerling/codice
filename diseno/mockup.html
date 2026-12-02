@@ -252,6 +252,35 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
 .tablet .dock{bottom:20px}
 .mini{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:10px;font-size:12.3px;line-height:1.45;color:var(--tx2)}
 .mini .h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:650;margin-bottom:5px;color:var(--tx)}
+
+/* ===== v0.2 · editorial + vidrio 2.0 (tendencias 2026) ===== */
+.t1{font-family:var(--serif);font-weight:600;font-size:29px;letter-spacing:-.012em}
+.t2{font-family:var(--serif);font-weight:600;letter-spacing:-.005em}
+.kick{font-size:10.5px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.card{box-shadow:inset 0 1px 0 rgba(255,255,255,.035);border-color:rgba(216,222,233,.07)}
+body.light .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.dock{background:rgba(46,52,64,.52);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid rgba(236,239,244,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px -12px rgba(0,0,0,.6)}
+body.light .dock{background:rgba(243,245,248,.6);border-color:rgba(46,52,64,.08)}
+.dock a.w{box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.paper::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.paper .scr{z-index:1}
+.prose p.first{text-indent:0}
+.prose p.first::first-letter{float:left;font-size:3.2em;line-height:.86;padding:5px 4px 0 0;color:var(--ac);font-weight:600}
+.hint{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--tx2);margin:12px 2px 0}
+.hint .spark{flex:none}
+.scrim{position:absolute;inset:0;background:rgba(20,23,29,.45);z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;border-radius:28px 28px 0 0;padding:10px 18px 26px;
+  background:rgba(59,66,82,.86);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);
+  border-top:1px solid rgba(236,239,244,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+body.light .sheet{background:rgba(243,245,248,.9)}
+.sheet .grab{width:38px;height:4px;border-radius:4px;background:var(--s3);margin:0 auto 14px}
+.sheet .op{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+.sheet .op:first-of-type{border-top:0}
+.sheet .op b{display:block;font-size:13.5px;font-weight:600}
+.sheet .op span{font-size:11.5px;color:var(--mut)}
+.sheet .op .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
 </style>
 </head>
 <body>
@@ -301,10 +330,10 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
 </span></div></template>
 
 <header class="g-head">
-  <div class="g-brand"><div class="orb l"></div><div><h1>Códice</h1><p>Diseño preliminar v0.1 · app para escritores con modelo local · 2 dic 2026</p></div></div>
+  <div class="g-brand"><div class="orb l"></div><div><h1>Códice</h1><p>Diseño v0.2 · app para escritores con modelo local · 2 dic 2026</p></div></div>
   <div class="toggle"><button data-theme="dark" class="on">Nord oscuro</button><button data-theme="light">Nord claro</button></div>
 </header>
-<section class="g-intro"><p>Ocho pantallas de teléfono y una vista de tablet. La idea central: <b>Musa</b>, un modelo que corre en el celular, lee todo tu proyecto y trabaja dentro de cada módulo (manuscrito, editor, mundo, línea de tiempo y metas) sin escribir tu prosa por ti. El contenido de ejemplo usa elementos de tu novela; lo demás es relleno.</p></section>
+<section class="g-intro"><p><b>v0.2:</b> títulos en serif (editorial), vidrio solo en el dock y las hojas, superficies por tono y no por sombra, hoja inferior para la Musa, papel con grano en el editor y una pista adaptativa en el Escritorio. Ocho pantallas de teléfono y una vista de tablet. La idea central: <b>Musa</b>, un modelo que corre en el celular, lee todo tu proyecto y trabaja dentro de cada módulo (manuscrito, editor, mundo, línea de tiempo y metas) sin escribir tu prosa por ti. El contenido de ejemplo usa elementos de tu novela; lo demás es relleno.</p></section>
 
 <section class="g-grid">
 
@@ -312,7 +341,7 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
 <figure class="shot"><div class="phone" data-sb>
 <div class="scr">
   <div class="row between" style="margin:4px 0 16px">
-    <div><div class="mut sm">Miércoles, 2 de diciembre</div><div class="t1">Buenas noches</div></div>
+    <div><div class="kick">Miércoles · 2 dic</div><div class="t1" style="margin-top:3px">Buenas noches</div></div>
     <div class="row"><div class="iconbtn"><svg class="ic s"><use href="#i-bell"/></svg></div><div class="avatar">S</div></div>
   </div>
 
@@ -329,7 +358,8 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
     </div>
   </div>
 
-  <button class="btn pri" style="width:100%;margin:10px 0;padding:13px 14px;border-radius:15px;justify-content:space-between">
+  <div class="hint"><svg class="ic xs spark"><use href="#i-spark"/></svg><span>Te faltan 338 palabras para tu meta de hoy. Vas bien.</span></div>
+  <button class="btn pri" style="width:100%;margin:8px 0 10px;padding:13px 14px;border-radius:15px;justify-content:space-between">
     <span class="row" style="gap:10px"><svg class="ic"><use href="#i-pen"/></svg><span style="text-align:left">Continuar<br><span style="font-weight:500;font-size:11.5px;opacity:.75">Cap. 3 · Esc. 2 — Círculo y Núcleo</span></span></span>
     <svg class="ic"><use href="#i-right"/></svg>
   </button>
@@ -384,7 +414,7 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
 <figcaption><b><span>02</span>Manuscrito</b>Partes, capítulos y escenas con estado, conteo y POV. Se reordena arrastrando. La Musa escribe la sinopsis de cada escena para el tablero.</figcaption></figure>
 
 <!-- 3 EDITOR -->
-<figure class="shot"><div class="phone" data-sb>
+<figure class="shot"><div class="phone paper" data-sb>
 <div class="scr">
   <div class="etop">
     <svg class="ic"><use href="#i-left"/></svg>
@@ -393,7 +423,7 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
   </div>
   <div class="thin"><i></i></div>
   <div class="prose">
-    <p>Kaelen trazó el primer círculo con la punta del dedo, como quien copia una letra que todavía no entiende. <span class="m-mul">Entonces</span> la runa se encendió: apenas un hilo de luz azul.</p>
+    <p class="first">Kaelen trazó el primer círculo con la punta del dedo, como quien copia una letra que todavía no entiende. <span class="m-mul">Entonces</span> la runa se encendió: apenas un hilo de luz azul.</p>
     <p>—No lo empujes —dijo Ilse—. El Círculo no se fuerza. Se ordena.</p>
     <p>Él asintió sin escucharla. <span class="m-con">Llevaba una década estudiando runas</span>, y algo en el patrón le resultaba <span class="m-adv">extrañamente</span> familiar.</p>
     <div class="mcard">
@@ -407,7 +437,42 @@ body.light .c-yel{color:#A57F2A}body.light .c-grn{color:#5F8A43}
   <div class="kbar"><span>B</span><span style="font-style:italic;font-family:var(--serif)">I</span><span>—</span><span>@</span><div class="div"></div><svg class="ic"><use href="#i-note"/></svg><svg class="ic"><use href="#i-mic"/></svg><svg class="ic" style="color:var(--ac)"><use href="#i-spark"/></svg></div>
 </div>
 </div>
-<figcaption><b><span>03</span>Editor</b>Modo foco sin dock. Las marcas de estilo son instantáneas y sin IA; la Musa avisa la continuidad en línea. Si respondes «sí, de su otra vida», lo guarda como hecho y no vuelve a preguntar.</figcaption></figure>
+<figcaption><b><span>03</span>Editor</b>Papel con grano muy sutil y letra capitular al inicio de la escena (estilo editorial). Marcas de estilo instantáneas; la Musa avisa la continuidad en línea.</figcaption></figure>
+
+<!-- 3b HOJA -->
+<figure class="shot"><div class="phone paper" data-sb>
+<div class="scr">
+  <div class="etop">
+    <svg class="ic"><use href="#i-left"/></svg>
+    <div class="ti"><b>Círculo y Núcleo</b><span>Cap. 3 · Esc. 2 · 1 284 palabras · +412 hoy</span></div>
+    <svg class="ic mut"><use href="#i-focus"/></svg><div class="orb s"></div>
+  </div>
+  <div class="thin"><i></i></div>
+  <div class="prose">
+    <p class="first">Kaelen trazó el primer círculo con la punta del dedo, como quien copia una letra que todavía no entiende. <span class="m-mul">Entonces</span> la runa se encendió: apenas un hilo de luz azul.</p>
+    <p>—No lo empujes —dijo Ilse—. El Círculo no se fuerza. Se ordena.</p>
+    <p>Él asintió sin escucharla. <span class="m-con">Llevaba una década estudiando runas</span>, y algo en el patrón le resultaba <span class="m-adv">extrañamente</span> familiar.</p>
+    <div class="mcard">
+      <div class="h"><svg class="ic xs"><use href="#i-alert"/></svg>Continuidad</div>
+      <p>En el cap. 1 Kaelen tiene 6 años y aquí lleva «una década» con las runas. ¿Hablas de su vida anterior?</p>
+      <div class="acts"><button class="btn sm pri">Sí, de su otra vida</button><button class="btn sm">Ver cap. 1</button><button class="btn sm" style="background:none;color:var(--mut)">Ignorar</button></div>
+    </div>
+    <p><span class="m-mul">Entonces</span> sintió el tirón bajo el esternón. <span class="m-adv">Lentamente</span>, la luz se volvió más densa.</p>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="row" style="gap:10px;margin-bottom:10px"><div class="orb"></div><div><b style="font-size:15px;font-family:var(--serif)">¿Qué hago con esta escena?</b><div class="xs mut">Gemma 4 E2B · en el teléfono</div></div></div>
+    <div class="op"><div class="ico c-red"><svg class="ic s"><use href="#i-alert"/></svg></div><div style="flex:1"><b>Revisar continuidad</b><span>Hechos, entidades nuevas y reglas de magia</span></div><svg class="ic s mut"><use href="#i-right"/></svg></div>
+    <div class="op"><div class="ico c-ac"><svg class="ic s"><use href="#i-eye"/></svg></div><div style="flex:1"><b>Lector beta</b><span>Dónde se cae la atención, qué falta</span></div><svg class="ic s mut"><use href="#i-right"/></svg></div>
+    <div class="op"><div class="ico c-org"><svg class="ic s"><use href="#i-pulse"/></svg></div><div style="flex:1"><b>Lógica y ciencia</b><span>Viajes, física, cuentas · con herramientas</span></div><svg class="ic s mut"><use href="#i-right"/></svg></div>
+    <div class="op"><div class="ico c-pur"><svg class="ic s"><use href="#i-quote"/></svg></div><div style="flex:1"><b>Voz de personajes</b><span>Diálogos que no suenan a quien los dice</span></div><svg class="ic s mut"><use href="#i-right"/></svg></div>
+  </div>
+  <div class="legend"><span class="chip c-org">Muletillas 2</span><span class="chip c-pur">-mente 2</span><span class="chip">Frase ≈14 pal.</span><span class="chip">Diálogo 18 %</span></div>
+  <div class="kbar"><span>B</span><span style="font-style:italic;font-family:var(--serif)">I</span><span>—</span><span>@</span><div class="div"></div><svg class="ic"><use href="#i-note"/></svg><svg class="ic"><use href="#i-mic"/></svg><svg class="ic" style="color:var(--ac)"><use href="#i-spark"/></svg></div>
+</div>
+</div>
+<figcaption><b><span>03b</span>Hoja de la Musa</b>Al tocar el orbe sube una hoja de vidrio desde abajo, al alcance del pulgar, en lugar de un menú pequeño arriba. El texto sigue visible detrás.</figcaption></figure>
 
 <!-- 4 MUSA -->
 <figure class="shot"><div class="phone" data-sb>
