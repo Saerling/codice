@@ -1,0 +1,16 @@
+<proyecto>{{proyecto}}</proyecto>
+<existentes>{{existentes}}</existentes>
+<escena id="{{id}}">
+{{escena}}
+</escena>
+<tarea>
+Analiza la escena {{id}}.
+- "tarjeta": una o dos frases en presente, máximo 25 palabras, para el tablero.
+- "resumen": hasta 80 palabras; di qué cambia al final respecto al inicio.
+- "pov": personaje desde cuyo punto de vista se narra (o "narrador").
+- "personajes" y "lugar" que aparecen.
+- "eventos": hechos de la línea de tiempo con su momento si el texto lo dice ("Año 6", "esa noche", "seis años después").
+- "nuevas": personajes, lugares, facciones, objetos, sistemas o términos del mundo que NO están en <existentes>. Nada genérico ("un aldeano"). Descripción de máximo 12 palabras sacada del texto.
+Responde solo con este JSON:
+{"tarjeta":"","resumen":"","pov":"","personajes":[],"lugar":"","eventos":[{"titulo":"","momento":""}],"nuevas":[{"nombre":"","tipo":"personaje|lugar|faccion|objeto|sistema|termino","descripcion":""}]}
+</tarea>

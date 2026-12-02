@@ -1,0 +1,9 @@
+<fichas>{{fichas}}</fichas>
+<escena id="{{id}}">
+{{escena}}
+</escena>
+<tarea>
+Extrae los hechos verificables que la escena {{id}} establece sobre personajes, lugares, objetos o reglas: edad, aspecto, parentesco, lo que alguien sabe o ignora, dónde está, qué puede hacer con la magia, cuánto tiempo pasó. Solo hechos explícitos, no interpretaciones. Copia en "cita" la frase exacta del texto que lo sostiene.
+Responde solo con este JSON:
+{"hechos":[{"entidad":"","texto":"","cita":""}]}
+</tarea>

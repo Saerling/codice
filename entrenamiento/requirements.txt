@@ -1,0 +1,6 @@
+# Preparación de datos (cualquier PC, sin GPU)
+requests>=2.31
+tqdm>=4.66
+
+# Entrenamiento y evaluación (Kaggle/Colab con GPU)
+# Se instalan desde el notebook: unsloth, trl, datasets, transformers, peft, bitsandbytes

@@ -1,0 +1,52 @@
+# Preguntas generales para que el modelo NO olvide lo que ya sabe (repaso).
+# El paso 5 hace que el modelo base las responda y esas respuestas se mezclan en el entrenamiento.
+¿Por qué el cielo es azul?
+Explica la diferencia entre masa y peso con un ejemplo.
+¿Cuánto tarda la luz del Sol en llegar a la Tierra y por qué?
+¿Qué es un silogismo? Da un ejemplo válido y uno inválido.
+Si todos los magos saben leer y Tobías no sabe leer, ¿qué se puede concluir?
+¿Qué es una falacia ad hominem?
+¿Cómo funcionan las mareas?
+¿Por qué hay estaciones del año?
+¿Qué pasa en el cuerpo durante una hipotermia?
+¿Cuánto puede recorrer una persona a pie en un día?
+¿Cómo se forja una espada de acero?
+¿Qué diferencia hay entre una ballesta y un arco largo?
+¿Qué es la pólvora y cuándo se usó en Europa?
+¿Por qué el hierro se oxida?
+¿Cómo se calcula la probabilidad de sacar dos seises con dos dados?
+Explica la tercera ley de Newton con un ejemplo cotidiano.
+¿Qué es la entropía en palabras sencillas?
+¿Por qué la Luna siempre muestra la misma cara?
+¿Qué es un eclipse lunar?
+¿Cómo funciona un astrolabio?
+¿Qué es el método científico?
+¿Qué diferencia hay entre correlación y causalidad?
+¿Qué es una paradoja? Explica la paradoja del mentiroso.
+¿Cuál es la diferencia entre deducción e inducción?
+¿Qué causa los relámpagos?
+¿Cómo se conservaban los alimentos en la Edad Media?
+¿Qué enfermedades eran comunes en las ciudades medievales y por qué?
+¿Cómo funciona un molino de agua?
+¿Qué es el punto de vista en narrativa y qué tipos hay?
+¿Qué es un arco de personaje?
+¿Qué significa "mostrar, no contar"? Da un ejemplo.
+¿Qué es el ritmo narrativo y cómo se acelera o se frena?
+¿Qué es un MacGuffin?
+¿Qué es la estructura en tres actos?
+¿Qué diferencia hay entre narrador omnisciente y narrador en primera persona?
+¿Para qué sirve un prólogo y cuándo sobra?
+¿Cómo se escribe un buen diálogo?
+¿Qué es la suspensión de la incredulidad?
+¿Qué hace verosímil un sistema de magia?
+¿Qué son las leyes de Sanderson sobre la magia?
+Corrige la lógica: "Si llueve, el suelo se moja. El suelo está mojado, luego llovió."
+¿Cuántos días tarda un barco de vela en cruzar el Atlántico y de qué depende?
+¿Cuál es la velocidad aproximada de un caballo al trote y al galope?
+¿Por qué un ejército avanza más lento que un viajero solo?
+¿Cómo afecta la altitud a la respiración y al fuego?
+¿Qué es la fotosíntesis?
+¿Cómo se forma un arcoíris?
+¿Qué es la inflación en economía?
+¿Cómo funcionaba el trueque y por qué apareció la moneda?
+¿Qué es un sistema feudal?

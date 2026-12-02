@@ -1,0 +1,97 @@
+package com.saerling.codice.ia
+
+import android.content.Context
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+sealed interface EstadoMotor {
+    data object Apagado : EstadoMotor
+    data object Cargando : EstadoMotor
+    data class Listo(val archivo: String, val backend: String) : EstadoMotor
+    data class Error(val mensaje: String) : EstadoMotor
+}
+
+/**
+ * Corre el modelo (.litertlm) en el teléfono con LiteRT-LM.
+ * Cada tarea abre una conversación nueva y sin historial: los prompts de la Musa
+ * llevan todo el contexto que necesitan, igual que en el entrenamiento.
+ */
+class MotorLocal(private val ctx: Context) : GeneradorTexto {
+
+    private val _estado = MutableStateFlow<EstadoMotor>(EstadoMotor.Apagado)
+    val estado: StateFlow<EstadoMotor> = _estado.asStateFlow()
+
+    private var engine: Engine? = null
+    private val cerrojo = Mutex()
+
+    override val listo: Boolean get() = engine != null
+
+    /** Intenta con GPU y, si falla, con CPU. Tarda unos segundos: siempre fuera del hilo principal. */
+    suspend fun cargar(archivo: File, gpu: Boolean, maxTokens: Int) = withContext(Dispatchers.IO) {
+        cerrojo.withLock {
+            runCatching { engine?.close() }
+            engine = null
+            _estado.value = EstadoMotor.Cargando
+            var ultimoError: Throwable? = null
+            for (backend in if (gpu) listOf("GPU", "CPU") else listOf("CPU")) {
+                try {
+                    val config = EngineConfig(
+                        modelPath = archivo.absolutePath,
+                        backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
+                        cacheDir = ctx.cacheDir.path,
+                        maxNumTokens = maxTokens,
+                    )
+                    val nuevo = Engine(config)
+                    nuevo.initialize()
+                    engine = nuevo
+                    _estado.value = EstadoMotor.Listo(archivo.name, backend)
+                    return@withLock
+                } catch (t: Throwable) {
+                    ultimoError = t
+                }
+            }
+            _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")
+        }
+    }
+
+    override suspend fun generar(
+        sistema: String,
+        prompt: String,
+        temperatura: Double,
+        alAvanzar: ((String) -> Unit)?,
+    ): String = withContext(Dispatchers.IO) {
+        cerrojo.withLock {
+            val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
+            val config = ConversationConfig(
+                systemInstruction = Contents.of(sistema),
+                samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
+            )
+            motor.createConversation(config).use { conversacion ->
+                val sb = StringBuilder()
+                conversacion.sendMessageAsync(prompt).collect { trozo ->
+                    sb.append(trozo.toString())
+                    alAvanzar?.invoke(sb.toString())
+                }
+                sb.toString()
+            }
+        }
+    }
+
+    fun liberar() {
+        runCatching { engine?.close() }
+        engine = null
+        _estado.value = EstadoMotor.Apagado
+    }
+}

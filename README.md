@@ -1,0 +1,56 @@
+# Códice — app para escritores con un modelo local
+
+**v0.1 · 2 de diciembre de 2026**
+
+App Android para novelistas con **la Musa**, un modelo que corre en el celular (Gemma 4 E2B, o la versión que entrenes) y trabaja dentro de cada función. Lee todo tu proyecto, propone fichas, recuerda los hechos de tu mundo, detecta contradicciones y huecos en tus reglas de magia, razona con lógica y ciencia, y consulta Wikipedia cuando hace falta. **No escribe tu prosa por ti**: el modo Taller, que sí genera ideas, está apagado por defecto.
+
+## Qué hay aquí
+
+```
+codice/
+├── .github/workflows/build.yml   compila el APK en GitHub Actions
+├── app-android/                  el proyecto Android completo (Kotlin + Compose)
+├── entrenamiento/                pipeline para entrenar la Musa (Kaggle/Colab)
+├── diseno/                       mockup HTML y capturas
+├── FUNCIONES.md                  todas las funciones y qué hace la Musa en cada una
+├── ARQUITECTURA.md               cómo está hecho por dentro
+└── ROADMAP.md                    qué está hecho y qué sigue
+```
+
+## Compilar la app (sin Android Studio)
+
+1. Crea un repositorio en GitHub (por ejemplo `Saerling/codice`) y sube **todo el contenido de esta carpeta**, con `.github` incluido.
+2. GitHub Actions corre las pruebas y compila el APK de depuración en cada `push` a `main`.
+3. Descárgalo en *Actions › último run › Artifacts › codice-debug* e instálalo.
+
+Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.18.1, minSdk 29.
+
+**Ojo:** el proyecto no se pudo compilar aquí (no hay acceso a los repositorios de Google). La lógica sin Android (JSON, analizador de estilo, herramientas, repositorio y la Musa con un modelo simulado) sí está compilada y probada: 16 pruebas en verde. Si el primer build en Actions falla, el error suele estar en una línea concreta y se arregla rápido. Pásame el log.
+
+## Usar la Musa
+
+1. Abre **Musa › Modelo**.
+2. **Descargar Gemma 4 E2B** (unos 2,6 GB; mejor con Wi-Fi) o **Importar mi modelo** para usar un `.litertlm` entrenado.
+3. En el editor, toca el orbe: *Revisar escena*, *Lector beta* o *Lógica y ciencia*. En la pestaña Musa puedes preguntarle a tu mundo.
+4. Con el celular cargando, la Musa revisa sola las escenas que cambiaste.
+
+La primera vez se abre un **proyecto de ejemplo** con Kaelen y el sistema Círculos / Núcleo / Miasma. Al revisar la escena «Círculo y Núcleo», la Musa debería preguntar si «una década estudiando runas» se refiere a su vida anterior. Para empezar tu propio proyecto: *Ajustes › Empezar mi propio proyecto*.
+
+## Entrenar la Musa
+
+Todo está en `entrenamiento/`: abre `kaggle_musa.ipynb` en Kaggle (GPU gratuita) y córrelo. El pipeline:
+
+- usa **libros en español de dominio público** y **tus textos**;
+- un modelo maestro (Gemma 4 más grande) etiqueta las escenas;
+- **fabrica contradicciones** con respuesta conocida, y casos de reglas de magia;
+- añade **lógica y ciencia** con herramientas (viajes, cálculos, física, Wikipedia);
+- hace **repaso** para que no olvide lo que ya sabe;
+- entrena con **LoRA** y exporta a `.litertlm` para importarlo en la app.
+
+No usa Wattpad, Inkitt ni AO3: los textos son de sus autores y esas plataformas no permiten raspar. Las razones y las alternativas están en `entrenamiento/FUENTES.md`.
+
+## Créditos y licencias
+
+- Inter y Literata: SIL Open Font License 1.1 (`app-android/licencias/`).
+- Gemma 4: Apache 2.0.
+- Contenido de Wikipedia: CC BY-SA, citado en las respuestas.

@@ -1,0 +1,13 @@
+<proyecto>{{proyecto}}</proyecto>
+<fichas>{{fichas}}</fichas>
+<pasajes>
+{{pasajes}}
+</pasajes>
+<conversacion>{{historial}}</conversacion>
+<pregunta>{{pregunta}}</pregunta>
+<tarea>
+Responde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.
+{{modo}}
+Cuando tengas la respuesta, responde solo con este JSON:
+{"respuesta":"","citas":[],"solo_en_fichas":[]}
+</tarea>

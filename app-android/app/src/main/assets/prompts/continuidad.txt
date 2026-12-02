@@ -1,0 +1,19 @@
+<canon>
+{{canon}}
+</canon>
+<reglas>
+{{reglas}}
+</reglas>
+<nuevos escena="{{id}}">
+{{nuevos}}
+</nuevos>
+<tarea>
+Compara los hechos NUEVOS de la escena {{id}} con el CANON (hechos confirmados) y con las REGLAS.
+- "contradiccion": no pueden ser verdad los dos a la vez.
+- "duda": parece contradicción pero hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente o se equivoca, recuerdos de otra vida). Haz UNA pregunta corta al autor.
+- "hueco": la escena hace algo que ninguna regla del sistema cubre.
+En "hecho" copia el hecho nuevo al que se refiere el aviso; en "citas", los códigos de las dos partes ([E1.2], [R:Sistema#n]).
+No avises de lo que es coherente. Si todo está bien, devuelve la lista vacía.
+Responde solo con este JSON:
+{"avisos":[{"veredicto":"contradiccion|duda|hueco","mensaje":"","pregunta":"","hecho":"","citas":[]}]}
+</tarea>

@@ -1,0 +1,9 @@
+<mundo>{{mundo}}</mundo>
+<escena id="{{id}}">
+{{escena}}
+</escena>
+<tarea>
+Revisa la lógica y la ciencia de la escena {{id}}: distancias y tiempos de viaje, física, biología, astronomía, cuentas, causa y efecto. Respeta las reglas del mundo (si hay magia, lo que la magia explica no es error). Usa las herramientas si necesitas un dato o una cuenta.
+Cuando termines, responde solo con este JSON (lista vacía si todo es verosímil):
+{"observaciones":[{"gravedad":"alta|media|baja","texto":"","fuente":""}]}
+</tarea>

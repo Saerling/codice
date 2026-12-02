@@ -1,0 +1,14 @@
+<antes>{{antes}}</antes>
+<escena id="{{id}}">
+{{escena}}
+</escena>
+<tarea>
+Lee la escena como un lector que compró el libro. No corrijas estilo ni propongas frases. Di:
+- dónde se te fue la atención y por qué,
+- qué no entendiste o te faltó para situarte,
+- qué momento te enganchó más,
+- qué pregunta te queda al terminar.
+Máximo 4 observaciones de una o dos frases.
+Responde solo con este JSON:
+{"observaciones":[{"tipo":"engancha|se_cae|falta_contexto|confuso","texto":""}],"pregunta_del_lector":""}
+</tarea>
