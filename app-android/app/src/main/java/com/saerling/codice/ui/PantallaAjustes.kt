@@ -20,7 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import com.saerling.codice.estilo.AnalizadorEstilo
+import com.saerling.codice.util.Actualizador
+import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaAjustes(nav: Navegador) {
@@ -85,8 +89,10 @@ fun PantallaAjustes(nav: Navegador) {
             Boton(if (pr.ejemplo) "Empezar mi propio proyecto" else "Borrar todo y empezar de cero", Modifier.fillMaxWidth()) { confirmarBorrado = true }
         }
 
+        TarjetaActualizaciones()
+
         Text(
-            "Códice 0.1 · Inter y Literata (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
+            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Inter y Literata (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
             style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -106,5 +112,70 @@ fun PantallaAjustes(nav: Navegador) {
             },
             dismissButton = { TextButton(onClick = { confirmarBorrado = false }) { Text("Cancelar", color = p.tenue) } },
         )
+    }
+}
+
+@Composable
+private fun TarjetaActualizaciones() {
+    val ctx = LocalContext.current
+    val p = nord
+    val alcance = rememberCoroutineScope()
+    var estado by remember { mutableStateOf("Versión instalada: ${Actualizador.nombreInstalado(ctx)}") }
+    var nueva by remember { mutableStateOf<Actualizador.Version?>(null) }
+    var progreso by remember { mutableStateOf<Float?>(null) }
+    var ocupado by remember { mutableStateOf(false) }
+
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Etiqueta("Actualizaciones", Modifier.padding(bottom = 6.dp))
+        Text(estado, style = Tipo.pequeno, color = p.tenue)
+        nueva?.notas?.takeIf { it.isNotBlank() }?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it.take(600), style = Tipo.pequeno, color = p.texto2)
+        }
+        progreso?.let { Spacer(Modifier.height(8.dp)); Barra(it, Modifier.fillMaxWidth()) }
+        Spacer(Modifier.height(10.dp))
+        val v = nueva
+        if (v == null) {
+            Boton(if (ocupado) "Buscando…" else "Buscar actualizaciones", Modifier.fillMaxWidth(), icono = Iconos.nube) {
+                if (ocupado) return@Boton
+                ocupado = true
+                estado = "Buscando…"
+                alcance.launch {
+                    estado = try {
+                        val u = Actualizador.ultima()
+                        when {
+                            u == null -> "Todavía no hay versiones publicadas."
+                            u.build > Actualizador.buildInstalado(ctx) -> { nueva = u; "Hay una versión nueva: ${u.nombre}" }
+                            else -> "Ya tienes la última versión (${Actualizador.nombreInstalado(ctx)})."
+                        }
+                    } catch (e: Exception) {
+                        "No se pudo buscar: ${e.message ?: "sin conexión"}"
+                    }
+                    ocupado = false
+                }
+            }
+        } else {
+            Boton(if (ocupado) "Descargando…" else "Descargar e instalar ${v.nombre}", Modifier.fillMaxWidth(), principal = true, icono = Iconos.abajo) {
+                if (ocupado) return@Boton
+                if (!Actualizador.puedeInstalar(ctx)) {
+                    estado = "Permite a Códice instalar apps y vuelve a tocar el botón."
+                    Actualizador.pedirPermiso(ctx)
+                    return@Boton
+                }
+                ocupado = true
+                progreso = 0f
+                alcance.launch {
+                    try {
+                        val apk = Actualizador.descargar(ctx, v) { f -> progreso = f }
+                        estado = "Descargada. Confirma la instalación."
+                        Actualizador.instalar(ctx, apk)
+                    } catch (e: Exception) {
+                        estado = "Falló la descarga: ${e.message ?: "error"}"
+                    }
+                    progreso = null
+                    ocupado = false
+                }
+            }
+        }
     }
 }

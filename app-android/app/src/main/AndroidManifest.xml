@@ -4,6 +4,8 @@
 
     <!-- Solo para descargar el modelo y consultar Wikipedia (opcional). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para instalar las actualizaciones desde la propia app. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Si el motor pide un minSdk mayor, esto permite compilar igual
          (la app solo usa la Musa en equipos compatibles). -->
@@ -21,6 +23,16 @@
         <!-- Necesario para que LiteRT-LM use la GPU. -->
         <uses-native-library android:name="libvndksupport.so" android:required="false" />
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/archivos" />
+        </provider>
 
         <activity
             android:name=".MainActivity"

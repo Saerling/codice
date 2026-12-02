@@ -20,8 +20,10 @@ codice/
 ## Compilar la app (sin Android Studio)
 
 1. Crea un repositorio en GitHub (por ejemplo `Saerling/codice`) y sube **todo el contenido de esta carpeta**, con `.github` incluido.
-2. GitHub Actions corre las pruebas y compila el APK de depuración en cada `push` a `main`.
-3. Descárgalo en *Actions › último run › Artifacts › codice-debug* e instálalo.
+2. En cada `push` a `main`, GitHub Actions corre las pruebas, compila el APK firmado y lo publica en **Releases** (`v0.1.<número de build>`).
+3. Instala la primera vez desde [Releases](https://github.com/Saerling/codice/releases/latest). Después la app se actualiza sola: *Ajustes › Actualizaciones › Buscar actualizaciones*.
+
+El APK se firma con `app-android/firma/codice.jks` (clave fija), así cada versión se instala encima de la anterior sin perder datos.
 
 Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.18.1, minSdk 29.
 

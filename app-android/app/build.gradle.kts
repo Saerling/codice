@@ -13,12 +13,29 @@ android {
         applicationId = "com.saerling.codice"
         minSdk = 29 // Android 10: cubre la tablet Huawei y el A57
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // En GitHub Actions el número de compilación sube solo (CODICE_BUILD).
+        val build = System.getenv("CODICE_BUILD")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "0.1.$build"
+    }
+
+    // Firma fija: así cada APK nuevo se instala encima del anterior
+    // (también desde el actualizador de la app).
+    signingConfigs {
+        create("codice") {
+            storeFile = rootProject.file("firma/codice.jks")
+            storePassword = "codice-firma"
+            keyAlias = "codice"
+            keyPassword = "codice-firma"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("codice")
+        }
         release {
+            signingConfig = signingConfigs.getByName("codice")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

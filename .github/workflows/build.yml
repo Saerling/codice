@@ -1,4 +1,4 @@
-name: Compilar APK
+name: Compilar y publicar APK
 
 on:
   push:
@@ -6,9 +6,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      CODICE_BUILD: ${{ github.run_number }}
     defaults:
       run:
         working-directory: app-android
@@ -27,10 +32,25 @@ jobs:
       - name: Pruebas unitarias (analizador, calculadora, JSON…)
         run: gradle testDebugUnitTest --stacktrace
 
-      - name: Compilar APK de depuración
-        run: gradle assembleDebug --stacktrace
+      - name: Compilar APK firmado
+        run: |
+          gradle assembleRelease --stacktrace
+          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/codice-0.1.${CODICE_BUILD}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: codice-debug
-          path: app-android/app/build/outputs/apk/debug/*.apk
+          name: codice
+          path: app-android/app/build/outputs/apk/release/*.apk
+
+      # Cada push a main publica un Release; la app lo detecta en
+      # Ajustes › Actualizaciones y se actualiza sola.
+      - name: Publicar Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Códice 0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: ${{ github.event.head_commit.message }}
+          files: app-android/app/build/outputs/apk/release/*.apk
+          make_latest: true
