@@ -26,8 +26,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import com.saerling.codice.datos.EstadoEscena
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -335,3 +345,113 @@ fun Avatar(letra: String, tamano: Dp = 38.dp) {
         Text(letra.take(1).uppercase(), style = Tipo.fuerte.copy(fontSize = (tamano.value * 0.36f).sp), color = p.texto2)
     }
 }
+
+@Composable
+fun ChipEstado(e: EstadoEscena, alPulsar: (() -> Unit)? = null) {
+    val tono = when (e) {
+        EstadoEscena.IDEA -> TonoChip.MORADO
+        EstadoEscena.BORRADOR -> TonoChip.ACENTO
+        EstadoEscena.REVISION -> TonoChip.AMARILLO
+        EstadoEscena.FINAL -> TonoChip.VERDE
+    }
+    Chip(e.etiqueta, tono, alPulsar = alPulsar)
+}
+
+@Composable
+fun Segmentado(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit) {
+    val p = nord
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(p.tarjeta)
+            .border(1.dp, p.linea, RoundedCornerShape(11.dp)).padding(3.dp),
+    ) {
+        opciones.forEachIndexed { i, o ->
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                    .background(if (i == elegido) p.control else p.tarjeta)
+                    .clickable { alElegir(i) }.padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(o, style = Tipo.pequeno, color = if (i == elegido) p.texto else p.tenue, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+fun DialogoTexto(titulo: String, inicial: String, alCerrar: () -> Unit, marcador: String = "Escribe aquí", varias: Boolean = false, alGuardar: (String) -> Unit) {
+    val p = nord
+    var t by remember { mutableStateOf(inicial) }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        containerColor = p.tarjeta,
+        title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
+        text = { Campo(t, { t = it }, marcador, Modifier.fillMaxWidth(), unaLinea = !varias) },
+        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) alGuardar(t.trim()) }) { Text("Guardar", color = p.acento) } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
+    )
+}
+
+@Composable
+fun DialogoConfirmar(titulo: String, texto: String, boton: String, alCerrar: () -> Unit, peligroso: Boolean = true, alConfirmar: () -> Unit) {
+    val p = nord
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        containerColor = p.tarjeta,
+        title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
+        text = { Text(texto, style = Tipo.cuerpo, color = p.texto2) },
+        confirmButton = { TextButton(onClick = { alConfirmar(); alCerrar() }) { Text(boton, color = if (peligroso) p.rojo else p.acento) } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
+    )
+}
+
+/** Elegir uno de varios (personajes, proyectos, tipos…). */
+@Composable
+fun <T> DialogoElegir(titulo: String, opciones: List<T>, etiqueta: (T) -> String, alCerrar: () -> Unit, extra: (@Composable () -> Unit)? = null, alElegir: (T) -> Unit) {
+    val p = nord
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        containerColor = p.tarjeta,
+        title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                extra?.invoke()
+                opciones.forEach { o ->
+                    Text(etiqueta(o), style = Tipo.cuerpo, color = p.texto, traducir = false, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).clickable { alElegir(o) }.padding(vertical = 11.dp, horizontal = 6.dp))
+                }
+                if (opciones.isEmpty()) Text("No hay opciones.", style = Tipo.pequeno, color = p.tenue)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cerrar", color = p.tenue) } },
+    )
+}
+
+/** Menú de tres puntos con sus opciones (texto → acción). Las peligrosas empiezan con «!». */
+@Composable
+fun MenuPuntos(opciones: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
+    val p = nord
+    var abierto by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Icon(Iconos.puntos, t("Opciones"), tint = p.tenue, modifier = Modifier.size(30.dp).clip(CircleShape).clickable { abierto = true }.padding(5.dp))
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            opciones.forEach { (texto, accion) ->
+                val peligro = texto.startsWith("!")
+                DropdownMenuItem(text = { Text(texto.removePrefix("!"), color = if (peligro) p.rojo else p.texto) }, onClick = { abierto = false; accion() })
+            }
+        }
+    }
+}
+
+/** Fila de ajuste que lleva a otra pantalla. */
+@Composable
+fun FilaIr(icono: ImageVector, titulo: String, detalle: String? = null, alPulsar: () -> Unit) {
+    val p = nord
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = alPulsar).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icono, null, tint = p.acento, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Tipo.cuerpo, color = p.texto)
+            if (detalle != null) Text(detalle, style = Tipo.pequeno, color = p.tenue)
+        }
+        Icon(Iconos.derecha, null, tint = p.tenue, modifier = Modifier.size(15.dp))
+    }
+}
+

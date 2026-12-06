@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -142,6 +142,57 @@ fun PantallaProgreso(nav: Navegador) {
                 "Faltan ${miles(faltan)} palabras: a tu meta diaria, unos ${(faltan + pr.ajustes.metaDiaria - 1) / pr.ajustes.metaDiaria.coerceAtLeast(1)} días.",
                 style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp),
             )
+        }
+        TarjetaRetos()
+    }
+}
+
+/** Palabra del día (sin conexión) para quien quiera un empujón. */
+fun palabraDelDia(ctx: android.content.Context, dia: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val l = runCatching { ctx.assets.open("palabras_dia.txt").bufferedReader().readLines().filter { it.isNotBlank() } }.getOrDefault(emptyList())
+    return if (l.isEmpty()) "" else l[(dia.dayOfYear + dia.year) % l.size]
+}
+
+/** Retos con principio y fin: «20 000 palabras en diciembre», o 500 al día con una palabra de inspiración. */
+@Composable
+fun TarjetaRetos() {
+    val a = app()
+    val p = nord
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pr by a.repo.proyecto.collectAsState()
+    var nuevo by remember { mutableStateOf(false) }
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Etiqueta(t("Retos"), Modifier.weight(1f))
+            Text("+ " + t("Reto"), style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.clickable { nuevo = true })
+        }
+        if (pr.retos.isEmpty()) Text("Ponte un reto con fecha de inicio y fin: el progreso se cuenta solo.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp))
+        pr.retos.sortedByDescending { it.fin }.forEach { r ->
+            val hechas = r.palabras(pr)
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TextoPropio(r.nombre, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f))
+                    Text("${miles(hechas)} / ${miles(r.meta)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    MenuPuntos(listOf(("!" + t("Quitar reto")) to { a.repo.eliminarReto(r.id) }))
+                }
+                Barra(hechas.toFloat() / r.meta.coerceAtLeast(1))
+                Text("${r.inicio} → ${r.fin}" + if (r.activo()) "" else " · " + t("terminado"), style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 3.dp))
+                if (r.palabraDelDia && r.activo()) Text("${t("Palabra de hoy")}: «${palabraDelDia(ctx)}»", style = Tipo.pequeno, color = p.acento, traducir = false)
+            }
+        }
+    }
+    if (nuevo) {
+        val hoy = java.time.LocalDate.now()
+        val opciones = listOf(
+            Triple(t("500 palabras al día este mes, con palabra del día"), 500 * hoy.lengthOfMonth(), true) to (hoy.withDayOfMonth(1) to hoy.withDayOfMonth(hoy.lengthOfMonth())),
+            Triple(t("20 000 palabras en 30 días"), 20000, false) to (hoy to hoy.plusDays(29)),
+            Triple(t("50 000 palabras en 30 días (estilo NaNoWriMo)"), 50000, false) to (hoy to hoy.plusDays(29)),
+            Triple(t("10 000 palabras en una semana"), 10000, false) to (hoy to hoy.plusDays(6)),
+            Triple(t("Terminar un capítulo por semana durante un mes"), 12000, false) to (hoy to hoy.plusDays(27)),
+        )
+        DialogoElegir(t("Elige un reto"), opciones, { it.first.first }, { nuevo = false }) { (d, fechas) ->
+            a.repo.guardarReto(com.saerling.codice.datos.Reto(com.saerling.codice.util.Texto.nuevoId(), d.first, fechas.first.toString(), fechas.second.toString(), d.second, d.third))
+            nuevo = false
         }
     }
 }

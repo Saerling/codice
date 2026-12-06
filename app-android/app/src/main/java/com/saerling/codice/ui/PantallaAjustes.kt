@@ -1,118 +1,203 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.saerling.codice.estilo.AnalizadorEstilo
 import com.saerling.codice.util.Actualizador
+import com.saerling.codice.util.Idioma
 import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaAjustes(nav: Navegador) {
     val a = app()
     val p = nord
+    val ctx = LocalContext.current
     val pr by a.repo.proyecto.collectAsState()
+    val prefs by a.preferencias.prefs.collectAsState()
     var titulo by remember { mutableStateOf(pr.titulo) }
     var genero by remember { mutableStateOf(pr.genero) }
     var resumen by remember { mutableStateOf(pr.resumen) }
+    var autor by remember { mutableStateOf(pr.autor) }
     var muletillas by remember { mutableStateOf(pr.ajustes.muletillas.joinToString(", ")) }
-    var confirmarBorrado by remember { mutableStateOf(false) }
+    val nivel = if (pr.ajustes.iaApagada) 0 else if (pr.ajustes.modoTaller) 2 else 1
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Encabezado("Ajustes", volver = { nav.atras() }, textoVolver = "Escritorio")
+        Encabezado(t("Ajustes"), volver = { nav.atras() }, textoVolver = t("Escritorio"))
 
         Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Proyecto", Modifier.padding(bottom = 8.dp))
-            Campo(titulo, { titulo = it }, "Título", Modifier.fillMaxWidth())
+            Etiqueta(t("Proyecto"), Modifier.padding(bottom = 8.dp))
+            Campo(titulo, { titulo = it }, t("Título"), Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            Campo(genero, { genero = it }, "Género", Modifier.fillMaxWidth())
+            Campo(autor, { autor = it }, t("Autor o seudónimo"), Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            Campo(resumen, { resumen = it }, "Resumen (la Musa lo usa como contexto)", Modifier.fillMaxWidth(), unaLinea = false)
+            Campo(genero, { genero = it }, t("Género"), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Campo(resumen, { resumen = it }, t("Resumen (la Musa lo usa como contexto)"), Modifier.fillMaxWidth(), unaLinea = false)
             Spacer(Modifier.height(10.dp))
-            Boton("Guardar", principal = true, pequeno = true) { a.repo.datosProyecto(titulo.trim(), genero.trim(), resumen.trim()) }
+            Boton("Guardar", principal = true, pequeno = true) { a.repo.datosProyecto(titulo.trim(), genero.trim(), resumen.trim(), autor.trim()); a.avisarYa("Guardado.") }
+            Spacer(Modifier.height(4.dp))
+            FilaIr(Iconos.carpeta, t("Proyectos e historias"), t("Cambiar de proyecto, AU, mover historias")) { nav.ir(Ruta.Biblioteca) }
+            FilaIr(Iconos.basura, t("Papelera"), "${pr.papelera.size}") { nav.ir(Ruta.Papelera) }
         }
 
         Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Apariencia", Modifier.padding(bottom = 4.dp))
-            FilaInterruptor("Tema claro (Nord Snow Storm)", null, Iconos.ojo, pr.ajustes.temaClaro) { v -> a.repo.ajustes { it.copy(temaClaro = v) } }
-        }
-
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Muletillas que marca el editor", Modifier.padding(bottom = 8.dp))
-            Campo(muletillas, { muletillas = it }, "Separadas por comas", Modifier.fillMaxWidth(), unaLinea = false)
-            Spacer(Modifier.height(10.dp))
-            Boton("Guardar lista", pequeno = true) {
-                a.repo.ajustes { it.copy(muletillas = muletillas.split(',').map { m -> m.trim() }.filter { m -> m.isNotBlank() }) }
-            }
-            Spacer(Modifier.height(6.dp))
-            Boton("Restablecer", pequeno = true) {
-                muletillas = AnalizadorEstilo.MULETILLAS_POR_DEFECTO.joinToString(", ")
-                a.repo.ajustes { it.copy(muletillas = AnalizadorEstilo.MULETILLAS_POR_DEFECTO) }
+            Etiqueta(t("Apariencia e idioma"), Modifier.padding(bottom = 4.dp))
+            FilaIr(Iconos.paleta, t("Tema, fuentes y texto"), "${temaDe(prefs.tema).nombre} · ${fuenteDe(prefs.fuente).nombre}") { nav.ir(Ruta.Apariencia) }
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(Iconos.idioma, null, tint = p.acento, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Idioma.disponibles.forEach { (c, n) ->
+                    Chip(n, if (prefs.idioma == c) TonoChip.ACENTO else TonoChip.NEUTRO) { Idioma.cargar(ctx, c); a.preferencias.cambiar { it.copy(idioma = c) } }
+                }
             }
         }
 
         Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("La Musa", Modifier.padding(bottom = 4.dp))
-            FilaInterruptor("Consultar Wikipedia", "Datos del mundo real cuando hace falta", Iconos.mundo, pr.ajustes.internet) { v -> a.repo.ajustes { it.copy(internet = v) } }
-            FilaInterruptor("Modo Taller", "Permite ideas y alternativas generadas (marcadas)", Iconos.chispa, pr.ajustes.modoTaller) { v -> a.repo.ajustes { it.copy(modoTaller = v) } }
+            Etiqueta(t("Escritura"), Modifier.padding(bottom = 4.dp))
+            FilaInterruptor(t("Corrector ortográfico"), t("Usa el del teclado, sin conexión; no marca los nombres de tu mundo"), Iconos.corrector, prefs.corrector) { v -> a.preferencias.cambiar { it.copy(corrector = v) } }
+            FilaInterruptor(t("Colorear diálogos"), t("Cada personaje con su color en el editor"), Iconos.dialogo, prefs.colorDialogos) { v -> a.preferencias.cambiar { it.copy(colorDialogos = v) } }
+            if (prefs.diccionario.isNotEmpty()) Text("${t("Diccionario personal")}: ${prefs.diccionario.joinToString()}", style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.clickable { a.preferencias.cambiar { it.copy(diccionario = emptyList()) } })
             Spacer(Modifier.height(6.dp))
-            Boton("Revisar ahora las escenas pendientes", Modifier.fillMaxWidth(), icono = Iconos.chispa) {
-                a.conMusa { "Revisadas ${a.musa.revisarPendientes(limite = 20)} escenas." }
+            Campo(muletillas, { muletillas = it }, t("Muletillas que marca el editor, separadas por comas"), Modifier.fillMaxWidth(), unaLinea = false)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Boton("Guardar lista", pequeno = true) { a.repo.ajustes { it.copy(muletillas = muletillas.split(',').map { m -> m.trim() }.filter { m -> m.isNotBlank() }) } }
+                Boton("Restablecer", pequeno = true) {
+                    muletillas = AnalizadorEstilo.MULETILLAS_POR_DEFECTO.joinToString(", ")
+                    a.repo.ajustes { it.copy(muletillas = AnalizadorEstilo.MULETILLAS_POR_DEFECTO) }
+                }
             }
-            Spacer(Modifier.height(6.dp))
-            Boton("Modelo y rendimiento", Modifier.fillMaxWidth(), icono = Iconos.chip) { nav.ir(Ruta.Modelo) }
         }
 
         Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Datos", Modifier.padding(bottom = 6.dp))
-            Text("Tu proyecto se guarda en el teléfono como archivos (proyecto.json y una escena por archivo .md). Nada sale del teléfono, salvo las consultas a Wikipedia si las activas.", style = Tipo.pequeno, color = p.tenue)
-            Spacer(Modifier.height(10.dp))
-            Boton(if (pr.ejemplo) "Empezar mi propio proyecto" else "Borrar todo y empezar de cero", Modifier.fillMaxWidth()) { confirmarBorrado = true }
+            Etiqueta(t("Inteligencia artificial (este proyecto)"), Modifier.padding(bottom = 6.dp))
+            Segmentado(listOf(t("Sin IA"), t("Musa lectora"), t("Musa + Taller")), nivel) { n -> a.repo.ajustes { it.copy(iaApagada = n == 0, modoTaller = n == 2) } }
+            Text(
+                when (nivel) {
+                    0 -> "Nada lee tu texto. La Musa desaparece de la app; quedan las herramientas sin IA."
+                    1 -> "La Musa lee y comenta (continuidad, hechos, lector beta). Nunca escribe en tu manuscrito."
+                    else -> "Además propone ideas y nombres, siempre aparte y marcados. Tampoco escribe en tu manuscrito."
+                },
+                style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp),
+            )
+            if (nivel > 0) {
+                FilaInterruptor(t("Consultar Wikipedia"), t("Datos del mundo real cuando hace falta"), Iconos.mundo, pr.ajustes.internet) { v -> a.repo.ajustes { it.copy(internet = v) } }
+                Boton("Revisar ahora las escenas pendientes", Modifier.fillMaxWidth(), icono = Iconos.chispa) { a.conMusa { "Revisadas ${a.musa.revisarPendientes(limite = 20)} escenas." } }
+                Spacer(Modifier.height(6.dp))
+                Boton("Modelo y rendimiento", Modifier.fillMaxWidth(), icono = Iconos.chip) { nav.ir(Ruta.Modelo) }
+            }
+        }
+
+        Tarjeta(Modifier.fillMaxWidth()) {
+            Etiqueta(t("Datos y privacidad"), Modifier.padding(bottom = 4.dp))
+            FilaIr(Iconos.sincronizar, t("Respaldos y sincronización"), if (prefs.carpetaSync.isNotBlank()) t("Sincronizando") else null) { nav.ir(Ruta.Respaldos) }
+            FilaInterruptor(t("Cifrar mis textos"), t("AES-256, la clave no sale del teléfono"), Iconos.candado, prefs.cifrado) { a.cambiarCifrado(it) }
+            FilaIr(Iconos.deshacer, t("Ver la bienvenida otra vez")) { a.preferencias.cambiar { it.copy(bienvenidaVista = false) } }
         }
 
         TarjetaActualizaciones()
 
         Text(
-            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Inter y Literata (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
-            style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp),
+            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
+            style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), traducir = false,
         )
     }
+}
 
-    if (confirmarBorrado) {
-        AlertDialog(
-            onDismissRequest = { confirmarBorrado = false },
-            containerColor = p.tarjeta,
-            title = { Text(if (pr.ejemplo) "¿Borrar el ejemplo?" else "¿Borrar todo?", style = Tipo.subtitulo, color = p.texto) },
-            text = { Text("Se borran las escenas, el mundo y los avisos de este proyecto. Los ajustes se conservan.", style = Tipo.cuerpo, color = p.texto2) },
-            confirmButton = {
-                TextButton(onClick = {
-                    a.repo.empezarDeCero(if (pr.ejemplo) "Mi novela" else titulo.ifBlank { "Mi novela" })
-                    confirmarBorrado = false
-                    nav.raiz(Ruta.Escritorio)
-                }) { Text("Borrar", color = p.rojo) }
-            },
-            dismissButton = { TextButton(onClick = { confirmarBorrado = false }) { Text("Cancelar", color = p.tenue) } },
-        )
+/** Tema, fuente del manuscrito y de la interfaz, tamaño, interlineado, sangría y ancho. */
+@Composable
+fun PantallaApariencia(nav: Navegador) {
+    val a = app()
+    val p = nord
+    val prefs by a.preferencias.prefs.collectAsState()
+    fun cambiar(f: (com.saerling.codice.datos.Prefs) -> com.saerling.codice.datos.Prefs) = a.preferencias.cambiar(f)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Encabezado(t("Apariencia"), volver = { nav.atras() })
+        // Vista previa
+        Tarjeta(Modifier.fillMaxWidth()) {
+            val f = fuenteDe(prefs.fuente).familia
+            Text("—¿Y si el mapa miente? —preguntó Kaelen, sin apartar la vista de las runas.", traducir = false,
+                style = Tipo.prosa.copy(fontFamily = f, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textIndent = if (prefs.sangria) TextIndent((prefs.tamano * 1.15f).sp) else TextIndent.None))
+        }
+        Etiqueta(t("Tema"))
+        TEMAS.chunked(3).forEach { fila ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fila.forEach { tv ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(tv.paleta.fondo).border(2.dp, if (prefs.tema == tv.clave) p.acento else tv.paleta.linea, RoundedCornerShape(14.dp))
+                        .clickable { cambiar { it.copy(tema = tv.clave) } }.padding(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            listOf(tv.paleta.acento, tv.paleta.tarjeta, tv.paleta.texto).forEach { c -> Box(Modifier.size(12.dp).clip(CircleShape).background(c)) }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(tv.nombre, style = Tipo.diminuto, color = tv.paleta.texto)
+                    }
+                }
+            }
+        }
+        Etiqueta(t("Fuente del manuscrito"), Modifier.padding(top = 6.dp))
+        FUENTES.forEach { f ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (prefs.fuente == f.clave) p.acento.copy(alpha = 0.12f) else p.fondo).clickable { cambiar { it.copy(fuente = f.clave) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.nombre, style = Tipo.prosa.copy(fontFamily = f.familia, fontSize = 17.sp, color = p.texto), modifier = Modifier.weight(1f))
+                Text("Aa *Bb*", traducir = false, style = Tipo.prosa.copy(fontFamily = f.familia, color = p.tenue))
+            }
+        }
+        Etiqueta(t("Fuente de la interfaz"), Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("inter", "nunito", "quicksand", "lexend", "atkinson", "sans", "jetbrains").map { fuenteDe(it) }.forEach { f ->
+                Chip(f.nombre, if (prefs.fuenteInterfaz == f.clave) TonoChip.ACENTO else TonoChip.NEUTRO) { cambiar { it.copy(fuenteInterfaz = f.clave) } }
+            }
+        }
+        Tarjeta(Modifier.fillMaxWidth()) {
+            Ajuste(t("Tamaño"), "${prefs.tamano.toInt()} pt", prefs.tamano, 12f..28f) { v -> cambiar { it.copy(tamano = v) } }
+            Ajuste(t("Interlineado"), "%.2f".format(prefs.interlineado), prefs.interlineado, 1.2f..2.4f) { v -> cambiar { it.copy(interlineado = v) } }
+            Ajuste(t("Ancho del texto en tablet"), "${prefs.anchoTexto} dp", prefs.anchoTexto.toFloat(), 480f..960f) { v -> cambiar { it.copy(anchoTexto = v.toInt()) } }
+            FilaInterruptor(t("Sangría de primera línea"), null, Iconos.lineas, prefs.sangria) { v -> cambiar { it.copy(sangria = v) } }
+            FilaInterruptor(t("Espacio entre párrafos al exportar y leer"), t("Como en la web y en AO3"), Iconos.lineas, prefs.espacioParrafos) { v -> cambiar { it.copy(espacioParrafos = v) } }
+        }
     }
+}
+
+@Composable
+private fun Ajuste(titulo: String, valor: String, actual: Float, rango: ClosedFloatingPointRange<Float>, alCambiar: (Float) -> Unit) {
+    val p = nord
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
+        Text(valor, style = Tipo.pequeno, color = p.tenue, traducir = false)
+    }
+    Slider(actual, alCambiar, valueRange = rango, colors = SliderDefaults.colors(thumbColor = p.acento, activeTrackColor = p.acento, inactiveTrackColor = p.control))
 }
 
 @Composable

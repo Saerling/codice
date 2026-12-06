@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +54,16 @@ fun PantallaMusa(nav: Navegador) {
     var pregunta by remember { mutableStateOf("") }
     val scroll = rememberScrollState()
     LaunchedEffect(chat.size, parcial.length) { scroll.animateScrollTo(scroll.maxValue) }
+    if (pr.ajustes.iaApagada) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Orbe(54.dp)
+            Spacer(Modifier.height(14.dp))
+            Text("La IA está apagada en este proyecto", style = Tipo.subtitulo, color = p.texto)
+            Text("Nada lee tu texto. Si cambias de idea, la Musa corre en tu teléfono y nunca escribe por ti.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(vertical = 10.dp))
+            Boton("Encender la Musa lectora", principal = true) { a.repo.ajustes { it.copy(iaApagada = false) } }
+        }
+        return
+    }
 
     Column(Modifier.fillMaxSize().imePadding().padding(bottom = 92.dp)) {
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp)) {

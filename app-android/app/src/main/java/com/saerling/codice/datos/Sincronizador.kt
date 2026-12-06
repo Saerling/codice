@@ -1,0 +1,114 @@
+package com.saerling.codice.datos
+
+import java.io.File
+
+/**
+ * Fusiona dos copias del mismo proyecto (por ejemplo, la del celular y la de la tablet que llegó
+ * por una carpeta sincronizada). Sin cuenta ni servidor: gana lo más reciente pieza por pieza.
+ *  - Texto de cada escena: la copia con la escena modificada más tarde. Si las dos cambiaron desde
+ *    la última sincronización, la otra queda guardada como versión («conflicto»), nunca se pierde.
+ *  - Fichas: la más reciente por ficha. Hechos, eventos, relaciones, avisos: unión por id.
+ *  - Estructura (orden de capítulos): la del lado modificado más tarde, más lo que solo tenga el otro.
+ *  - Palabras por día: el máximo de cada día.
+ */
+object Sincronizador {
+
+    data class Resultado(val escenasDelOtro: Int, val conflictos: Int, val fichasDelOtro: Int)
+
+    fun fusionar(local: Repositorio, remoto: Repositorio, ultimaSync: Long): Resultado {
+        val a = local.actual
+        val b = remoto.actual
+        val base = if (b.modificado > a.modificado) b else a
+        val otro = if (base === b) a else b
+        val borradosBase = base.papelera.flatMap { idsBorrados(it) }.toSet()
+        val borradosOtro = otro.papelera.flatMap { idsBorrados(it) }.toSet()
+
+        // Historias y capítulos
+        val historias = base.historias + otro.historias.filter { h -> base.historias.none { it.id == h.id } && h.id !in borradosBase }
+        val escenasA = a.capitulos.flatMap { it.escenas }.associateBy { it.id }
+        val escenasB = b.capitulos.flatMap { it.escenas }.associateBy { it.id }
+        val capitulos = base.capitulos.map { c ->
+            val delOtro = otro.capitulos.firstOrNull { it.id == c.id }?.escenas.orEmpty()
+                .filter { e -> c.escenas.none { it.id == e.id } && e.id !in borradosBase && base.capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }
+            c.copy(escenas = (c.escenas.filter { it.id !in borradosOtro || (escenasA[it.id]?.modificada ?: 0) > ultimaSync && (escenasB[it.id]?.modificada ?: 0) > ultimaSync } + delOtro))
+        }.toMutableList()
+        otro.capitulos.filter { c -> capitulos.none { it.id == c.id } && c.id !in borradosBase }.forEach { c ->
+            capitulos.add(c.copy(escenas = c.escenas.filter { e -> capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }))
+        }
+
+        // Texto de las escenas
+        var delOtro = 0
+        var conflictos = 0
+        val escenasFinal = capitulos.map { c ->
+            c.copy(escenas = c.escenas.map { e ->
+                val ea = escenasA[e.id]
+                val eb = escenasB[e.id]
+                when {
+                    ea == null && eb != null -> { local.escribirTextoCrudo(e.id, remoto.texto(e.id)); delOtro++; eb }
+                    ea != null && eb != null && eb.modificada > ea.modificada -> {
+                        val tl = local.texto(e.id)
+                        val tr = remoto.texto(e.id)
+                        if (tl != tr) {
+                            if (ea.modificada > ultimaSync) { local.guardarVersion(e.id, "conflicto de sincronizacion", tl); conflictos++ }
+                            local.escribirTextoCrudo(e.id, tr)
+                            delOtro++
+                        }
+                        eb.copy(dialogos = ea.dialogos + eb.dialogos)
+                    }
+                    ea != null && eb != null -> {
+                        if (eb.modificada > ultimaSync && local.texto(e.id) != remoto.texto(e.id)) { local.guardarVersion(e.id, "conflicto de sincronizacion", remoto.texto(e.id)); conflictos++ }
+                        ea.copy(dialogos = eb.dialogos + ea.dialogos)
+                    }
+                    else -> ea ?: e
+                }
+            })
+        }
+
+        // Fichas
+        var fichasOtro = 0
+        val porIdA = a.entidades.associateBy { it.id }
+        val entidades = (a.entidades.map { e ->
+            val r = b.entidades.firstOrNull { it.id == e.id }
+            if (r != null && r.modificada > e.modificada) { fichasOtro++; r } else e
+        } + b.entidades.filter { it.id !in porIdA && it.id !in a.papelera.flatMap { el -> idsBorrados(el) } }.also { fichasOtro += it.size })
+            .filter { it.id !in borradosBase || it.modificada > ultimaSync }
+
+        // Imágenes que faltan de un lado
+        remoto.carpetaImagenes.listFiles()?.forEach { f -> File(local.carpetaImagenes, f.name).let { if (!it.exists()) { it.parentFile?.mkdirs(); f.copyTo(it) } } }
+
+        fun <T> union(x: List<T>, y: List<T>, id: (T) -> String): List<T> {
+            val ids = x.map(id).toSet()
+            return x + y.filter { id(it) !in ids && id(it) !in borradosBase }
+        }
+        val dias = (a.palabrasPorDia.keys + b.palabrasPorDia.keys).associateWith { maxOf(a.palabrasPorDia[it] ?: 0, b.palabrasPorDia[it] ?: 0) }
+
+        val fusion = base.copy(
+            historias = historias,
+            capitulos = escenasFinal,
+            entidades = entidades,
+            hechos = union(base.hechos, otro.hechos) { it.id },
+            eventos = union(base.eventos, otro.eventos) { it.id },
+            relaciones = union(base.relaciones, otro.relaciones) { it.id },
+            avisos = union(base.avisos, otro.avisos) { it.id },
+            plantillas = union(base.plantillas, otro.plantillas) { it.id },
+            tiposPropios = union(base.tiposPropios, otro.tiposPropios) { it.id },
+            tiposVinculo = (base.tiposVinculo + otro.tiposVinculo).distinct(),
+            retos = union(base.retos, otro.retos) { it.id },
+            papelera = union(base.papelera, otro.papelera) { it.id },
+            palabrasPorDia = dias,
+            ultimaEscenaId = a.ultimaEscenaId,
+            historiaActual = a.historiaActual,
+            modificado = maxOf(a.modificado, b.modificado),
+        )
+        local.reemplazar(fusion)
+        return Resultado(delOtro, conflictos, fichasOtro)
+    }
+
+    private fun idsBorrados(el: ElementoPapelera): List<String> {
+        val d = el.datos
+        val id = d["id"]?.toString().orEmpty()
+        @Suppress("UNCHECKED_CAST")
+        val escenas = (d["escenas"] as? List<Map<String, Any?>>)?.map { it["id"].toString() }.orEmpty()
+        return listOf(id) + escenas
+    }
+}

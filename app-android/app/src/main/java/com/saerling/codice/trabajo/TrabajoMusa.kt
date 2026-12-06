@@ -19,7 +19,7 @@ class TrabajoMusa(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
 
     override suspend fun doWork(): Result {
         val app = applicationContext as CodiceApp
-        if (!app.asegurarMotor()) return Result.success()
+        if (app.repo.actual.ajustes.iaApagada || !app.asegurarMotor()) return Result.success()
         return try {
             app.musa.revisarPendientes(limite = 5)
             app.repo.guardarAhora()

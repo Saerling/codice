@@ -17,6 +17,8 @@ android {
         val build = System.getenv("CODICE_BUILD")?.toIntOrNull() ?: 1
         versionCode = build
         versionName = "0.1.$build"
+        // El A57 y la tablet son ARM de 64 bits: sin x86 ni 32 bits el APK pesa la mitad.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     // Firma fija: así cada APK nuevo se instala encima del anterior
@@ -78,6 +80,13 @@ dependencies {
     // Motor del modelo local (Gemma 4 en formato .litertlm).
     // 0.17+ requiere Kotlin 2.3. Para la última versión: "latest.release".
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.1")
+
+    // Carpetas elegidas por el usuario (respaldo automático y sincronización).
+    implementation("androidx.documentfile:documentfile:1.1.0")
+    // Leer HTML de AO3 y el pegado con formato.
+    implementation("org.jsoup:jsoup:1.18.3")
+    // Escritura a mano con lápiz (reconocimiento en el dispositivo, sin Google Play Services).
+    implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
 
     testImplementation("junit:junit:4.13.2")
 }

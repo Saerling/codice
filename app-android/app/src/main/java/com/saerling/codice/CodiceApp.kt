@@ -2,6 +2,10 @@ package com.saerling.codice
 
 import android.app.Application
 import android.widget.Toast
+import com.saerling.codice.datos.Almacen
+import com.saerling.codice.datos.Biblioteca
+import com.saerling.codice.datos.CifradorKeystore
+import com.saerling.codice.datos.Preferencias
 import com.saerling.codice.datos.Repositorio
 import com.saerling.codice.ia.EstadoMotor
 import com.saerling.codice.ia.GestorModelo
@@ -9,6 +13,8 @@ import com.saerling.codice.ia.MotorLocal
 import com.saerling.codice.ia.Musa
 import com.saerling.codice.ia.Prompts
 import com.saerling.codice.trabajo.TrabajoMusa
+import com.saerling.codice.trabajo.TrabajoRespaldo
+import com.saerling.codice.util.Idioma
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,12 +28,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Une las piezas: datos, motor del modelo, Musa y trabajo en segundo plano. */
+/** Une las piezas: proyectos, preferencias, motor del modelo, Musa y trabajo en segundo plano. */
 class CodiceApp : Application() {
 
     val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    lateinit var repo: Repositorio
+    lateinit var preferencias: Preferencias
         private set
+    lateinit var almacen: Almacen
+        private set
+    lateinit var biblioteca: Biblioteca
+        private set
+    /** El proyecto abierto. Cambia al elegir otro en la biblioteca. */
+    val repo: Repositorio get() = biblioteca.repo
     lateinit var motor: MotorLocal
         private set
     lateinit var modelos: GestorModelo
@@ -37,11 +49,26 @@ class CodiceApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        repo = Repositorio(File(filesDir, "proyecto"), alcance)
+        preferencias = Preferencias(File(filesDir, "preferencias.json"))
+        Idioma.cargar(this, preferencias.actual.idioma)
+        almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore() }.getOrNull() else null)
+        biblioteca = Biblioteca(filesDir, alcance, almacen)
         motor = MotorLocal(this)
         modelos = GestorModelo(this, alcance)
-        musa = Musa(repo, motor, Prompts { nombre -> assets.open("prompts/$nombre").bufferedReader().use { it.readText() } })
+        musa = Musa({ biblioteca.repo }, motor, Prompts { nombre -> assets.open("prompts/$nombre").bufferedReader().use { it.readText() } })
         TrabajoMusa.programar(this)
+        TrabajoRespaldo.programar(this, preferencias.actual.respaldoAuto || preferencias.actual.carpetaSync.isNotBlank())
+    }
+
+    /** Activa o quita el cifrado y reescribe todos los proyectos con el modo nuevo. */
+    fun cambiarCifrado(activo: Boolean) {
+        alcance.launch(Dispatchers.IO) {
+            repo.guardarAhora()
+            almacen.cifrador = if (activo) CifradorKeystore() else null
+            biblioteca.carpeta.listFiles()?.forEach { almacen.recifrar(it) }
+            preferencias.cambiar { it.copy(cifrado = activo) }
+            avisar(if (activo) "Tus textos ahora se guardan cifrados." else "Cifrado desactivado.")
+        }
     }
 
     /** Carga el modelo si hace falta. Devuelve false si no hay ningún .litertlm. */
@@ -58,7 +85,8 @@ class CodiceApp : Application() {
     fun conMusa(tarea: suspend () -> String?) {
         alcance.launch {
             val mensaje = try {
-                if (!asegurarMotor()) "Primero descarga o importa un modelo en Musa › Modelo."
+                if (repo.actual.ajustes.iaApagada) "La IA está apagada en este proyecto (Ajustes › IA)."
+                else if (!asegurarMotor()) "Primero descarga o importa un modelo en Musa › Modelo."
                 else tarea()
             } catch (e: Exception) {
                 "La Musa tuvo un problema: ${e.message}"
@@ -94,11 +122,15 @@ class CodiceApp : Application() {
         val s = _sprint.value ?: return
         _sprint.value = null
         repo.guardarAhora()
-        _resultadoSprint.value = "Sprint terminado: +${(repo.actual.palabrasHoy() - s.palabrasInicio).coerceAtLeast(0)} palabras."
+        _resultadoSprint.value = Idioma.t("Sprint terminado: +{} palabras.").replace("{}", "${(repo.actual.palabrasHoy() - s.palabrasInicio).coerceAtLeast(0)}")
         trabajoSprint?.cancel()
     }
 
     suspend fun avisar(texto: String) = withContext(Dispatchers.Main) {
-        Toast.makeText(this@CodiceApp, texto, Toast.LENGTH_LONG).show()
+        Toast.makeText(this@CodiceApp, Idioma.t(texto), Toast.LENGTH_LONG).show()
+    }
+
+    fun avisarYa(texto: String) {
+        alcance.launch { avisar(texto) }
     }
 }

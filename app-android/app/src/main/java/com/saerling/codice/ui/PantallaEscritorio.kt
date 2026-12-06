@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,7 +47,7 @@ fun PantallaEscritorio(nav: Navegador) {
     val pr by a.repo.proyecto.collectAsState()
     val tarea by a.musa.tarea.collectAsState()
     val hoy = LocalDate.now()
-    val fecha = hoy.format(DateTimeFormatter.ofPattern("EEEE · d MMM", Locale.forLanguageTag("es"))).replaceFirstChar { it.uppercase() }
+    val fecha = hoy.format(DateTimeFormatter.ofPattern("EEEE · d MMM", Locale.forLanguageTag(com.saerling.codice.util.Idioma.codigo))).replaceFirstChar { it.uppercase() }
     val hora = java.time.LocalTime.now().hour
     val saludo = when (hora) { in 5..11 -> "Buenos días"; in 12..18 -> "Buenas tardes"; else -> "Buenas noches" }
 
@@ -61,17 +60,21 @@ fun PantallaEscritorio(nav: Navegador) {
                 Text(fecha.uppercase(), style = Tipo.antetitulo, color = p.tenue)
                 Text(saludo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(top = 2.dp))
             }
-            BotonIcono(Iconos.ajustes, "Ajustes") { nav.ir(Ruta.Ajustes) }
+            BotonIcono(Iconos.carpeta, t("Proyectos")) { nav.ir(Ruta.Biblioteca) }
+            Spacer(Modifier.width(8.dp))
+            BotonIcono(Iconos.ajustes, t("Ajustes")) { nav.ir(Ruta.Ajustes) }
         }
 
         // Proyecto actual
         Tarjeta(relleno = PaddingValues(12.dp), alPulsar = { nav.raiz(Ruta.Manuscrito) }) {
             Row(Modifier.height(IntrinsicSize.Min)) {
-                Portada(pr.titulo, Modifier.width(76.dp).height(108.dp))
+                if (pr.portada.isNotBlank()) ImagenArchivo(a.repo.archivo(pr.portada), Modifier.width(76.dp).height(108.dp).clip(RoundedCornerShape(12.dp)), lado = 300)
+                else Portada(pr.titulo, Modifier.width(76.dp).height(108.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Text(pr.genero.ifBlank { "Novela" }, style = Tipo.diminuto, color = p.tenue)
-                    Text(pr.titulo, style = Tipo.subtitulo, color = p.texto, modifier = Modifier.padding(vertical = 3.dp))
+                    TextoPropio(pr.titulo, style = Tipo.subtitulo, color = p.texto, modifier = Modifier.padding(vertical = 3.dp))
+                    if (pr.historias.size > 1) TextoPropio((if (pr.historia?.au == true) "AU · " else "") + pr.historia?.titulo.orEmpty(), style = Tipo.diminuto, color = p.acento)
                     if (pr.ejemplo) Chip("proyecto de ejemplo")
                     Spacer(Modifier.weight(1f))
                     val frac = pr.palabrasTotales.toFloat() / pr.ajustes.metaProyecto.coerceAtLeast(1)
@@ -97,6 +100,10 @@ fun PantallaEscritorio(nav: Navegador) {
             Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(8.dp))
             Text(pista, style = Tipo.pequeno, color = p.texto2)
+        }
+        pr.retos.firstOrNull { it.activo() && it.palabraDelDia }?.let {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Text("${t("Palabra de hoy")}: «${palabraDelDia(ctx)}»", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.padding(horizontal = 2.dp))
         }
 
         // Continuar
@@ -145,6 +152,7 @@ fun PantallaEscritorio(nav: Navegador) {
             }
         }
 
+        if (!pr.ajustes.iaApagada) {
         // Lo que hizo la Musa
         val abiertos = pr.avisosAbiertos
         val continuidad = abiertos.count { it.tipo == TipoAviso.DUDA || it.tipo == TipoAviso.CONTRADICCION || it.tipo == TipoAviso.HUECO }
@@ -163,6 +171,7 @@ fun PantallaEscritorio(nav: Navegador) {
             FilaMusa(Iconos.alerta, p.amarillo, "$continuidad avisos de continuidad") { nav.raiz(Ruta.Manuscrito) }
             FilaMusa(Iconos.mas, p.acento, "$propuestas cosas nuevas para tu mundo") { nav.raiz(Ruta.Mundo) }
             FilaMusa(Iconos.lineas, p.verde, "$sinopsis sinopsis escritas por la Musa") { nav.raiz(Ruta.Manuscrito) }
+        }
         }
     }
 }

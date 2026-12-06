@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.saerling.codice.trabajo.Respaldos
 import com.saerling.codice.ui.AppRaiz
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -13,8 +15,20 @@ class MainActivity : ComponentActivity() {
         setContent { AppRaiz() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Con carpeta de sincronización, trae lo escrito en el otro dispositivo al volver a la app.
+        val app = application as CodiceApp
+        val pr = app.preferencias.actual
+        if (pr.carpetaSync.isNotBlank() && System.currentTimeMillis() - pr.ultimaSync > 10 * 60_000L) {
+            app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
-        (application as CodiceApp).repo.guardarAhora()
+        val app = application as CodiceApp
+        app.repo.guardarAhora()
+        if (app.preferencias.actual.carpetaSync.isNotBlank()) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
     }
 }

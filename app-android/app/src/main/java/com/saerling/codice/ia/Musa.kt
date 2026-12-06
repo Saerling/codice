@@ -50,11 +50,16 @@ data class MensajeChat(
 data class ResultadoRevision(val sinopsis: String, val nuevas: Int, val hechos: Int, val avisos: Int)
 
 class Musa(
-    private val repo: Repositorio,
+    private val proveedor: () -> Repositorio,
     private val generador: GeneradorTexto,
     private val prompts: Prompts,
     private val herramientas: Herramientas = Herramientas(),
 ) {
+    constructor(repo: Repositorio, generador: GeneradorTexto, prompts: Prompts) : this({ repo }, generador, prompts)
+
+    /** El proyecto abierto ahora (cambia al elegir otro en la biblioteca). */
+    private val repo: Repositorio get() = proveedor()
+
     private val _tarea = MutableStateFlow<String?>(null)
     /** Qué está haciendo la Musa ahora (null = libre). */
     val tarea: StateFlow<String?> = _tarea.asStateFlow()
@@ -190,6 +195,35 @@ class Musa(
     // =============================================================
     // Lector beta y realismo
     // =============================================================
+
+    /**
+     * Diálogos que las reglas no pudieron atribuir: la Musa propone quién los dice.
+     * Solo marca al hablante (no toca el texto). Devuelve cuántos asignó.
+     */
+    suspend fun atribuirDialogos(escenaId: String): Int = ocupada("Viendo quién habla") {
+        val texto = repo.texto(escenaId)
+        val personajes = p.personajes()
+        val escena = p.escena(escenaId) ?: return@ocupada 0
+        val dudosas = com.saerling.codice.estilo.Dialogos.analizar(texto, personajes, escena.dialogos).filter { it.hablanteId == null }
+        if (dudosas.isEmpty() || personajes.isEmpty()) return@ocupada 0
+        val r = pedirJson(
+            "dialogos",
+            mapOf(
+                "personajes" to personajes.joinToString("\n") { "- ${it.nombre}" + if (it.alias.isNotEmpty()) " (también: ${it.alias.joinToString()})" else "" },
+                "escena" to Texto.recortar(texto, 9000),
+                "lineas" to dudosas.mapIndexed { i, l -> "${i + 1}. ${texto.substring(l.inicio, l.fin).take(200)}" }.joinToString("\n"),
+            ),
+        ) ?: return@ocupada 0
+        var n = 0
+        r.objetos("lineas").forEach { o ->
+            val i = (o["n"] as? Number)?.toInt()?.minus(1) ?: return@forEach
+            val l = dudosas.getOrNull(i) ?: return@forEach
+            val e = p.entidadPorNombre(o.texto("habla")) ?: return@forEach
+            repo.asignarDialogo(escenaId, l.huella, e.id)
+            n++
+        }
+        n
+    }
 
     suspend fun lectorBeta(escenaId: String): Int = ocupada("Leyendo como lector") {
         val codigo = p.codigo(escenaId)

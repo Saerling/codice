@@ -2,6 +2,9 @@ package com.saerling.codice.datos
 
 import com.saerling.codice.util.Json
 import com.saerling.codice.util.Texto
+import com.saerling.codice.util.objetos
+import com.saerling.codice.util.texto
+import com.saerling.codice.util.entero
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,16 +17,33 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
 
+/** Un capítulo que llega de un archivo importado (Word, AO3, Markdown, texto). */
+data class CapituloImportado(val titulo: String, val texto: String)
+
+data class Version(val momento: Long, val palabras: Int, val nota: String)
+
 /**
- * Guarda el proyecto como archivos legibles:
- *   proyecto.json      estructura, mundo, hechos, avisos, metas
- *   escenas/<id>.md    el texto de cada escena
+ * Un proyecto en disco:
+ *   proyecto.json        estructura, mundo, hechos, avisos, metas, papelera
+ *   escenas/<id>.md      el texto de cada escena
+ *   imagenes/            fotos de fichas, portadas e imágenes de capítulos
+ *   versiones/<id>/      instantáneas de cada escena
+ *   papelera/            textos de escenas borradas (30 días)
+ * Los .json y .md pasan por el Almacen, que los cifra si está activado.
  * No depende de Android (se puede probar en la JVM).
  */
-class Repositorio(private val base: File, private val alcance: CoroutineScope) {
+class Repositorio(
+    val base: File,
+    private val alcance: CoroutineScope,
+    private val almacen: Almacen = Almacen(),
+    private val inicial: () -> Pair<Proyecto, Map<String, String>> = { Demo.crear() },
+) {
 
     private val archivo = File(base, "proyecto.json")
     private val carpetaEscenas = File(base, "escenas")
+    val carpetaImagenes = File(base, "imagenes")
+    private val carpetaVersiones = File(base, "versiones")
+    private val carpetaPapelera = File(base, "papelera")
     private var guardado: Job? = null
     private val cerrojo = Any()
 
@@ -38,20 +58,28 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         if (archivo.exists()) {
             runCatching {
                 @Suppress("UNCHECKED_CAST")
-                return Serializacion.desdeMapa(Json.parse(archivo.readText()) as Map<String, Any?>)
+                val p = Serializacion.desdeMapa(Json.parse(almacen.leer(archivo)!!) as Map<String, Any?>)
+                return purgarPapelera(p)
             }
             // Si el archivo está dañado, se conserva una copia y se empieza de nuevo.
             archivo.copyTo(File(base, "proyecto.dañado.${System.currentTimeMillis()}.json"), overwrite = true)
         }
-        val (p, textos) = Demo.crear()
-        textos.forEach { (id, t) -> File(carpetaEscenas, "$id.md").writeText(t) }
+        val (p0, textos) = inicial()
+        val p = Serializacion.migrar(p0.copy(creado = System.currentTimeMillis()))
+        textos.forEach { (id, t) -> almacen.escribir(File(carpetaEscenas, "$id.md"), t) }
         escribir(p)
         return p
     }
 
     fun actualizar(cambio: (Proyecto) -> Proyecto) {
-        _proyecto.update(cambio)
+        _proyecto.update { cambio(it).copy(modificado = System.currentTimeMillis()) }
         guardarPronto()
+    }
+
+    /** Reemplaza el proyecto entero (sincronización, restaurar). */
+    fun reemplazar(p: Proyecto) {
+        _proyecto.value = p
+        guardarAhora()
     }
 
     private fun guardarPronto() {
@@ -68,24 +96,22 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
     }
 
     private fun escribir(p: Proyecto) = synchronized(cerrojo) {
-        val tmp = File(base, "proyecto.json.tmp")
-        tmp.writeText(Json.stringify(Serializacion.aMapa(p), bonito = true))
-        if (!tmp.renameTo(archivo)) {
-            archivo.writeText(tmp.readText())
-            tmp.delete()
-        }
+        almacen.escribir(archivo, Json.stringify(Serializacion.aMapa(p), bonito = true))
     }
 
     // ---------------- Texto de escenas ----------------
 
-    fun texto(escenaId: String): String = File(carpetaEscenas, "$escenaId.md").let { if (it.exists()) it.readText() else "" }
+    fun texto(escenaId: String): String = almacen.leer(File(carpetaEscenas, "$escenaId.md")) ?: ""
+
+    fun escribirTextoCrudo(escenaId: String, texto: String) = almacen.escribir(File(carpetaEscenas, "$escenaId.md"), texto)
 
     /** Guarda el texto y suma al día de hoy las palabras nuevas (solo las netas positivas). */
     fun guardarTexto(escenaId: String, texto: String, hoy: LocalDate = LocalDate.now()) {
         val f = File(carpetaEscenas, "$escenaId.md")
-        val anterior = if (f.exists()) f.readText() else ""
+        val anterior = almacen.leer(f) ?: ""
         if (anterior == texto) return
-        f.writeText(texto)
+        versionAutomatica(escenaId, anterior)
+        almacen.escribir(f, texto)
         val nuevas = Texto.contarPalabras(texto)
         val delta = nuevas - Texto.contarPalabras(anterior)
         actualizar { p ->
@@ -100,14 +126,85 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         }
     }
 
-    fun abrirEscena(escenaId: String) = actualizar { it.copy(ultimaEscenaId = escenaId) }
+    fun abrirEscena(escenaId: String) = actualizar { p ->
+        val h = p.historiaDe(escenaId)?.id ?: p.historiaActual
+        p.copy(ultimaEscenaId = escenaId, historiaActual = h)
+    }
+
+    // ---------------- Versiones ----------------
+
+    fun versiones(escenaId: String): List<Version> =
+        File(carpetaVersiones, escenaId).listFiles { f -> f.extension == "md" }.orEmpty().mapNotNull { f ->
+            val partes = f.nameWithoutExtension.split("_", limit = 2)
+            val momento = partes[0].toLongOrNull() ?: return@mapNotNull null
+            Version(momento, Texto.contarPalabras(almacen.leer(f) ?: ""), partes.getOrNull(1)?.replace('-', ' ').orEmpty())
+        }.sortedByDescending { it.momento }
+
+    fun textoVersion(escenaId: String, momento: Long): String =
+        File(carpetaVersiones, escenaId).listFiles { f -> f.name.startsWith("${momento}") }?.firstOrNull()?.let { almacen.leer(it) } ?: ""
+
+    /** Guarda una instantánea con nombre (la llama el autor). */
+    fun guardarVersion(escenaId: String, nota: String = "", texto: String = texto(escenaId)) {
+        if (texto.isBlank()) return
+        val limpia = Texto.normalizar(nota).replace(Regex("[^a-z0-9ñ ]"), "").trim().replace(' ', '-').take(40)
+        val nombre = if (limpia.isBlank()) "${System.currentTimeMillis()}.md" else "${System.currentTimeMillis()}_$limpia.md"
+        almacen.escribir(File(File(carpetaVersiones, escenaId), nombre), texto)
+        // Solo las 60 más recientes por escena.
+        File(carpetaVersiones, escenaId).listFiles()?.sortedByDescending { it.name }?.drop(60)?.forEach { it.delete() }
+    }
+
+    fun restaurarVersion(escenaId: String, momento: Long) {
+        val v = textoVersion(escenaId, momento)
+        guardarVersion(escenaId, "antes de restaurar")
+        guardarTexto(escenaId, v)
+    }
+
+    /** Cada 30 minutos de trabajo, si cambió bastante, se guarda sola una instantánea. */
+    private fun versionAutomatica(escenaId: String, anterior: String) {
+        if (anterior.isBlank()) return
+        val ultima = File(carpetaVersiones, escenaId).listFiles()?.maxOfOrNull { it.name.substringBefore('_').substringBefore('.').toLongOrNull() ?: 0L } ?: 0L
+        if (System.currentTimeMillis() - ultima > 30 * 60_000L) guardarVersion(escenaId, "", anterior)
+    }
+
+    // ---------------- Historias (canon y AU) ----------------
+
+    fun nuevaHistoria(titulo: String, au: Boolean): String {
+        val h = Historia(Texto.nuevoId(), titulo, au)
+        val cap = Capitulo(Texto.nuevoId(), "Capítulo 1", historiaId = h.id, escenas = listOf(Escena(Texto.nuevoId(), "Escena 1")))
+        escribirTextoCrudo(cap.escenas.first().id, "")
+        actualizar { it.copy(historias = it.historias + h, capitulos = it.capitulos + cap, historiaActual = h.id) }
+        return h.id
+    }
+
+    fun editarHistoria(id: String, cambio: (Historia) -> Historia) = actualizar { p ->
+        p.copy(historias = p.historias.map { if (it.id == id) cambio(it) else it })
+    }
+
+    fun elegirHistoria(id: String) = actualizar { it.copy(historiaActual = id) }
+
+    fun eliminarHistoria(id: String) {
+        val p = actual
+        if (p.historias.size <= 1) return
+        val h = p.historias.firstOrNull { it.id == id } ?: return
+        val caps = p.capitulosDe(id)
+        caps.flatMap { it.escenas }.forEach { moverTextoAPapelera(it.id) }
+        val datos = Serializacion.historia(h) + ("capitulos" to caps.map { Serializacion.capitulo(it) })
+        actualizar { pr ->
+            pr.copy(
+                historias = pr.historias.filter { it.id != id },
+                capitulos = pr.capitulos.filter { it !in caps },
+                historiaActual = if (pr.historiaActual == id) pr.historias.first { it.id != id }.id else pr.historiaActual,
+                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "historia", h.titulo, datos, System.currentTimeMillis()),
+            )
+        }
+    }
 
     // ---------------- Manuscrito ----------------
 
-    fun nuevoCapitulo(titulo: String = "Capítulo nuevo"): String {
+    fun nuevoCapitulo(titulo: String = "Capítulo nuevo", historiaId: String = actual.historia?.id.orEmpty()): String {
         val id = Texto.nuevoId()
-        val parte = actual.capitulos.lastOrNull()?.parte ?: ""
-        actualizar { it.copy(capitulos = it.capitulos + Capitulo(id, titulo, parte)) }
+        val parte = actual.capitulosDe(historiaId).lastOrNull()?.parte ?: ""
+        actualizar { it.copy(capitulos = it.capitulos + Capitulo(id, titulo, parte, historiaId = historiaId)) }
         return id
     }
 
@@ -116,7 +213,7 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         actualizar { p ->
             p.copy(capitulos = p.capitulos.map { c -> if (c.id == capituloId) c.copy(escenas = c.escenas + Escena(id, titulo, EstadoEscena.IDEA)) else c })
         }
-        File(carpetaEscenas, "$id.md").writeText("")
+        escribirTextoCrudo(id, "")
         return id
     }
 
@@ -124,8 +221,10 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         p.copy(capitulos = p.capitulos.map { c -> c.copy(escenas = c.escenas.map { if (it.id == escenaId) cambio(it) else it }) })
     }
 
-    fun renombrarCapitulo(capituloId: String, titulo: String) = actualizar { p ->
-        p.copy(capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(titulo = titulo) else it })
+    fun renombrarCapitulo(capituloId: String, titulo: String) = editarCapitulo(capituloId) { it.copy(titulo = titulo) }
+
+    fun editarCapitulo(capituloId: String, cambio: (Capitulo) -> Capitulo) = actualizar { p ->
+        p.copy(capitulos = p.capitulos.map { if (it.id == capituloId) cambio(it) else it })
     }
 
     /** Mueve una escena arriba (-1) o abajo (+1); puede saltar al capítulo vecino. */
@@ -146,25 +245,127 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         p.copy(capitulos = p.capitulos.map { c -> c.copy(escenas = plano.filter { it.first == c.id }.map { it.second }) })
     }
 
-    fun eliminarEscena(escenaId: String) {
-        actualizar { p ->
-            p.copy(
-                capitulos = p.capitulos.map { c -> c.copy(escenas = c.escenas.filter { it.id != escenaId }) },
-                avisos = p.avisos.filter { it.escenaId != escenaId },
+    /** Lleva una escena a cualquier capítulo y posición (arrastrar y soltar). */
+    fun moverEscenaA(escenaId: String, capituloId: String, indice: Int) = actualizar { p ->
+        val e = p.escena(escenaId) ?: return@actualizar p
+        val sin = p.capitulos.map { c -> c.copy(escenas = c.escenas.filter { it.id != escenaId }) }
+        p.copy(capitulos = sin.map { c ->
+            if (c.id == capituloId) c.copy(escenas = c.escenas.toMutableList().apply { add(indice.coerceIn(0, size), e) }) else c
+        })
+    }
+
+    /** Reordena los capítulos de una historia según la lista de ids. */
+    fun reordenarCapitulos(ids: List<String>) = actualizar { p ->
+        val porId = p.capitulos.associateBy { it.id }
+        val movidos = ids.mapNotNull { porId[it] }
+        val resto = p.capitulos.filter { it.id !in ids }
+        // Se conservan los capítulos de otras historias en su sitio relativo.
+        val primero = p.capitulos.indexOfFirst { it.id in ids }.coerceAtLeast(0)
+        val antes = resto.take(p.capitulos.take(primero).count { it.id !in ids })
+        p.copy(capitulos = antes + movidos + resto.drop(antes.size))
+    }
+
+    fun eliminarCapitulo(capituloId: String) {
+        val p = actual
+        val i = p.capitulos.indexOfFirst { it.id == capituloId }.takeIf { it >= 0 } ?: return
+        val c = p.capitulos[i]
+        c.escenas.forEach { moverTextoAPapelera(it.id) }
+        actualizar { pr ->
+            pr.copy(
+                capitulos = pr.capitulos.filter { it.id != capituloId },
+                avisos = pr.avisos.filter { a -> c.escenas.none { it.id == a.escenaId } },
+                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "capitulo", c.titulo, Serializacion.capitulo(c) + ("indice" to i), System.currentTimeMillis()),
             )
         }
-        File(carpetaEscenas, "$escenaId.md").delete()
     }
+
+    fun eliminarEscena(escenaId: String) {
+        val p = actual
+        val c = p.capituloDe(escenaId) ?: return
+        val e = p.escena(escenaId) ?: return
+        moverTextoAPapelera(escenaId)
+        val datos = Serializacion.escena(e) + mapOf("capituloId" to c.id, "indice" to c.escenas.indexOf(e))
+        actualizar { pr ->
+            pr.copy(
+                capitulos = pr.capitulos.map { cap -> cap.copy(escenas = cap.escenas.filter { it.id != escenaId }) },
+                avisos = pr.avisos.filter { it.escenaId != escenaId },
+                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, datos, System.currentTimeMillis()),
+            )
+        }
+    }
+
+    /** Diálogos: huella de la línea → personaje (o vacío para «narración / nadie»). */
+    fun asignarDialogo(escenaId: String, huella: String, entidadId: String?) = editarEscena(escenaId) { e ->
+        e.copy(dialogos = if (entidadId == null) e.dialogos - huella else e.dialogos + (huella to entidadId))
+    }
+
+    // ---------------- Importar ----------------
+
+    /** Cada capítulo importado se parte en escenas por sus cortes (* * *). Devuelve las palabras importadas. */
+    fun importarCapitulos(historiaId: String, lista: List<CapituloImportado>): Int {
+        var palabras = 0
+        val nuevos = lista.map { ci ->
+            val trozos = ci.texto.split(Regex("\\n\\s*(\\* \\* \\*|\\*\\*\\*|⁂|#)\\s*\\n")).map { it.trim('\n') }.filter { it.isNotBlank() }.ifEmpty { listOf("") }
+            val escenas = trozos.mapIndexed { i, t ->
+                val id = Texto.nuevoId()
+                escribirTextoCrudo(id, t)
+                val n = Texto.contarPalabras(t)
+                palabras += n
+                Escena(id, if (trozos.size == 1) ci.titulo else "${ci.titulo} · ${i + 1}", EstadoEscena.BORRADOR, palabras = n, modificada = System.currentTimeMillis())
+            }
+            Capitulo(Texto.nuevoId(), ci.titulo, historiaId = historiaId, escenas = escenas)
+        }
+        actualizar { p -> p.copy(capitulos = p.capitulos + nuevos, palabrasImportadas = p.palabrasImportadas + palabras) }
+        return palabras
+    }
+
+    // ---------------- Imágenes ----------------
+
+    /** Guarda una imagen dentro del proyecto y devuelve su ruta relativa (imagenes/x.jpg). */
+    fun guardarImagen(bytes: ByteArray, extension: String = "jpg"): String {
+        carpetaImagenes.mkdirs()
+        val nombre = "${Texto.nuevoId()}.$extension"
+        File(carpetaImagenes, nombre).writeBytes(bytes)
+        return "imagenes/$nombre"
+    }
+
+    fun archivo(rutaRelativa: String): File = File(base, rutaRelativa)
 
     // ---------------- Mundo ----------------
 
     fun guardarEntidad(e: Entidad) = actualizar { p ->
-        if (p.entidades.any { it.id == e.id }) p.copy(entidades = p.entidades.map { if (it.id == e.id) e else it })
-        else p.copy(entidades = p.entidades + e)
+        val m = e.copy(modificada = System.currentTimeMillis())
+        if (p.entidades.any { it.id == e.id }) p.copy(entidades = p.entidades.map { if (it.id == e.id) m else it })
+        else p.copy(entidades = p.entidades + m)
     }
 
-    fun eliminarEntidad(id: String) = actualizar { p ->
-        p.copy(entidades = p.entidades.filter { it.id != id }, hechos = p.hechos.filter { it.entidadId != id })
+    fun eliminarEntidad(id: String) {
+        val p = actual
+        val e = p.entidad(id) ?: return
+        if (e.propuesta) { // las propuestas de la Musa se descartan sin pasar por la papelera
+            actualizar { pr -> pr.copy(entidades = pr.entidades.filter { it.id != id }, hechos = pr.hechos.filter { it.entidadId != id }) }
+            return
+        }
+        val datos = Serializacion.entidad(e) + mapOf(
+            "hechos" to Serializacion.aMapa(p.copy(hechos = p.hechos.filter { it.entidadId == id }))["hechos"],
+            "relaciones" to Serializacion.aMapa(p.copy(relaciones = p.relacionesDe(id)))["relaciones"],
+        )
+        actualizar { pr ->
+            pr.copy(
+                entidades = pr.entidades.filter { it.id != id }.map { if (it.padreId == id) it.copy(padreId = e.padreId) else it },
+                hechos = pr.hechos.filter { it.entidadId != id },
+                relaciones = pr.relaciones.filter { it.a != id && it.b != id },
+                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "entidad", e.nombre, datos, System.currentTimeMillis()),
+            )
+        }
+    }
+
+    /** Reordena a mano las fichas (arrastrar): las de la lista quedan en ese orden. */
+    fun reordenarEntidades(ids: List<String>) = actualizar { p ->
+        val porId = p.entidades.associateBy { it.id }
+        val ordenadas = ids.mapNotNull { porId[it] }
+        val cola = ArrayDeque(ordenadas)
+        p.copy(entidades = p.entidades.map { if (it.id in ids) cola.removeFirst() else it })
     }
 
     fun aceptarPropuesta(id: String) = actualizar { p ->
@@ -179,9 +380,53 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         p.copy(hechos = p.hechos + Hecho(Texto.nuevoId(), entidadId, texto, estado = EstadoHecho.CONFIRMADO, deMusa = false))
     }
 
+    /** Pasa un hecho a un campo de la ficha (con su cita). */
+    fun hechoAFicha(hechoId: String, seccion: String, etiqueta: String) = actualizar { p ->
+        val h = p.hechos.firstOrNull { it.id == hechoId } ?: return@actualizar p
+        val e = p.entidad(h.entidadId) ?: return@actualizar p
+        val campo = CampoFicha(etiqueta, h.texto, h.cita, h.escenaId)
+        val secciones = if (e.secciones.any { it.titulo == seccion }) e.secciones.map { s -> if (s.titulo == seccion) s.copy(campos = s.campos + campo) else s }
+        else e.secciones + Seccion(seccion, listOf(campo))
+        p.copy(
+            entidades = p.entidades.map { if (it.id == e.id) it.copy(secciones = secciones, modificada = System.currentTimeMillis()) else it },
+            hechos = p.hechos.map { if (it.id == hechoId) it.copy(estado = EstadoHecho.CONFIRMADO) else it },
+        )
+    }
+
+    fun guardarRelacion(r: Relacion) = actualizar { p ->
+        if (p.relaciones.any { it.id == r.id }) p.copy(relaciones = p.relaciones.map { if (it.id == r.id) r else it }) else p.copy(relaciones = p.relaciones + r)
+    }
+
+    fun eliminarRelacion(id: String) = actualizar { p -> p.copy(relaciones = p.relaciones.filter { it.id != id }) }
+
+    fun nuevoTipoVinculo(t: String) = actualizar { p -> if (t.isBlank() || t in p.tiposDeVinculo()) p else p.copy(tiposVinculo = p.tiposVinculo + t.trim()) }
+
+    fun guardarPlantilla(pl: Plantilla) = actualizar { p ->
+        if (p.plantillas.any { it.id == pl.id }) p.copy(plantillas = p.plantillas.map { if (it.id == pl.id) pl else it }) else p.copy(plantillas = p.plantillas + pl)
+    }
+
+    fun eliminarPlantilla(id: String) = actualizar { p -> p.copy(plantillas = p.plantillas.filter { it.id != id }) }
+
+    fun nuevoTipoPropio(nombre: String, plural: String): String {
+        val t = TipoPropio(Texto.nuevoId(), nombre.trim(), plural.trim().ifBlank { nombre.trim() })
+        actualizar { it.copy(tiposPropios = it.tiposPropios + t) }
+        return t.id
+    }
+
+    fun eliminarTipoPropio(id: String) = actualizar { p ->
+        p.copy(tiposPropios = p.tiposPropios.filter { it.id != id }, entidades = p.entidades.map { if (it.tipoPropio == id) it.copy(tipo = TipoEntidad.NOTA, tipoPropio = "") else it })
+    }
+
+    // ---------------- Línea de tiempo ----------------
+
     fun nuevoEvento(titulo: String, momento: String, escenaId: String = "") = actualizar { p ->
         val orden = (p.eventos.maxOfOrNull { it.orden } ?: 0.0) + 1
         p.copy(eventos = p.eventos + Evento(Texto.nuevoId(), titulo, momento, orden, escenaId))
+    }
+
+    fun guardarEvento(ev: Evento) = actualizar { p ->
+        if (p.eventos.any { it.id == ev.id }) p.copy(eventos = p.eventos.map { if (it.id == ev.id) ev else it })
+        else p.copy(eventos = p.eventos + ev.copy(orden = (p.eventos.maxOfOrNull { it.orden } ?: 0.0) + 1))
     }
 
     fun moverEvento(id: String, delta: Int) = actualizar { p ->
@@ -194,7 +439,20 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         p.copy(eventos = l)
     }
 
-    fun eliminarEvento(id: String) = actualizar { p -> p.copy(eventos = p.eventos.filter { it.id != id }) }
+    fun reordenarEventos(ids: List<String>) = actualizar { p ->
+        val pos = ids.withIndex().associate { it.value to it.index.toDouble() }
+        p.copy(eventos = p.eventos.map { e -> pos[e.id]?.let { e.copy(orden = it) } ?: e })
+    }
+
+    fun eliminarEvento(id: String) {
+        val ev = actual.eventos.firstOrNull { it.id == id } ?: return
+        actualizar { p ->
+            p.copy(
+                eventos = p.eventos.filter { it.id != id },
+                papelera = p.papelera + ElementoPapelera(Texto.nuevoId(), "evento", ev.titulo, Serializacion.evento(ev), System.currentTimeMillis()),
+            )
+        }
+    }
 
     // ---------------- Avisos ----------------
 
@@ -210,33 +468,128 @@ class Repositorio(private val base: File, private val alcance: CoroutineScope) {
         )
     }
 
+    // ---------------- Retos ----------------
+
+    fun guardarReto(r: Reto) = actualizar { p ->
+        if (p.retos.any { it.id == r.id }) p.copy(retos = p.retos.map { if (it.id == r.id) r else it }) else p.copy(retos = p.retos + r)
+    }
+
+    fun eliminarReto(id: String) = actualizar { p -> p.copy(retos = p.retos.filter { it.id != id }) }
+
+    // ---------------- Papelera (30 días) ----------------
+
+    private fun moverTextoAPapelera(escenaId: String) {
+        val f = File(carpetaEscenas, "$escenaId.md")
+        if (f.exists()) {
+            carpetaPapelera.mkdirs()
+            f.copyTo(File(carpetaPapelera, f.name), overwrite = true)
+            f.delete()
+        }
+    }
+
+    private fun recuperarTexto(escenaId: String) {
+        val f = File(carpetaPapelera, "$escenaId.md")
+        if (f.exists()) {
+            f.copyTo(File(carpetaEscenas, f.name), overwrite = true)
+            f.delete()
+        }
+    }
+
+    fun restaurar(elementoId: String) {
+        val el = actual.papelera.firstOrNull { it.id == elementoId } ?: return
+        val d = el.datos
+        actualizar { p0 ->
+            val p = p0.copy(papelera = p0.papelera.filter { it.id != elementoId })
+            when (el.tipo) {
+                "escena" -> {
+                    val e = Serializacion.escenaDe(d)
+                    recuperarTexto(e.id)
+                    val capId = d.texto("capituloId")
+                    val destino = p.capitulos.firstOrNull { it.id == capId } ?: p.capitulosDe(p.historia?.id.orEmpty()).firstOrNull()
+                    if (destino == null) {
+                        p.copy(capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Recuperado", historiaId = p.historia?.id.orEmpty(), escenas = listOf(e)))
+                    } else {
+                        p.copy(capitulos = p.capitulos.map { c ->
+                            if (c.id == destino.id) c.copy(escenas = c.escenas.toMutableList().apply { add(d.entero("indice").coerceIn(0, size), e) }) else c
+                        })
+                    }
+                }
+                "capitulo" -> {
+                    val c = Serializacion.capituloDe(d)
+                    c.escenas.forEach { recuperarTexto(it.id) }
+                    val c2 = if (p.historias.any { it.id == c.historiaId }) c else c.copy(historiaId = p.historia?.id.orEmpty())
+                    p.copy(capitulos = p.capitulos.toMutableList().apply { add(d.entero("indice").coerceIn(0, size), c2) })
+                }
+                "historia" -> {
+                    val h = Serializacion.historiaDe(d)
+                    val caps = d.objetos("capitulos").map { Serializacion.capituloDe(it) }
+                    caps.flatMap { it.escenas }.forEach { recuperarTexto(it.id) }
+                    p.copy(historias = p.historias + h, capitulos = p.capitulos + caps)
+                }
+                "entidad" -> {
+                    val e = Serializacion.entidadDe(d)
+                    val extra = Serializacion.desdeMapa(mapOf("hechos" to d["hechos"], "relaciones" to d["relaciones"]))
+                    val vivos = p.entidades.map { it.id }.toSet() + e.id
+                    p.copy(
+                        entidades = p.entidades + e,
+                        hechos = p.hechos + extra.hechos,
+                        relaciones = p.relaciones + extra.relaciones.filter { it.a in vivos && it.b in vivos },
+                    )
+                }
+                "evento" -> p.copy(eventos = p.eventos + Serializacion.eventoDe(d))
+                else -> p
+            }
+        }
+    }
+
+    fun eliminarDefinitivo(elementoId: String) {
+        val el = actual.papelera.firstOrNull { it.id == elementoId } ?: return
+        idsDeEscenas(el).forEach { File(carpetaPapelera, "$it.md").delete() }
+        actualizar { p -> p.copy(papelera = p.papelera.filter { it.id != elementoId }) }
+    }
+
+    fun vaciarPapelera() {
+        actual.papelera.forEach { el -> idsDeEscenas(el).forEach { File(carpetaPapelera, "$it.md").delete() } }
+        actualizar { it.copy(papelera = emptyList()) }
+    }
+
+    private fun idsDeEscenas(el: ElementoPapelera): List<String> = when (el.tipo) {
+        "escena" -> listOf(el.datos.texto("id"))
+        "capitulo" -> el.datos.objetos("escenas").map { it.texto("id") }
+        "historia" -> el.datos.objetos("capitulos").flatMap { c -> c.objetos("escenas").map { it.texto("id") } }
+        else -> emptyList()
+    }
+
+    private fun purgarPapelera(p: Proyecto): Proyecto {
+        val limite = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
+        val viejos = p.papelera.filter { it.borrado < limite }
+        if (viejos.isEmpty()) return p
+        viejos.forEach { el -> idsDeEscenas(el).forEach { File(carpetaPapelera, "$it.md").delete() } }
+        return p.copy(papelera = p.papelera - viejos.toSet())
+    }
+
     // ---------------- Ajustes y proyecto ----------------
 
     fun ajustes(cambio: (Ajustes) -> Ajustes) = actualizar { it.copy(ajustes = cambio(it.ajustes)) }
 
-    fun datosProyecto(titulo: String, genero: String, resumen: String) =
-        actualizar { it.copy(titulo = titulo, genero = genero, resumen = resumen) }
+    fun datosProyecto(titulo: String, genero: String, resumen: String, autor: String = actual.autor) =
+        actualizar { it.copy(titulo = titulo, genero = genero, resumen = resumen, autor = autor) }
 
     /** Borra el ejemplo y deja un proyecto vacío con un capítulo y una escena. */
     fun empezarDeCero(titulo: String) {
         carpetaEscenas.listFiles()?.forEach { it.delete() }
-        val escena = Escena(Texto.nuevoId(), "Escena 1", EstadoEscena.BORRADOR)
-        val p = Proyecto(
-            id = Texto.nuevoId(), titulo = titulo,
-            capitulos = listOf(Capitulo(Texto.nuevoId(), "Capítulo 1", "Parte I", listOf(escena))),
-            ultimaEscenaId = escena.id, ajustes = actual.ajustes,
-        )
-        File(carpetaEscenas, "${escena.id}.md").writeText("")
-        _proyecto.value = p
+        val (p, textos) = Biblioteca.proyectoVacio(titulo)
+        textos.forEach { (id, t) -> escribirTextoCrudo(id, t) }
+        _proyecto.value = p.copy(ajustes = actual.ajustes)
         guardarAhora()
     }
 
-    /** Exporta todo el manuscrito como un solo Markdown. */
-    fun exportarMarkdown(): String = buildString {
+    /** Todo el manuscrito de una historia como un solo Markdown. */
+    fun exportarMarkdown(historiaId: String = actual.historia?.id.orEmpty()): String = buildString {
         val p = actual
-        append("# ").append(p.titulo).append("\n\n")
+        append("# ").append(p.historias.firstOrNull { it.id == historiaId }?.titulo ?: p.titulo).append("\n\n")
         var parte = ""
-        p.capitulos.forEachIndexed { i, c ->
+        p.capitulosDe(historiaId).forEachIndexed { i, c ->
             if (c.parte.isNotBlank() && c.parte != parte) {
                 parte = c.parte
                 append("## ").append(parte).append("\n\n")

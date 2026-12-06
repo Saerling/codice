@@ -1,0 +1,15 @@
+<personajes>
+{{personajes}}
+</personajes>
+<escena>
+{{escena}}
+</escena>
+<dialogos_dudosos>
+{{lineas}}
+</dialogos_dudosos>
+<tarea>
+En la escena hay diálogos sin quién los dice. Para cada línea numerada de <dialogos_dudosos>, di qué personaje de <personajes> la dice, usando el contexto (turnos, quién está presente, de qué habla cada uno). Si no se puede saber, pon "".
+No inventes personajes que no estén en la lista. No cambies ni comentes el texto.
+Responde solo con este JSON:
+{"lineas":[{"n":1,"habla":"Nombre"}]}
+</tarea>

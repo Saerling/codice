@@ -1,0 +1,270 @@
+package com.saerling.codice.datos
+
+import com.saerling.codice.util.Json
+import com.saerling.codice.util.Texto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+data class ResumenProyecto(
+    val id: String,
+    val titulo: String,
+    val palabras: Int,
+    val historias: Int,
+    val portada: File?,
+    val modificado: Long,
+    val ejemplo: Boolean,
+    val borrado: Long = 0,
+)
+
+/**
+ * Todos los proyectos del dispositivo: files/proyectos/<id>/.
+ * Cada proyecto es un mundo con una o varias historias (canon y AU).
+ * Los borrados van a files/papelera_proyectos/<id>__<momento>/ durante 30 días.
+ */
+class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, val almacen: Almacen) {
+
+    val carpeta = File(raiz, "proyectos")
+    private val carpetaPapelera = File(raiz, "papelera_proyectos")
+    private val archivoUltimo = File(raiz, "ultimo_proyecto.txt")
+
+    private val _actual = MutableStateFlow(abrirInicial())
+    val actual: StateFlow<Repositorio> = _actual.asStateFlow()
+    val repo: Repositorio get() = _actual.value
+
+    private val _version = MutableStateFlow(0)
+    /** Sube cada vez que cambia la lista de proyectos (para refrescar pantallas). */
+    val version: StateFlow<Int> = _version.asStateFlow()
+
+    private fun abrirInicial(): Repositorio {
+        carpeta.mkdirs()
+        // v0.1 guardaba un solo proyecto en files/proyecto/.
+        val viejo = File(raiz, "proyecto")
+        if (viejo.isDirectory && File(viejo, "proyecto.json").exists()) {
+            val id = runCatching { idDe(viejo) }.getOrNull() ?: Texto.nuevoId()
+            viejo.renameTo(File(carpeta, id))
+        }
+        purgarPapelera()
+        val ultimo = archivoUltimo.takeIf { it.exists() }?.readText()?.trim().orEmpty()
+        val dir = File(carpeta, ultimo).takeIf { ultimo.isNotBlank() && File(it, "proyecto.json").exists() }
+            ?: carpeta.listFiles { f -> File(f, "proyecto.json").exists() }?.maxByOrNull { it.lastModified() }
+        if (dir != null) return Repositorio(dir, alcance, almacen)
+        // Primera vez: proyecto de ejemplo (la bienvenida deja elegir otra cosa).
+        val id = Texto.nuevoId()
+        archivoUltimo.writeText(id)
+        return Repositorio(File(carpeta, id), alcance, almacen) { Demo.crear().let { (p, t) -> p.copy(id = id) to t } }
+    }
+
+    private fun idDe(dir: File): String? {
+        val txt = almacen.leer(File(dir, "proyecto.json")) ?: return null
+        @Suppress("UNCHECKED_CAST")
+        return ((Json.parse(txt) as? Map<String, Any?>)?.get("id") as? String)?.takeIf { it.isNotBlank() }
+    }
+
+    fun lista(): List<ResumenProyecto> =
+        carpeta.listFiles { f -> File(f, "proyecto.json").exists() }.orEmpty().mapNotNull { resumen(it) }.sortedByDescending { it.modificado }
+
+    private fun resumen(dir: File, borrado: Long = 0): ResumenProyecto? = runCatching {
+        val p = if (dir == repo.base) repo.actual else {
+            @Suppress("UNCHECKED_CAST")
+            Serializacion.desdeMapa(Json.parse(almacen.leer(File(dir, "proyecto.json"))!!) as Map<String, Any?>)
+        }
+        ResumenProyecto(
+            id = dir.name.substringBefore("__"), titulo = p.titulo, palabras = p.palabrasTotales, historias = p.historias.size,
+            portada = p.portada.takeIf { it.isNotBlank() }?.let { File(dir, it) }?.takeIf { it.exists() },
+            modificado = maxOf(p.modificado, File(dir, "proyecto.json").lastModified()), ejemplo = p.ejemplo, borrado = borrado,
+        )
+    }.getOrNull()
+
+    fun abrir(id: String) {
+        if (repo.base.name == id) return
+        val dir = File(carpeta, id)
+        if (!File(dir, "proyecto.json").exists()) return
+        repo.guardarAhora()
+        archivoUltimo.writeText(id)
+        _actual.value = Repositorio(dir, alcance, almacen)
+        _version.value++
+    }
+
+    fun crear(titulo: String, abrirlo: Boolean = true): String {
+        val (p, textos) = proyectoVacio(titulo)
+        Repositorio(File(carpeta, p.id), alcance, almacen) { p to textos }.guardarAhora()
+        if (abrirlo) abrir(p.id) else _version.value++
+        return p.id
+    }
+
+    fun crearEjemplo(): String {
+        val id = Texto.nuevoId()
+        Repositorio(File(carpeta, id), alcance, almacen) { Demo.crear().let { (p, t) -> p.copy(id = id) to t } }.guardarAhora()
+        abrir(id)
+        return id
+    }
+
+    /** Va a la papelera de proyectos. Si era el abierto, se abre otro (o uno nuevo). */
+    fun eliminar(id: String) {
+        val dir = File(carpeta, id)
+        if (!dir.exists()) return
+        val abierto = repo.base.name == id
+        if (abierto) repo.guardarAhora()
+        carpetaPapelera.mkdirs()
+        dir.renameTo(File(carpetaPapelera, "${id}__${System.currentTimeMillis()}"))
+        if (abierto) {
+            val otro = lista().firstOrNull()?.id
+            if (otro != null) {
+                archivoUltimo.writeText(otro)
+                _actual.value = Repositorio(File(carpeta, otro), alcance, almacen)
+            } else {
+                val (p, t) = proyectoVacio("Mi historia")
+                archivoUltimo.writeText(p.id)
+                _actual.value = Repositorio(File(carpeta, p.id), alcance, almacen) { p to t }
+            }
+        }
+        _version.value++
+    }
+
+    fun papelera(): List<ResumenProyecto> =
+        carpetaPapelera.listFiles().orEmpty().mapNotNull { d -> resumen(d, d.name.substringAfter("__").toLongOrNull() ?: 0L) }.sortedByDescending { it.borrado }
+
+    fun restaurarProyecto(id: String) {
+        val d = carpetaPapelera.listFiles().orEmpty().firstOrNull { it.name.substringBefore("__") == id } ?: return
+        val destino = File(carpeta, id).let { if (it.exists()) File(carpeta, Texto.nuevoId()) else it }
+        d.renameTo(destino)
+        _version.value++
+    }
+
+    fun eliminarDefinitivo(id: String) {
+        carpetaPapelera.listFiles().orEmpty().filter { it.name.substringBefore("__") == id }.forEach { it.deleteRecursively() }
+        _version.value++
+    }
+
+    private fun purgarPapelera() {
+        val limite = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
+        carpetaPapelera.listFiles().orEmpty().filter { (it.name.substringAfter("__").toLongOrNull() ?: 0L) < limite }.forEach { it.deleteRecursively() }
+    }
+
+    // ---------------- Respaldos .codice (ZIP en claro, portable) ----------------
+
+    fun exportarRespaldo(id: String = repo.base.name, salida: OutputStream) {
+        val dir = File(carpeta, id)
+        if (dir == repo.base) repo.guardarAhora()
+        ZipOutputStream(salida).use { zip ->
+            zip.putNextEntry(ZipEntry("codice.txt"))
+            zip.write("Respaldo de Códice · formato 2\n".toByteArray())
+            zip.closeEntry()
+            dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.forEach { f ->
+                val rel = f.relativeTo(dir).invariantSeparatorsPath
+                val datos = if (f.extension == "json" || f.extension == "md") almacen.leerBytes(f) ?: return@forEach else f.readBytes()
+                zip.putNextEntry(ZipEntry(rel))
+                zip.write(datos)
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** Restaura un respaldo como proyecto nuevo (si ya existe ese id, queda como copia). Devuelve el id. */
+    fun importarRespaldo(entrada: InputStream, abrirlo: Boolean = true): String {
+        val tmp = File(raiz, "importando_${System.currentTimeMillis()}")
+        descomprimir(entrada, tmp, almacen)
+        require(File(tmp, "proyecto.json").exists()) { "El archivo no es un respaldo de Códice." }
+        var id = idDe(tmp) ?: Texto.nuevoId()
+        if (File(carpeta, id).exists()) {
+            id = Texto.nuevoId()
+            val r = Repositorio(tmp, alcance, almacen)
+            r.reemplazar(r.actual.copy(id = id, titulo = r.actual.titulo + " (restaurado)"))
+        }
+        tmp.renameTo(File(carpeta, id))
+        if (abrirlo) abrir(id) else _version.value++
+        return id
+    }
+
+    // ---------------- Mover o copiar una historia a otro proyecto ----------------
+
+    /**
+     * Lleva una historia (con sus capítulos y textos) a otro proyecto. Las fichas que aparecen en
+     * el texto y no existen en el destino se copian también. Con [copiar] la original se queda.
+     */
+    fun moverHistoria(historiaId: String, destinoId: String, copiar: Boolean) {
+        val origen = repo
+        val p = origen.actual
+        val h = p.historias.firstOrNull { it.id == historiaId } ?: return
+        val destinoDir = File(carpeta, destinoId)
+        if (!File(destinoDir, "proyecto.json").exists() || destinoDir == origen.base) return
+        val destino = Repositorio(destinoDir, alcance, almacen)
+        val caps = p.capitulosDe(historiaId)
+        val nuevaH = h.copy(id = Texto.nuevoId(), au = destino.actual.historias.isNotEmpty() && h.au)
+        val textos = StringBuilder()
+        val nuevosCaps = caps.map { c ->
+            c.copy(id = Texto.nuevoId(), historiaId = nuevaH.id, escenas = c.escenas.map { e ->
+                val t = origen.texto(e.id)
+                textos.append(t).append('\n')
+                val nuevoId = Texto.nuevoId()
+                destino.escribirTextoCrudo(nuevoId, t)
+                e.copy(id = nuevoId, dialogos = emptyMap())
+            })
+        }
+        // Imágenes que usan los textos o la portada.
+        (Regex("imagenes/[\\w.-]+").findAll(textos).map { it.value } + listOf(h.portada).filter { it.isNotBlank() }).toSet().forEach { rel ->
+            val f = origen.archivo(rel)
+            if (f.exists()) f.copyTo(destino.archivo(rel), overwrite = true)
+        }
+        val existentes = destino.actual.entidades.flatMap { it.nombres }.map { Texto.normalizar(it) }.toSet()
+        val fichas = p.entidades.filter { e -> !e.propuesta && e.nombres.none { Texto.normalizar(it) in existentes } && e.nombres.any { n -> n.length > 2 && textos.contains(n, ignoreCase = true) } }
+        fichas.forEach { e -> listOf(e.imagen).plus(e.galeria).filter { it.isNotBlank() }.forEach { rel -> origen.archivo(rel).takeIf { it.exists() }?.copyTo(destino.archivo(rel), overwrite = true) } }
+        destino.actualizar { d ->
+            d.copy(
+                historias = d.historias + nuevaH,
+                capitulos = d.capitulos + nuevosCaps,
+                entidades = d.entidades + fichas.map { it.copy(historias = emptyList()) },
+            )
+        }
+        destino.guardarAhora()
+        if (!copiar) {
+            if (p.historias.size > 1) origen.eliminarHistoria(historiaId)
+            else {
+                // Era la única historia: el proyecto queda con una historia vacía.
+                caps.forEach { origen.eliminarCapitulo(it.id) }
+                origen.nuevoCapitulo("Capítulo 1", historiaId)
+            }
+        }
+        _version.value++
+    }
+
+    companion object {
+        /** Abre un .codice en una carpeta; los .json y .md se guardan con el almacén dado. */
+        fun descomprimir(entrada: InputStream, destinoDir: File, almacen: Almacen) {
+            destinoDir.mkdirs()
+            ZipInputStream(entrada).use { zip ->
+                var e = zip.nextEntry
+                while (e != null) {
+                    val destino = File(destinoDir, e.name)
+                    // Evita rutas que se salgan de la carpeta (zip slip).
+                    if (!e.isDirectory && destino.canonicalPath.startsWith(destinoDir.canonicalPath + File.separator) && e.name != "codice.txt") {
+                        val bytes = zip.readBytes()
+                        if (destino.extension == "json" || destino.extension == "md") almacen.escribirBytes(destino, bytes)
+                        else { destino.parentFile?.mkdirs(); destino.writeBytes(bytes) }
+                    }
+                    e = zip.nextEntry
+                }
+            }
+        }
+
+        fun proyectoVacio(titulo: String): Pair<Proyecto, Map<String, String>> {
+            val escena = Escena(Texto.nuevoId(), "Escena 1", EstadoEscena.BORRADOR)
+            val h = Historia(Texto.nuevoId(), titulo)
+            val p = Proyecto(
+                id = Texto.nuevoId(), titulo = titulo,
+                historias = listOf(h), historiaActual = h.id,
+                capitulos = listOf(Capitulo(Texto.nuevoId(), "Capítulo 1", "", listOf(escena), h.id)),
+                ultimaEscenaId = escena.id, creado = System.currentTimeMillis(), modificado = System.currentTimeMillis(),
+            )
+            return p to mapOf(escena.id to "")
+        }
+    }
+}
