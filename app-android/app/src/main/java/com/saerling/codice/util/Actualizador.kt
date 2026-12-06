@@ -16,7 +16,7 @@ import java.net.URL
  * Busca la última versión en los Releases de GitHub (Saerling/codice),
  * descarga el APK y abre el instalador del sistema.
  *
- * Cada release se etiqueta como `v0.1.<build>`; el número de build es el
+ * Cada release se etiqueta como `v0.<versión>.<build>`; el número de build es el
  * versionCode, así que basta compararlo con el instalado.
  */
 object Actualizador {

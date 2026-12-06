@@ -1,38 +1,57 @@
 # Códice — hoja de ruta
 
-## Ya en el código (v0.1)
+## Hecho en la v0.2 (6 dic 2026): Minou alcanzada y superada
 
-- [x] Proyecto Android completo con Compose, tema Nord oscuro/claro, Inter y Literata, dock flotante
-- [x] Manuscrito: partes, capítulos, escenas, estados, mover, renombrar, tablero, exportar a Markdown
-- [x] Editor: marcas de estilo en vivo, contador, meta diaria, modo foco, teclas de raya y comillas, autoguardado
-- [x] Mundo: fichas por tipo, sistemas con reglas, búsqueda, propuestas de la Musa, hechos canónicos
-- [x] Línea de tiempo con eventos propios y de la Musa
-- [x] Musa: revisar escena (sinopsis, entidades, hechos, continuidad), lector beta, lógica y ciencia, chat con citas
-- [x] Herramientas: viaje, calculadora y Wikipedia
-- [x] Modelo: descargar Gemma 4 E2B o importar `.litertlm` propio; GPU con vuelta a CPU
-- [x] Segundo plano con WorkManager (cargando)
-- [x] Progreso: racha, mapa de calor, sprints con fijación de pantalla, metas
-- [x] Pipeline de entrenamiento con datos legales, sintéticos y destilación
-- [x] GitHub Actions: pruebas y APK
+El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINOU.md).
+
+**Base**
+- [x] Varios proyectos (biblioteca con portadas) y, dentro de cada uno, historias y AU que comparten el mundo
+- [x] Mover o copiar una historia a otro proyecto (con sus fichas e imágenes)
+- [x] Papelera de 30 días para escenas, capítulos, historias, fichas, eventos y proyectos
+- [x] Versiones de cada escena (automáticas cada 30 min y a mano) con comparación y restaurar
+- [x] Cifrado AES-256-GCM con clave del Android Keystore (se puede apagar)
+- [x] Migración automática de los proyectos de la v0.1
+
+**Escribir**
+- [x] Negrita y cursiva que se ven, cortes de escena centrados, imágenes en capítulos, pegado con formato
+- [x] Corrector ortográfico (el del teclado, sin conexión) que reconoce los nombres del mundo y tiene diccionario propio
+- [x] Diálogos: quién habla (inciso, turnos o a mano), color por personaje, la Musa resuelve los dudosos
+- [x] POV por escena, escaleta, tablero, orden de capítulos y escenas arrastrando
+- [x] Escritura a mano con lápiz (ML Kit Digital Ink, sin Google Play Services)
+- [x] 12 temas, 22 fuentes, tamaño, interlineado, sangría, ancho y fuente de la interfaz
+
+**Importar, exportar y respaldos**
+- [x] Importar Word, HTML de AO3, Markdown y texto, varios archivos a la vez y en segundo plano
+- [x] Copiar capítulo o escena en HTML para AO3; exportar DOCX, PDF (A5 o carta), EPUB, HTML, Markdown y texto
+- [x] Certificado de autoría con huella SHA-256
+- [x] Respaldo `.codice` con un toque y restaurar; respaldo automático diario en una carpeta
+- [x] Sincronización sin cuenta entre dispositivos por carpeta compartida, con fusión por escena
+
+**Worldbuilding**
+- [x] Fichas con foto, galería, rol, color, secciones y campos que se ordenan arrastrando
+- [x] Plantillas que conservan el orden; tipos de ficha propios (cultura, idiomas…)
+- [x] Especies (bestiario y herbario, subespecies), poderes, grupos, documentos, notas, lugares anidados, objetos con dueño
+- [x] Relaciones con tipos propios, mapa de relaciones, árbol familiar y romance
+- [x] Comparador de estaturas, canciones con portada, frases sacadas del manuscrito
+- [x] Cronología en lista, horizontal, vertical y calendario, filtrable por personaje
+
+**Leer, practicar y más**
+- [x] Lectura como libro, tarjetas, novela visual y página (el mismo PDF que se exporta)
+- [x] Retos con fechas y palabra del día; sprints, racha y mapa de calor
+- [x] Bienvenida, modo sin IA en todo el proyecto, tablet de tres paneles
+- [x] Interfaz en español, inglés y portugués
 
 ## Siguiente
 
-> **Nuevo (6 dic 2026):** la revisión de Minou: Fanfic Editor está en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINOU.md), con un plan en tres oleadas para alcanzarla y superarla. La Oleada 1 (varios proyectos, editor enriquecido, importar y exportar, respaldos, papelera y cifrado) va antes que los puntos 3 a 9 de esta lista.
-
-1. **Primera compilación en GitHub Actions** y probar en el A57 y la tablet.
-2. **Entrenar la Musa v1** en Kaggle con unas 300 escenas y tu novela; comparar con el modelo base.
-3. **EmbeddingGemma** detrás de `Recuperador` para buscar por significado.
-4. **Vista tablet de tres paneles** (el diseño ya está en el mockup).
-5. **Exportar** a EPUB, DOCX y PDF con maquetación.
-6. **Mapa de relaciones** y **comparador de alturas**.
-7. **Instantáneas** de escenas y comparación de versiones.
-8. **Dictado por voz** local.
-9. **Lápiz** en tablet reutilizando el motor de ArsNova.
-10. **Comunidad** (cuentas, retos, lectores beta, «donar escenas» con consentimiento) sobre Render + Neon.
+1. Probar la 0.2 en el A57 y la tablet Huawei (corrector del sistema, lápiz, sincronización).
+2. Entrenar la Musa v1 en Kaggle y compararla con el modelo base.
+3. EmbeddingGemma detrás de `Recuperador` para buscar por significado.
+4. Dictado por voz local.
+5. Versión web o de escritorio que abra los `.codice` (la pidieron en las reseñas de Minou).
+6. Comunidad (cuentas, retos, lectores beta) sobre Render + Neon.
 
 ## Preguntas abiertas
 
 1. Nombre definitivo («Códice» y «Musa» son provisionales).
 2. ¿Licencia? Si va a tiendas como ArsNova, conviene decidirlo pronto.
-3. ¿El modo Taller (generativo) se queda, apagado por defecto, o se quita?
-4. ¿E2B o E4B como modelo por defecto? Depende de lo que salga en la evaluación.
+3. ¿E2B o E4B como modelo por defecto? Depende de lo que salga en la evaluación.

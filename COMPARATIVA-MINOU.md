@@ -2,6 +2,8 @@
 
 *Revisión del 6 de diciembre de 2026. Fuentes: ficha y reseñas de Google Play (leídas en el navegador), App Store, minouapp.com (Qué es, Ayuda), AppBrain, TikTok y Threads.*
 
+> **Estado (6 dic 2026, v0.2):** las tres oleadas del plan están programadas. Las 24 funciones de abajo ya están en la app; ver [`ROADMAP.md`](ROADMAP.md). Lo único que depende del dispositivo es el corrector (usa el del teclado) y el lápiz (descarga el modelo de escritura una vez).
+
 ## Qué es Minou y por qué importa
 
 - Editor de historias y fanfic + worldbuilding, en español primero (ahora también inglés y portugués).

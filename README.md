@@ -1,8 +1,8 @@
 # Códice — app para escritores con un modelo local
 
-**v0.1 · 2 de diciembre de 2026**
+**v0.2 · 6 de diciembre de 2026**
 
-App Android para novelistas con **la Musa**, un modelo que corre en el celular (Gemma 4 E2B, o la versión que entrenes) y trabaja dentro de cada función. Lee todo tu proyecto, propone fichas, recuerda los hechos de tu mundo, detecta contradicciones y huecos en tus reglas de magia, razona con lógica y ciencia, y consulta Wikipedia cuando hace falta. **No escribe tu prosa por ti**: el modo Taller, que sí genera ideas, está apagado por defecto.
+App Android para escribir novela, fanfic y AU con todo el mundo al lado: varios proyectos, fichas ricas, relaciones, cronologías, importar de Word/AO3 y exportar a AO3, Word, PDF y EPUB, respaldos y sincronización sin cuenta, cifrado y lectura como novela visual. Además trae **la Musa**, un modelo que corre en el celular (Gemma 4 E2B, o la versión que entrenes) y trabaja dentro de cada función. Lee todo tu proyecto, propone fichas, recuerda los hechos de tu mundo, detecta contradicciones y huecos en tus reglas de magia, razona con lógica y ciencia, y consulta Wikipedia cuando hace falta. **No escribe tu prosa por ti**: el modo Taller, que sí genera ideas, está apagado por defecto.
 
 ## Qué hay aquí
 
@@ -28,7 +28,7 @@ El APK se firma con `app-android/firma/codice.jks` (clave fija), así cada versi
 
 Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.18.1, minSdk 29.
 
-**Ojo:** el proyecto no se pudo compilar aquí (no hay acceso a los repositorios de Google). La lógica sin Android (JSON, analizador de estilo, herramientas, repositorio y la Musa con un modelo simulado) sí está compilada y probada: 16 pruebas en verde. Si el primer build en Actions falla, el error suele estar en una línea concreta y se arregla rápido. Pásame el log.
+Compilado y probado también fuera de Actions (Android SDK 36, Gradle 9.4.1): 29 pruebas unitarias en verde. El APK es solo para ARM de 64 bits (A57 y tablet Huawei), unos 65 MB.
 
 ## Usar la Musa
 

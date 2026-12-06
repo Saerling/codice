@@ -16,7 +16,7 @@ android {
         // En GitHub Actions el número de compilación sube solo (CODICE_BUILD).
         val build = System.getenv("CODICE_BUILD")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.1.$build"
+        versionName = "0.2.$build"
         // El A57 y la tablet son ARM de 64 bits: sin x86 ni 32 bits el APK pesa la mitad.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
