@@ -13,6 +13,7 @@ codice/
 ├── entrenamiento/                pipeline para entrenar la Musa (Kaggle/Colab)
 ├── diseno/                       mockup HTML y capturas
 ├── FUNCIONES.md                  todas las funciones y qué hace la Musa en cada una
+├── COMPARATIVA-MINOU.md          Códice frente a Minou y plan para superarla
 ├── ARQUITECTURA.md               cómo está hecho por dentro
 └── ROADMAP.md                    qué está hecho y qué sigue
 ```

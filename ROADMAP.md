@@ -17,6 +17,8 @@
 
 ## Siguiente
 
+> **Nuevo (6 dic 2026):** la revisión de Minou: Fanfic Editor está en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINOU.md), con un plan en tres oleadas para alcanzarla y superarla. La Oleada 1 (varios proyectos, editor enriquecido, importar y exportar, respaldos, papelera y cifrado) va antes que los puntos 3 a 9 de esta lista.
+
 1. **Primera compilación en GitHub Actions** y probar en el A57 y la tablet.
 2. **Entrenar la Musa v1** en Kaggle con unas 300 escenas y tu novela; comparar con el modelo base.
 3. **EmbeddingGemma** detrás de `Recuperador` para buscar por significado.
