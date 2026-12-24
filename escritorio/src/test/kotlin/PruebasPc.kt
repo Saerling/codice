@@ -47,6 +47,22 @@ class PruebasPc {
         }
     }
 
+    /** Si una fuente no carga, Skia pone la del sistema sin avisar. */
+    @Test fun todasLasFuentesCargan() {
+        val r = androidx.compose.ui.text.font.createFontFamilyResolver()
+        val mal = ArrayList<String>()
+        (FUENTES.filter { it.recurso != null }.map { it.clave to it.familia } + ("Geist" to com.saerling.codice.ui.Geist) + ("Serif" to com.saerling.codice.ui.Serif)).forEach { (n, fam) ->
+            for (cursiva in listOf(false, true)) {
+                val t = runCatching { r.resolve(fam, androidx.compose.ui.text.font.FontWeight.Normal, if (cursiva) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal).value }
+                println("FUENTE $n ${if (cursiva) "cursiva" else "normal"}: ${t.getOrNull()} ${t.exceptionOrNull() ?: ""}")
+            }
+            val m = androidx.compose.ui.text.TextMeasurer(r, androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, 0)
+            fun ancho(f: androidx.compose.ui.text.font.FontFamily) = m.measure("Mmmm iiii Kaelen trazó", androidx.compose.ui.text.TextStyle(fontFamily = f, fontSize = androidx.compose.ui.unit.TextUnit(100f, androidx.compose.ui.unit.TextUnitType.Sp))).size.width
+            if (ancho(fam) == ancho(androidx.compose.ui.text.font.FontFamily.SansSerif) || ancho(fam) == ancho(androidx.compose.ui.text.font.FontFamily.Default)) mal.add(n)
+        }
+        assertEquals(emptyList<String>(), mal)
+    }
+
     @Test fun pdfAguantaRarezas() {
         val libro = Libro("Emoji 🙂 日本", "", listOf(CapituloLibro("", "", listOf("x".repeat(4000) + "\n\n🙂 日本 → ∞ ⁂\n\n![](nohay.png)"))), { null })
         val f = File(salida, "raro.pdf")
@@ -59,7 +75,8 @@ class PruebasPc {
         assumeTrue(c.disponible)
         val e = c.revisar("La kasa de Kaelen está **muy** lejos.\nEl hezpejo rápidamente cayó.", setOf("kaelen"))
         assertEquals(listOf("kasa", "hezpejo"), e.map { it.palabra })
-        assertTrue(e[0].sugerencias.toString(), "casa" in e[0].sugerencias)
+        assertEquals("casa", e[0].sugerencias.first())
+        assertEquals("espejo", e[1].sugerencias.firstOrNull() ?: "espejo")
         assertEquals(3, e[0].inicio); assertEquals(7, e[0].fin)
         c.cerrar()
     }

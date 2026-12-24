@@ -10,7 +10,7 @@ import kotlin.concurrent.thread
 
 /** Carpetas del usuario según la norma de Linux (XDG). CODICE_DATOS permite usar otra, por ejemplo para pruebas. */
 object Rutas {
-    private val casa = System.getProperty("user.home")
+    val casa: String = System.getenv("HOME")?.takeIf { it.startsWith("/") } ?: System.getProperty("user.home")
     private fun xdg(v: String, porDefecto: String) = File(System.getenv(v)?.takeIf { it.startsWith("/") } ?: "$casa/$porDefecto", "codice")
     val datos: File by lazy { (System.getenv("CODICE_DATOS")?.let { File(it) } ?: xdg("XDG_DATA_HOME", ".local/share")).apply { mkdirs() } }
     val cache: File by lazy { (System.getenv("CODICE_DATOS")?.let { File(it, "cache") } ?: xdg("XDG_CACHE_HOME", ".cache")).apply { mkdirs() } }
@@ -48,7 +48,7 @@ object Dialogos {
 
     suspend fun guardar(nombre: String): File? = withContext(Dispatchers.IO) {
         val limpio = nombre.replace('/', '-')
-        val inicial = File(Rutas.ultimaCarpeta() ?: File(System.getProperty("user.home")), limpio)
+        val inicial = File(Rutas.ultimaCarpeta() ?: File(Rutas.casa), limpio)
         val f = (if (Sistema.existe("zenity")) zenity("--file-selection", "--save", "--filename=${inicial.path}") else java(FileDialog.SAVE, limpio, false) { true }).firstOrNull()
         val ext = limpio.substringAfterLast('.', "")
         // Si se borra la extensión al escribir el nombre, se vuelve a poner.
@@ -82,5 +82,5 @@ object Dialogos {
 
 private var carpetaReciente: File? = null
 fun Rutas.ultimaCarpeta(): File? = carpetaReciente?.takeIf { it.isDirectory }
-    ?: listOf("Documentos", "Documents").map { File(System.getProperty("user.home"), it) }.firstOrNull { it.isDirectory }
+    ?: listOf("Documentos", "Documents").map { File(Rutas.casa, it) }.firstOrNull { it.isDirectory }
 fun Rutas.recordarCarpeta(f: File?) { carpetaReciente = f }

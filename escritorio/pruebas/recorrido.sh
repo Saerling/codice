@@ -4,7 +4,7 @@ fallos=0
 ok() { echo "OK: $1"; }
 mal() { echo "MAL: $1"; fallos=$((fallos+1)); }
 si() { local que="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$que"; else mal "$que"; fi; }
-foto() { sleep "${2:-1.2}"; import -window root "$CAPTURAS/$1.png"; }
+foto() { sleep "${2:-1.2}"; import -window root "$CAPTURAS/$1.png"; ; }
 tecla() { for k in "$@"; do xdotool key --clearmodifiers "$k"; sleep 0.4; done; }
 clic() { xdotool mousemove "$1" "$2"; sleep 0.2; xdotool click 1; sleep 0.6; }
 export DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1
@@ -12,9 +12,9 @@ abrir() { # espera la ventana
   codice "$@" > "$CAPTURAS/app-$RANDOM.log" 2>&1 & pid=$!
   v=""; for i in $(seq 60); do v=$(xdotool search --onlyvisible --name 'Códice' 2>/dev/null | tail -1); [ -n "$v" ] && break; sleep 0.5; done
   [ -n "$v" ] || { mal "no abre"; tail -60 "$CAPTURAS"/app-*.log; foto 00-fallo; exit 1; }
-  sleep 4; xdotool windowfocus "$v"; sleep 0.5
+  sleep 4; echo "foco: $(xdotool getwindowfocus getwindowname 2>&1)"
 }
-cerrar() { tecla ctrl+q; for i in $(seq 30); do kill -0 $pid 2>/dev/null || { ok "se cierra con Ctrl+Q"; return; }; sleep 0.5; done; mal "no se cierra"; kill -9 $pid; }
+cerrar() { tecla ctrl+q; for i in $(seq 30); do kill -0 $pid 2>/dev/null || { ok "se cierra con Ctrl+Q"; return; }; sleep 0.5; done; mal "no se cierra"; foto "error-cerrar-$RANDOM" 0; jstack $pid 2>/dev/null | head -5; kill -3 $pid; sleep 1; kill -9 $pid; }
 
 Xvfb :77 -screen 0 1440x900x24 >/dev/null 2>&1 & sleep 1.5
 { command -v openbox >/dev/null && openbox || icewm; } >/dev/null 2>&1 & sleep 1

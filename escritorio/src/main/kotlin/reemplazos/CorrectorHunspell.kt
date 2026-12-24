@@ -48,7 +48,7 @@ class Corrector(ctx: Context) {
             val l = entrada!!.readLine() ?: run { cerrar(); return null }
             if (l.isEmpty()) break
             when (l[0]) {
-                '&' -> mal = l.substringAfter(": ", "").split(", ").filter { it.isNotBlank() }.take(4)
+                '&' -> mal = l.substringAfter(": ", "").split(", ").filter { it.isNotBlank() }.let { ordenar(palabra, it) }.take(4)
                 '#' -> mal = emptyList()
             }
         }
@@ -82,6 +82,13 @@ class Corrector(ctx: Context) {
     fun cerrar() { proceso?.destroy(); proceso = null }
 
     companion object {
+        /** Primero lo que suena igual (kasa → casa, hezpejo → espejo): es el error más común en español. */
+        private fun ordenar(mal: String, sugerencias: List<String>): List<String> { val s = sonido(mal); return sugerencias.sortedBy { if (sonido(it) == s) 0 else 1 } }
+
+        private fun sonido(w: String): String = Texto.normalizar(w).replace("ch", "\u0002").replace("h", "").replace("qu", "k")
+            .replace(Regex("c(?=[ei])"), "s").replace('c', 'k').replace('z', 's').replace('v', 'b').replace("ll", "y")
+            .replace(Regex("g(?=[ei])"), "j").replace("gu(?=[ei])".toRegex(), "g").replace('x', 's')
+
         private val cerrojo = Mutex()
         private val vistas = ConcurrentHashMap<String, List<String>>()
 

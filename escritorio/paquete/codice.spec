@@ -1,5 +1,6 @@
 # Empaqueta la app ya compilada (con su propio Java) para Fedora. Lo llama paquete/hacer-rpm.sh.
 %global debug_package %{nil}
+%global _binary_payload w9.zstdio
 %global _build_id_links none
 %global __os_install_post %{nil}
 %global __requires_exclude_from ^/opt/codice/.*$

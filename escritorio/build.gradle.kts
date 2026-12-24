@@ -41,7 +41,7 @@ val generarR by tasks.registering {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_25) }
     sourceSets.main {
         kotlin.srcDir(android.resolve("main/java"))
         kotlin.srcDir(generarR)
@@ -66,8 +66,8 @@ kotlin {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 // Las pruebas compartidas leen los prompts con rutas relativas a app-android/app.
@@ -76,6 +76,7 @@ tasks.test {
     environment("CODICE_DATOS", layout.buildDirectory.dir("datos-prueba").get().asFile.path)
     systemProperty("salida", layout.buildDirectory.dir("capturas").get().asFile.path)
     maxHeapSize = "3g"
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     testLogging { showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
@@ -102,7 +103,7 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.saerling.codice.escritorio.PrincipalKt"
-        jvmArgs += listOf("-Dcodice.version=$version", "-Xmx2g", "-Dfile.encoding=UTF-8", "-Dawt.useSystemAAFontSettings=on")
+        jvmArgs += listOf("-Dcodice.version=$version", "-Xmx2g", "--enable-native-access=ALL-UNNAMED", "-Dfile.encoding=UTF-8", "-Dawt.useSystemAAFontSettings=on")
         nativeDistributions {
             packageName = "codice"
             packageVersion = "1.0.0"

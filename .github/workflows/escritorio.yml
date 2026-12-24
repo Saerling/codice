@@ -30,7 +30,7 @@ jobs:
           dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype python3-fonttools hunspell hunspell-es mesa-libGL vulkan-loader mesa-vulkan-drivers
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: zulu, java-version: "21" }
+        with: { distribution: zulu, java-version: "25" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "9.4.1" }
       - name: Pruebas y compilación

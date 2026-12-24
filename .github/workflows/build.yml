@@ -1,4 +1,4 @@
-name: Compilar y publicar APK
+name: Compilar y publicar (APK y Fedora)
 
 on:
   push:
@@ -42,15 +42,58 @@ jobs:
           name: codice
           path: app-android/app/build/outputs/apk/release/*.apk
 
-      # Cada push a main publica un Release; la app lo detecta en
-      # Ajustes › Actualizaciones y se actualiza sola. Con «[sin publicar]» en el mensaje, compila pero no publica.
+  # La versión para Fedora: las mismas fuentes, con el mismo número. Si falla, el APK se publica igual.
+  rpm:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 30
+    env:
+      CODICE_BUILD: ${{ github.run_number }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: escritorio
+    steps:
+      - name: Herramientas
+        working-directory: /
+        run: dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype python3-fonttools hunspell hunspell-es mesa-libGL
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.4.1" }
+      - name: Fuentes para el PDF
+        run: python3 paquete/fuentes-pdf.py ../app-android/app/src/main/res/font build/fuentes-pdf
+      - name: Pruebas y compilación
+        run: gradle test createDistributable --stacktrace
+      - name: Paquete para Fedora
+        run: paquete/hacer-rpm.sh "0.2.${CODICE_BUILD}"
+      - name: Instala y arranca
+        run: |
+          dnf install -y -q ./build/salida/*.rpm
+          rpm -V codice
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codice-fedora
+          path: escritorio/build/salida/*.rpm
+
+  # Cada push a main publica un Release; las apps lo detectan en
+  # Ajustes › Actualizaciones y se actualizan solas. Con «[sin publicar]» en el mensaje, compila pero no publica.
+  publicar:
+    needs: [ apk, rpm ]
+    if: always() && needs.apk.result == 'success' && github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[sin publicar]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: paquetes, merge-multiple: true }
       - name: Publicar Release
-        if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[sin publicar]')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2.${{ github.run_number }}
           name: Códice 0.2.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: ${{ github.event.head_commit.message }}
-          files: app-android/app/build/outputs/apk/release/*.apk
+          files: |
+            paquetes/*.apk
+            paquetes/*.rpm
           make_latest: true
