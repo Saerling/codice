@@ -43,9 +43,9 @@ jobs:
           path: app-android/app/build/outputs/apk/release/*.apk
 
       # Cada push a main publica un Release; la app lo detecta en
-      # Ajustes › Actualizaciones y se actualiza sola.
+      # Ajustes › Actualizaciones y se actualiza sola. Con «[sin publicar]» en el mensaje, compila pero no publica.
       - name: Publicar Release
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[sin publicar]')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2.${{ github.run_number }}

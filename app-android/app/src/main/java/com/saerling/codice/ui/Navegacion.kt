@@ -111,9 +111,9 @@ fun AppRaiz() {
 }
 
 @Composable
-private fun Principal() {
+internal fun Principal(inicial: Ruta = Ruta.Escritorio) {
     val p = nord
-    val nav = remember { Navegador(Ruta.Escritorio) }
+    val nav = remember { Navegador(inicial) }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
         val tablet = maxWidth >= 840.dp

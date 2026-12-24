@@ -1,0 +1,50 @@
+name: Capturas
+
+# Pinta las pantallas reales de la app (Robolectric + Roborazzi, sin emulador) y las deja en la rama «capturas»,
+# para verlas en GitHub sin descargar nada. Corre a mano o con «[capturas]» en el mensaje del commit.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capturas
+
+jobs:
+  capturas:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[capturas]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.4.1" }
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository/org/robolectric, key: robolectric-4.14.1-sdk34 }
+      - name: Pintar las pantallas
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest -Pcapturas --tests '*CapturasTest*' --stacktrace > capturas.log 2>&1 || echo "falló" > fallo.txt
+          tail -5 capturas.log
+      - name: Publicar en la rama «capturas»
+        if: always()
+        run: |
+          mkdir -p app/build/capturas && cd app/build/capturas
+          printf '# Capturas de Códice\n\nCompilación %s, commit %s.\n\n' "${{ github.run_number }}" "${GITHUB_SHA::7}" > README.md
+          for f in *.webp *.png; do [ -f "$f" ] && printf '### %s\n\n<img src="%s" width="320">\n\n' "${f%.*}" "$f" >> README.md; done
+          grep -E "^e: |^w: .*error|FAILED|BUILD|What went wrong|Exception|Error:|at com.saerling" ../../../capturas.log | head -80 > registro.txt || true
+          git init -q -b capturas
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Capturas de ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:capturas
+      - name: Resultado
+        run: test ! -f fallo.txt
