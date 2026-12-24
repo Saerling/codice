@@ -35,7 +35,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.PaintStrokeCap
 import org.jetbrains.skia.PaintStrokeJoin
-import org.jetbrains.skia.PathBuilder
+import org.jetbrains.skia.Path as TrazoSkia
 import org.jetbrains.skia.Surface
 
 /** Trazos en negro sobre blanco, recortados y con aire alrededor, como los espera el modelo. */
@@ -49,9 +49,9 @@ fun trazosAPng(trazos: List<List<Offset>>): ByteArray {
     s.canvas.clear(-0x1)
     val pincel = Paint().apply { color = -0x1000000; mode = PaintMode.STROKE; strokeWidth = 7f; strokeCap = PaintStrokeCap.ROUND; strokeJoin = PaintStrokeJoin.ROUND; isAntiAlias = true }
     trazos.filter { it.size > 1 }.forEach { t ->
-        val c = PathBuilder()
+        val c = TrazoSkia()
         t.forEachIndexed { i, o -> val x = (o.x - x0) * esc + aire; val y = (o.y - y0) * esc + aire; if (i == 0) c.moveTo(x, y) else c.lineTo(x, y) }
-        s.canvas.drawPath(c.detach(), pincel)
+        s.canvas.drawPath(c, pincel)
     }
     return s.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
 }

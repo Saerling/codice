@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Herramientas
         run: |
-          dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype
+          dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype python3-fonttools
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: "21" }
@@ -39,6 +39,7 @@ jobs:
         run: |
           mkdir -p build/capturas
           set -o pipefail
+          python3 paquete/fuentes-pdf.py ../app-android/app/src/main/res/font build/fuentes-pdf
           gradle test createDistributable --continue --stacktrace > build/capturas/compilar.log 2>&1 || { echo "falló la compilación" > build/capturas/fallo.txt; grep -E "^e: |FAILED|went wrong|Could not|error:" -A3 build/capturas/compilar.log | head -150; }
           tail -5 build/capturas/compilar.log
       - name: Paquete RPM

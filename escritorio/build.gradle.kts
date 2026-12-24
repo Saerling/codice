@@ -73,6 +73,8 @@ java {
 sourceSets.main { resources.srcDir(android.resolve("main/assets")) }
 tasks.processResources {
     listOf("font", "drawable", "drawable-nodpi", "raw").forEach { t -> from(android.resolve("main/res/$t")) { into(t) } }
+    // Pesos fijos para el PDF; los hace paquete/fuentes-pdf.py antes de compilar.
+    from(file("build/fuentes-pdf")) { into("pdf") }
 }
 
 dependencies {
