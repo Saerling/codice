@@ -4,7 +4,7 @@ fallos=0
 ok() { echo "OK: $1"; }
 mal() { echo "MAL: $1"; fallos=$((fallos+1)); }
 si() { local que="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$que"; else mal "$que"; fi; }
-foto() { sleep "${2:-1.2}"; import -window root "$CAPTURAS/$1.png"; ; }
+foto() { sleep "${2:-1.2}"; import -window root "$CAPTURAS/$1.png"; }
 tecla() { for k in "$@"; do xdotool key --clearmodifiers "$k"; sleep 0.4; done; }
 clic() { xdotool mousemove "$1" "$2"; sleep 0.2; xdotool click 1; sleep 0.6; }
 export DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1

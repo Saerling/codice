@@ -53,8 +53,10 @@ class PruebasPc {
         val mal = ArrayList<String>()
         (FUENTES.filter { it.recurso != null }.map { it.clave to it.familia } + ("Geist" to com.saerling.codice.ui.Geist) + ("Serif" to com.saerling.codice.ui.Serif)).forEach { (n, fam) ->
             for (cursiva in listOf(false, true)) {
-                val t = runCatching { r.resolve(fam, androidx.compose.ui.text.font.FontWeight.Normal, if (cursiva) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal).value }
-                println("FUENTE $n ${if (cursiva) "cursiva" else "normal"}: ${t.getOrNull()} ${t.exceptionOrNull() ?: ""}")
+                val v = runCatching { r.resolve(fam, androidx.compose.ui.text.font.FontWeight.Normal, if (cursiva) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal).value }
+                val o = v.getOrNull()
+                val campos = o?.javaClass?.declaredFields?.joinToString { f -> f.isAccessible = true; val x = f.get(o); "${f.name}=" + ((x as? org.jetbrains.skia.Typeface)?.familyName ?: x) }
+                println("FUENTE $n ${if (cursiva) "cursiva" else "normal"}: $campos ${v.exceptionOrNull() ?: ""}")
             }
             val m = androidx.compose.ui.text.TextMeasurer(r, androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, 0)
             fun ancho(f: androidx.compose.ui.text.font.FontFamily) = m.measure("Mmmm iiii Kaelen trazó", androidx.compose.ui.text.TextStyle(fontFamily = f, fontSize = androidx.compose.ui.unit.TextUnit(100f, androidx.compose.ui.unit.TextUnitType.Sp))).size.width
