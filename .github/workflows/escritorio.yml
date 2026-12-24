@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Herramientas
         run: |
-          dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype python3-fonttools hunspell hunspell-es mesa-libGL
+          dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype python3-fonttools hunspell hunspell-es mesa-libGL vulkan-loader mesa-vulkan-drivers
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: "21" }
@@ -40,8 +40,10 @@ jobs:
           mkdir -p build/capturas
           set -o pipefail
           python3 paquete/fuentes-pdf.py ../app-android/app/src/main/res/font build/fuentes-pdf
-          gradle test createDistributable --continue --stacktrace > build/capturas/compilar.log 2>&1 || { echo "falló la compilación" > build/capturas/fallo.txt; grep -E "^e: |FAILED|went wrong|Could not|error:" -A3 build/capturas/compilar.log | head -150; }
+          gradle createDistributable testClasses --stacktrace > build/capturas/compilar.log 2>&1 || { echo "falló la compilación" > build/capturas/fallo.txt; grep -E "^e: |FAILED|went wrong|Could not|error:" -A3 build/capturas/compilar.log | head -150; }
           tail -5 build/capturas/compilar.log
+          gradle test --stacktrace > build/capturas/pruebas.log 2>&1 || { echo "fallaron las pruebas" > build/capturas/pruebas-mal.txt; grep -E "FAILED|MUSA|Error:|expected" -A3 build/capturas/pruebas.log | head -150; }
+          grep -E "MUSA|tests completed|BUILD" build/capturas/pruebas.log || true
       - name: Paquete RPM
         shell: bash
         working-directory: escritorio
@@ -71,4 +73,4 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:capturas-escritorio
       - name: Resultado
         shell: bash
-        run: test ! -f escritorio/build/capturas/fallo.txt
+        run: test ! -f escritorio/build/capturas/fallo.txt && test ! -f escritorio/build/capturas/pruebas-mal.txt

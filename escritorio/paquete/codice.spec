@@ -14,7 +14,7 @@ URL:            https://github.com/Saerling/codice
 ExclusiveArch:  x86_64
 Requires:       hicolor-icon-theme xdg-utils zenity libsecret hunspell hunspell-es
 Requires:       libX11 libXext libXi libXrender libXtst libglvnd-glx fontconfig freetype alsa-lib
-Recommends:     polkit
+Recommends:     polkit vulkan-loader mesa-vulkan-drivers
 
 %description
 Códice reúne tu manuscrito, tus personajes y tu mundo en un solo sitio, con la Musa,
