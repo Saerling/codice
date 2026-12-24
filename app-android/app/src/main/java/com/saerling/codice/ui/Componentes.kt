@@ -213,14 +213,16 @@ fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String
         DisposableEffect(plegado) { onDispose { plegado.fuera = false } }
     }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).onGloballyPositioned { plegado?.fuera = it.positionInRoot().y + it.size.height * 0.8f < plegado?.borde ?: 0f }) {
-        if (volver != null) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotonIcono(Iconos.atras, t(textoVolver), alPulsar = volver)
+        // En los paneles angostos de la tablet (sin título plegado) los botones van arriba y el título solo, para que no se parta.
+        val arriba = volver != null || plegado == null
+        if (arriba) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (volver != null) BotonIcono(Iconos.atras, t(textoVolver), alPulsar = volver)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (volver == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
+            if (!arriba) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
         }
     }
 }

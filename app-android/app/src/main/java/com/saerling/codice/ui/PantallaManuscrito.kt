@@ -216,6 +216,13 @@ private fun FilaEscena(pr: Proyecto, e: Escena, asa: Modifier, alAbrir: () -> Un
     val avisos = pr.avisosAbiertos.count { it.escenaId == e.id && it.tipo != TipoAviso.LECTOR }
     val activa = e.id == pr.ultimaEscenaId
     val pov = povDe(pr, e)
+    // En el panel de la tablet los datos bajan a su propia línea.
+    val angosta = LocalTitulo.current == null
+    val datos: @Composable () -> Unit = {
+        if (avisos > 0) { Chip("$avisos", TonoChip.ROJO); Spacer(Modifier.width(6.dp)) }
+        if (e.palabras > 0) { Text(miles(e.palabras), style = Tipo.diminuto, color = p.tenue); Spacer(Modifier.width(6.dp)) }
+        ChipEstado(e.estado) { a.repo.editarEscena(e.id) { it.copy(estado = it.estado.siguiente()) } }
+    }
     Column(
         Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(20.dp))
             .then(if (activa) Modifier.background(p.tarjeta) else Modifier)
@@ -227,12 +234,10 @@ private fun FilaEscena(pr: Proyecto, e: Escena, asa: Modifier, alAbrir: () -> Un
             Spacer(Modifier.width(7.dp))
             Column(Modifier.weight(1f)) {
                 TextoPropio(e.titulo, style = Tipo.fuerte.copy(fontSize = Tipo.pequeno.fontSize), color = p.texto, maxLines = 2)
-                if (pov != null) TextoPropio("POV · " + pov.nombre, style = Tipo.diminuto, color = colorDe(pov, p))
+                if (pov != null) TextoPropio("POV · " + pov.nombre, style = Tipo.diminuto, color = colorDe(pov, p), maxLines = 1)
+                if (angosta) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { datos() }
             }
-            if (avisos > 0) { Chip("$avisos", TonoChip.ROJO); Spacer(Modifier.width(6.dp)) }
-            Text(if (e.palabras > 0) miles(e.palabras) else "", style = Tipo.diminuto, color = p.tenue)
-            Spacer(Modifier.width(6.dp))
-            ChipEstado(e.estado) { a.repo.editarEscena(e.id) { it.copy(estado = it.estado.siguiente()) } }
+            if (!angosta) datos()
             MenuPuntos(opciones)
         }
         if (e.sinopsis.isNotBlank()) {
