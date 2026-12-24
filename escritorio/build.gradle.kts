@@ -70,6 +70,15 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+// Las pruebas compartidas leen los prompts con rutas relativas a app-android/app.
+tasks.test {
+    workingDir = file("../app-android/app")
+    environment("CODICE_DATOS", layout.buildDirectory.dir("datos-prueba").get().asFile.path)
+    systemProperty("salida", layout.buildDirectory.dir("capturas").get().asFile.path)
+    maxHeapSize = "3g"
+    testLogging { showStandardStreams = true }
+}
+
 sourceSets.main { resources.srcDir(android.resolve("main/assets")) }
 tasks.processResources {
     listOf("font", "drawable", "drawable-nodpi", "raw").forEach { t -> from(android.resolve("main/res/$t")) { into(t) } }
