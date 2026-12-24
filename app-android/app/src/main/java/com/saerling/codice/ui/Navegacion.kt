@@ -4,8 +4,29 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +42,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +87,8 @@ sealed interface Ruta {
 
 class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = null) {
     val pila = mutableStateListOf(inicial)
+    /** Si Inicio se abre en la portada (solo al entrar a la app o al tocar Inicio estando en Inicio). */
+    var portada by mutableStateOf(false)
     val actual: Ruta get() = pila.last()
     fun ir(r: Ruta) { if (interceptar?.invoke(r) != true) pila.add(r) }
     fun raiz(r: Ruta) { if (interceptar?.invoke(r) != true) { pila.clear(); pila.add(r) } }
@@ -103,31 +125,49 @@ fun AppRaiz() {
     FuenteUI.familia = fuenteDe(prefs.fuenteInterfaz).familia
 
     TemaCodice(prefs.tema) {
-        val p = nord
         // Al cambiar de proyecto, de fuente o de idioma se recompone todo desde aquí.
         key(repo, prefs.fuenteInterfaz, prefs.idioma) {
             if (!prefs.bienvenidaVista) {
-                Box(Modifier.fillMaxSize().background(p.fondo).statusBarsPadding()) { PantallaBienvenida() }
+                Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaBienvenida() } }
             } else {
-                Principal()
+                Principal(enPortada = true)
             }
         }
     }
 }
 
+/** La luz se queda quieta en el fondo; lo que se mueve es la pantalla de encima. */
 @Composable
-internal fun Principal(inicial: Ruta = Ruta.Escritorio) {
+internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = false) {
     val p = nord
-    val nav = remember { Navegador(inicial).also { Navegador.principal = it } }
+    val nav = remember { Navegador(inicial).also { it.portada = enPortada; Navegador.principal = it } }
+    val titulo = remember { TituloPlegado() }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val tablet = maxWidth >= 840.dp
-        Box(Modifier.fillMaxSize().statusBarsPadding()) {
-            val r = nav.actual
-            if (tablet && r is Ruta.Editor) TresPaneles(nav, r.escenaId) else Pantalla(nav, r)
+        FondoLuz()
+        titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+        CompositionLocalProvider(LocalTitulo provides titulo) {
+            AnimatedContent(
+                nav.actual to nav.pila.size, Modifier.fillMaxSize().statusBarsPadding(), label = "pantalla", contentKey = { if (tablet && it.first is Ruta.Editor) "tres" else it.first },
+                transitionSpec = {
+                    // Entrar crece un poco; volver encoge. Entre pestañas solo cambia el contenido.
+                    val d = targetState.second.compareTo(initialState.second)
+                    (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
+                },
+            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r.escenaId) else Pantalla(nav, r) }
+        }
+        AnimatedVisibility(
+            titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
+            enter = slideInVertically(spring(0.75f, 400f)) { -2 * it } + fadeIn(), exit = slideOutVertically(tween(180)) { -2 * it } + fadeOut(),
+        ) {
+            Row(Modifier.clip(CircleShape).background(p.vidrio).height(44.dp).clickable(enabled = titulo.volver != null) { titulo.volver?.invoke() }.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (titulo.volver != null) Icon(Iconos.atras, t("Atrás"), tint = p.texto, modifier = Modifier.size(18.dp))
+                Text(titulo.texto, style = Tipo.pestana, color = p.texto, maxLines = 1)
+            }
         }
         if (nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
-            Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp))
+            Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))
         }
     }
 }
@@ -171,23 +211,23 @@ private fun TresPaneles(nav: Navegador, escenaId: String) {
     var panel by remember { mutableStateOf(0) }
     val izquierda = remember { Navegador(Ruta.Manuscrito) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
     val derecha = remember { Navegador(Ruta.Mundo) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
-    Row(Modifier.fillMaxSize()) {
-        Box(Modifier.width(300.dp).fillMaxHeight().background(p.fondo)) { Pantalla(izquierda, izquierda.actual) }
+    CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
+        Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
         Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, escenaId) }
         Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Column(Modifier.width(340.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Mundo", if (panel == 0) TonoChip.ACENTO else TonoChip.NEUTRO, Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
-                Chip("Cronología", if (panel == 1) TonoChip.ACENTO else TonoChip.NEUTRO, Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
-                if (!pr.ajustes.iaApagada) Chip("Musa", if (panel == 2) TonoChip.ACENTO else TonoChip.NEUTRO, Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
+                Chip("Mundo", elegido(panel == 0), Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
+                Chip("Cronología", elegido(panel == 1), Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
+                if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = derecha.pila.size > 1) { derecha.atras() }
                 Pantalla(derecha, derecha.actual)
             }
         }
-    }
+    } }
 }
 
 private enum class Seccion { INICIO, MANUSCRITO, MUNDO, MUSA }
@@ -199,50 +239,46 @@ private fun seccionDe(r: Ruta): Seccion = when (r) {
     Ruta.Musa, Ruta.Modelo -> Seccion.MUSA
 }
 
-/** Dock flotante centrado, estilo macOS. Sin IA, el último botón abre la lectura. */
+/** Píldora de vidrio con las cuatro pestañas (la elegida dice su palabra) y, aparte, la esfera de escribir. Sin IA, la última abre la lectura. */
 @Composable
 private fun Dock(nav: Navegador, modifier: Modifier) {
     val p = nord
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
     val sec = seccionDe(nav.actual)
-    Row(
-        modifier
-            .shadow(18.dp, RoundedCornerShape(24.dp), clip = false)
-            .clip(RoundedCornerShape(24.dp))
-            .background(p.vidrio)
-            .border(1.dp, bordeLuz(p), RoundedCornerShape(24.dp))
-            .padding(7.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ItemDock(Iconos.inicio, t("Inicio"), sec == Seccion.INICIO) { nav.raiz(Ruta.Escritorio) }
-        ItemDock(Iconos.libro, t("Manuscrito"), sec == Seccion.MANUSCRITO) { nav.raiz(Ruta.Manuscrito) }
-        ItemDock(Iconos.pluma, t("Escribir"), false, principal = true) {
-            val r = a.repo.actual
-            val id = r.ultimaEscenaId.takeIf { r.escena(it) != null } ?: r.escenasDe(r.historia?.id.orEmpty()).firstOrNull()?.third?.id.orEmpty()
-            if (id.isNotBlank()) nav.ir(Ruta.Editor(id))
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.shadow(12.dp, CircleShape, clip = false, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(CircleShape).background(p.vidrio).height(52.dp).padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ItemDock(Iconos.inicio, t("Inicio"), sec == Seccion.INICIO) { if (nav.actual == Ruta.Escritorio) nav.portada = !nav.portada else { nav.portada = false; nav.raiz(Ruta.Escritorio) } }
+            ItemDock(Iconos.libro, t("Manuscrito"), sec == Seccion.MANUSCRITO) { nav.raiz(Ruta.Manuscrito) }
+            ItemDock(Iconos.mundo, t("Mundo"), sec == Seccion.MUNDO) { nav.raiz(Ruta.Mundo) }
+            if (pr.ajustes.iaApagada) ItemDock(Iconos.tarjetas, t("Leer"), false) { nav.ir(Ruta.Lectura(pr.historia?.id.orEmpty())) }
+            else ItemDock(Iconos.chispa, t("Musa"), sec == Seccion.MUSA) { nav.raiz(Ruta.Musa) }
         }
-        ItemDock(Iconos.mundo, t("Mundo"), sec == Seccion.MUNDO) { nav.raiz(Ruta.Mundo) }
-        if (pr.ajustes.iaApagada) ItemDock(Iconos.tarjetas, t("Leer"), false) { nav.ir(Ruta.Lectura(pr.historia?.id.orEmpty())) }
-        else ItemDock(Iconos.chispa, t("Musa"), sec == Seccion.MUSA) { nav.raiz(Ruta.Musa) }
+        Box(
+            Modifier.toque {
+                val r = a.repo.actual
+                val id = r.ultimaEscenaId.takeIf { r.escena(it) != null } ?: r.escenasDe(r.historia?.id.orEmpty()).firstOrNull()?.third?.id.orEmpty()
+                if (id.isNotBlank()) nav.ir(Ruta.Editor(id))
+            }.shadow(12.dp, CircleShape, clip = false, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).size(52.dp).clip(CircleShape).background(p.lleno),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Iconos.pluma, t("Escribir"), tint = p.sobreLleno, modifier = Modifier.size(24.dp)) }
     }
 }
 
 @Composable
-private fun ItemDock(icono: ImageVector, descripcion: String, activo: Boolean, principal: Boolean = false, alPulsar: () -> Unit) {
+private fun ItemDock(icono: ImageVector, descripcion: String, activo: Boolean, alPulsar: () -> Unit) {
     val p = nord
+    val fondo by animateColorAsState(if (activo) p.lleno else p.lleno.copy(alpha = 0f), label = "pestana")
     Box(
-        Modifier
-            .size(width = if (principal) 52.dp else 48.dp, height = 46.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (principal) p.acento else p.vidrio.copy(alpha = 0f))
-            .clickable(onClick = alPulsar),
+        Modifier.toque(Role.Tab, alPulsar).semantics { selected = activo }.animateContentSize(spring(0.7f, 420f)).height(40.dp).clip(CircleShape).background(fondo)
+            .then(if (activo) Modifier.padding(horizontal = 16.dp) else Modifier.width(46.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icono, descripcion, tint = if (principal) p.sobreAcento else if (activo) p.texto else p.tenue, modifier = Modifier.size(22.dp))
-        if (activo) {
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(4.dp).clip(CircleShape).background(p.acento))
-        }
+        if (activo) Text(descripcion, style = Tipo.pestana, color = p.sobreLleno, maxLines = 1)
+        else Icon(icono, descripcion, tint = p.texto2, modifier = Modifier.size(22.dp))
     }
 }
 

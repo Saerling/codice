@@ -81,7 +81,7 @@ fun PantallaManuscrito(nav: Navegador) {
         // Historias del proyecto: la canónica y los AU, todas con el mismo mundo.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             pr.historias.forEach { h ->
-                Chip((if (h.au) "AU · " else "") + h.titulo, if (h.id == hid) TonoChip.ACENTO else TonoChip.NEUTRO, if (h.au) Iconos.hilo else Iconos.libro) { a.repo.elegirHistoria(h.id) }
+                Chip((elegido(h.au) "AU · " else "") + h.titulo, if (h.id == hid), if (h.au) Iconos.hilo else Iconos.libro) { a.repo.elegirHistoria(h.id) }
             }
             Chip(t("Historia o AU"), TonoChip.NEUTRO, Iconos.mas) { nuevaHistoria = true }
         }
@@ -133,7 +133,7 @@ fun PantallaManuscrito(nav: Navegador) {
                             add(("!" + t("Eliminar")) to { a.repo.eliminarEscena(e.id); a.avisarYa("Escena en la papelera (30 días).") })
                         })
                     }
-                    Row(Modifier.padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(8.dp)).clickable { a.repo.nuevaEscena(c.id) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { a.repo.nuevaEscena(c.id) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Iconos.mas, null, tint = p.acento, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Nueva escena", style = Tipo.pequeno, color = p.acento)
@@ -218,7 +218,7 @@ private fun FilaEscena(pr: Proyecto, e: Escena, asa: Modifier, alAbrir: () -> Un
     val pov = povDe(pr, e)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp))
-            .then(if (activa) Modifier.background(p.tarjeta).border(1.dp, p.acento.copy(alpha = 0.35f), RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (activa) Modifier.background(p.tarjeta).border(1.dp, p.acento.copy(alpha = 0.35f), RoundedCornerShape(20.dp)) else Modifier)
             .clickable(onClick = alAbrir).padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,8 +279,8 @@ private fun Escaleta(pr: Proyecto, historiaId: String, abrir: (String) -> Unit, 
     val p = nord
     pr.capitulosDe(historiaId).forEachIndexed { i, c ->
         Row(Modifier.padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${i + 1}", style = Tipo.subtitulo.copy(fontFamily = Literata), color = p.acento, modifier = Modifier.width(26.dp))
-            TextoPropio(c.titulo, style = Tipo.subtitulo.copy(fontFamily = Literata), color = p.texto, modifier = Modifier.weight(1f))
+            Text("${i + 1}", style = Tipo.subtitulo, color = p.acento, modifier = Modifier.width(26.dp))
+            TextoPropio(c.titulo, style = Tipo.subtitulo, color = p.texto, modifier = Modifier.weight(1f))
             Text(miles(c.escenas.sumOf { it.palabras }), style = Tipo.diminuto, color = p.tenue)
         }
         c.escenas.forEach { e ->

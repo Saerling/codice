@@ -2,7 +2,6 @@ package com.saerling.codice.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -95,19 +94,19 @@ fun PanelEscrituraMano(alInsertar: (String) -> Unit, alCerrar: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(18.dp)).background(p.tarjeta)
-            .border(1.dp, p.linea, RoundedCornerShape(18.dp)).padding(10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
+            .padding(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(estado, style = Tipo.diminuto, color = p.tenue, modifier = Modifier.weight(1f))
-            Chip(t("Solo lápiz"), if (soloLapiz) TonoChip.ACENTO else TonoChip.NEUTRO) { soloLapiz = !soloLapiz }
+            Chip(t("Solo lápiz"), elegido(soloLapiz)) { soloLapiz = !soloLapiz }
             Chip(t("Espacio")) { alInsertar(" ") }
             Chip(t("Borrar")) { trazos.clear(); candidatos = emptyList() }
             Chip(t("Cerrar")) { alCerrar() }
         }
         Spacer(Modifier.height(6.dp))
         Canvas(
-            Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)).background(p.fondo)
+            Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)).background(p.control)
                 .pointerInput(soloLapiz) {
                     awaitPointerEventScope {
                         while (true) {

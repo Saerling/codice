@@ -13,14 +13,14 @@ import java.io.File
 
 /** Preferencias del dispositivo (valen para todos los proyectos). */
 data class Prefs(
-    val tema: String = "nord",
+    val tema: String = "vela",
     val fuente: String = "literata",
     val tamano: Float = 16f,
     val interlineado: Float = 1.7f,
     val sangria: Boolean = true,
     val espacioParrafos: Boolean = false,
     val anchoTexto: Int = 640,
-    val fuenteInterfaz: String = "inter",
+    val fuenteInterfaz: String = "geist",
     val idioma: String = "es",
     val corrector: Boolean = true,
     val diccionario: List<String> = emptyList(),
@@ -42,11 +42,14 @@ class Preferencias(private val archivo: File) {
         @Suppress("UNCHECKED_CAST")
         val m = runCatching { Json.parse(archivo.readText()) as Map<String, Any?> }.getOrNull() ?: return Prefs(bienvenidaVista = false)
         val d = Prefs()
+        // Quien tenía el tema y la letra de fábrica pasa una vez a los nuevos; lo que alguien escogió se respeta.
+        val antes = m.decimal("diseno").toInt() < 3
+        fun fabrica(clave: String, vieja: String, nueva: String) = m.texto(clave, nueva).let { if (antes && it == vieja) nueva else it }
         return Prefs(
-            tema = m.texto("tema", d.tema), fuente = m.texto("fuente", d.fuente),
+            tema = fabrica("tema", "nord", d.tema), fuente = m.texto("fuente", d.fuente),
             tamano = m.decimal("tamano", d.tamano.toDouble()).toFloat(), interlineado = m.decimal("interlineado", d.interlineado.toDouble()).toFloat(),
             sangria = m.logico("sangria", d.sangria), espacioParrafos = m.logico("espacioParrafos"),
-            anchoTexto = m.decimal("anchoTexto", 640.0).toInt(), fuenteInterfaz = m.texto("fuenteInterfaz", d.fuenteInterfaz),
+            anchoTexto = m.decimal("anchoTexto", 640.0).toInt(), fuenteInterfaz = fabrica("fuenteInterfaz", "inter", d.fuenteInterfaz),
             idioma = m.texto("idioma", d.idioma), corrector = m.logico("corrector", true), diccionario = m.textos("diccionario"),
             cifrado = m.logico("cifrado", true), respaldoAuto = m.logico("respaldoAuto"), carpetaRespaldo = m.texto("carpetaRespaldo"),
             carpetaSync = m.texto("carpetaSync"), ultimaSync = m.decimal("ultimaSync").toLong(),
@@ -61,7 +64,7 @@ class Preferencias(private val archivo: File) {
         archivo.writeText(
             Json.stringify(
                 mapOf(
-                    "tema" to p.tema, "fuente" to p.fuente, "tamano" to p.tamano.toDouble(), "interlineado" to p.interlineado.toDouble(),
+                    "diseno" to 3, "tema" to p.tema, "fuente" to p.fuente, "tamano" to p.tamano.toDouble(), "interlineado" to p.interlineado.toDouble(),
                     "sangria" to p.sangria, "espacioParrafos" to p.espacioParrafos, "anchoTexto" to p.anchoTexto,
                     "fuenteInterfaz" to p.fuenteInterfaz, "idioma" to p.idioma, "corrector" to p.corrector, "diccionario" to p.diccionario,
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,

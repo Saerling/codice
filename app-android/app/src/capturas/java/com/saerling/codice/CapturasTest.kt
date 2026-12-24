@@ -7,10 +7,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.saerling.codice.ui.AppRaiz
+import com.saerling.codice.ui.FormaFondo
 import com.saerling.codice.ui.Principal
+import com.saerling.codice.ui.TEMAS
+import com.saerling.codice.ui.TemaVisual
+import com.saerling.codice.ui.VelaNoche
+import com.saerling.codice.ui.conLuz
 import com.saerling.codice.ui.Ruta
 import com.saerling.codice.ui.TemaCodice
 import androidx.work.Configuration
@@ -45,12 +54,12 @@ class CapturasTest {
     private fun espera(n: Int = 12) = repeat(n) { rule.mainClock.advanceTimeBy(200); Thread.sleep(30) }
     private fun foto(nombre: String) = rule.onRoot().captureRoboImage("build/capturas/$nombre.png")
 
-    private fun recorrer(pref: String, tema: String, cuales: (String) -> Boolean = { true }) {
+    private fun recorrer(pref: String, tema: String, forma: FormaFondo = FormaFondo.LUZ, cuales: (String) -> Boolean = { true }) {
         Muestra.llenar(app)
         rule.mainClock.autoAdvance = false
         val lista = pantallas.filter { cuales(it.first) }
         var actual by mutableStateOf(lista.first().second)
-        rule.setContent { TemaCodice(tema) { key(actual) { Principal(actual) } } }
+        rule.setContent { TemaCodice(tema, forma) { key(actual) { Principal(actual) } } }
         val fallos = ArrayList<String>()
         lista.forEach { (nombre, ruta) ->
             try { rule.runOnUiThread { actual = ruta; Snapshot.sendApplyNotifications() }; espera(); foto("$pref-$nombre") } catch (e: Throwable) { fallos.add("$nombre: $e") }
@@ -58,13 +67,66 @@ class CapturasTest {
         if (fallos.isNotEmpty()) error("Capturas que fallaron: " + fallos.joinToString("\n"))
     }
 
-    @Test fun hoyNoche() = recorrer("0-noche", "nord")
-    @Test fun hoyDia() = recorrer("0-dia", "nieve")
+    @Test fun luzDia() = recorrer("1-dia", "veladia")
+    @Test fun luzNoche() = recorrer("1-noche", "velanoche")
+    @Test fun lisasDia() = recorrer("2-dia", "veladia", FormaFondo.LISAS)
+    @Test fun lisasNoche() = recorrer("2-noche", "velanoche", FormaFondo.LISAS)
 
-    @Test fun hoyBienvenida() {
+    /** Los demás temas llevan la misma luz, cada uno con sus tonos. */
+    @Test fun temas() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        var tema by mutableStateOf("nord")
+        rule.setContent { TemaCodice(tema) { Principal(Ruta.Mundo) } }
+        TEMAS.drop(3).forEach { tv -> rule.runOnUiThread { tema = tv.clave; Snapshot.sendApplyNotifications() }; espera(5); foto("3-${tv.clave}") }
+    }
+
+    @Test fun portada() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        var tema by mutableStateOf("veladia")
+        rule.setContent { TemaCodice(tema) { Principal(enPortada = true) } }
+        espera(3); foto("1-dia-portada")
+        espera(11); foto("1-dia-portada-ojos")
+        espera(22)
+        rule.runOnUiThread { tema = "velanoche"; Snapshot.sendApplyNotifications() }
+        espera(2); foto("1-noche-portada")
+    }
+
+    @Test fun bienvenida() {
         rule.mainClock.autoAdvance = false
         rule.setContent { AppRaiz() }
-        espera(); foto("0-noche-bienvenida")
+        espera(); foto("1-dia-bienvenida")
+    }
+
+    /** El panel de la Musa crece desde su botón. */
+    @Test fun panelMusa() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32")) } }
+        espera()
+        rule.onNodeWithContentDescription("Musa").performClick()
+        espera(5); foto("1-dia-editormusa")
+    }
+
+    /** Todas las letras de todos los temas se leen (4,5 o más) sobre lo peor que pueden tener detrás. */
+    @Test fun contraste() {
+        val malos = ArrayList<String>()
+        val tabla = StringBuilder()
+        fun c(a: Color, b: Color): Float { val x = a.luminance() + 0.05f; val y = b.luminance() + 0.05f; return maxOf(x, y) / minOf(x, y) }
+        for (tv in TEMAS + TemaVisual("vela-noche", "", VelaNoche)) for (f in FormaFondo.entries) {
+            val p = tv.paleta.conLuz(f)
+            mapOf("texto" to p.texto, "texto2" to p.texto2, "tenue" to p.tenue, "acento" to p.acento, "rojo" to p.rojo, "naranja" to p.naranja, "amarillo" to p.amarillo, "verde" to p.verde, "morado" to p.morado, "tinta" to p.tinta).forEach { (n, x) ->
+                val m = p.peores.minOf { c(x, it) }
+                tabla.append("${tv.clave}\t$f\t$n\t%.2f\n".format(m))
+                if (m < 4.5f) malos.add("${tv.clave} $f $n %.2f".format(m))
+            }
+            val ll = c(p.lleno, p.sobreLleno)
+            tabla.append("${tv.clave}\t$f\tboton\t%.2f\n".format(ll))
+            if (ll < 4.5f) malos.add("${tv.clave} $f boton %.2f".format(ll))
+        }
+        java.io.File("build/capturas").mkdirs(); java.io.File("build/capturas/contraste.tsv").writeText(tabla.toString())
+        if (malos.isNotEmpty()) error(malos.joinToString("\n"))
     }
 }
 

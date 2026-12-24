@@ -2,14 +2,21 @@
 
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -43,6 +50,85 @@ data class Paleta(
     val verde: Color = Color(0xFFA3BE8C),
     val morado: Color = Color(0xFFB48EAD),
     val claro: Boolean = false,
+    /** La luz de detrás: la de leer y la de la portada, más encendida. */
+    val luz: TonosLuz = TonosLuz(fondo, fondo, fondo),
+    val luzViva: TonosLuz = luz,
+    /** Lo que tapa del todo: menús, diálogos y paneles. */
+    val solido: Color = tarjeta,
+    /** Lo elegido y la acción principal: tinta llena con su letra al revés. */
+    val lleno: Color = texto,
+    val sobreLleno: Color = fondo,
+    /** Los fondos más difíciles que puede tener detrás un texto; con ellos se mide el contraste. */
+    val peores: List<Color> = listOf(fondo),
+)
+
+/** Las dos formas de poner lo que va sobre la luz. */
+enum class FormaFondo { LUZ, LISAS }
+
+private fun contraste(a: Color, b: Color): Float {
+    val x = a.luminance() + 0.05f
+    val y = b.luminance() + 0.05f
+    return if (x > y) x / y else y / x
+}
+
+/** El mismo color, oscurecido o aclarado lo justo para que se lea (4,5 o más) sobre la luz y sobre las tarjetas. */
+fun Paleta.legible(c: Color, minimo: Float = 4.55f): Color {
+    var k = 0f
+    while (k < 1f) {
+        val x = lerp(c, if (claro) Color.Black else Color.White, k)
+        if (peores.all { contraste(x, it) >= minimo && contraste(x, x.copy(alpha = 0.15f).compositeOver(it)) >= minimo - 0.05f }) return x
+        k += 0.04f
+    }
+    return if (claro) Color.Black else Color.White
+}
+
+/** La luz nunca llega al tono más claro entero: estos son sus extremos reales, con el grano sumado. */
+private fun TonosLuz.extremos(): List<Color> {
+    fun punto(u: Float, v: Float, g: Float) = Color(
+        (a.red + u * (b.red - a.red) + v * (c.red - a.red) + g).coerceIn(0f, 1f),
+        (a.green + u * (b.green - a.green) + v * (c.green - a.green) + g).coerceIn(0f, 1f),
+        (a.blue + u * (b.blue - a.blue) + v * (c.blue - a.blue) + g).coerceIn(0f, 1f),
+    )
+    return listOf(punto(0f, 0f, -0.03f), punto(0f, 0f, 0.03f), punto(0.55f, 0f, 0.03f), punto(0.45f, 0.25f, 0.03f), punto(0.45f, 0.25f, -0.03f))
+}
+
+/** Cada tema tiñe la misma luz con su fondo y su acento, y ajusta sus letras para que se lean encima. */
+fun Paleta.conLuz(forma: FormaFondo = FormaFondo.LUZ): Paleta {
+    val propia = luz.a != luz.b
+    val l = if (propia) luz else TonosLuz(fondo, lerp(fondo, acento, if (claro) 0.20f else 0.16f), if (claro) lerp(fondo, Color.White, 0.85f) else lerp(fondo, acento, 0.5f))
+    val viva = if (propia) luzViva else TonosLuz(if (claro) lerp(fondo, acento, 0.12f) else fondo, lerp(fondo, acento, 0.38f), if (claro) Color.White else lerp(fondo, acento, 0.8f))
+    val solidoTarjeta = tarjeta.copy(alpha = 1f)
+    val t = when (forma) {
+        FormaFondo.LUZ -> if (claro) solidoTarjeta.copy(alpha = 0.56f) else solidoTarjeta.copy(alpha = 0.72f)
+        FormaFondo.LISAS -> solidoTarjeta.copy(alpha = 0.96f)
+    }
+    val ctl = texto.copy(alpha = if (claro) 0.09f else 0.11f)
+    val ext = l.extremos()
+    val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta)
+    fun leer(c: Color) = base.legible(c)
+    return base.copy(
+        luz = l, luzViva = viva, tarjeta = t, control = ctl, solido = solidoTarjeta, vidrio = solidoTarjeta.copy(alpha = 0.93f),
+        linea = texto.copy(alpha = 0.10f), borde = texto.copy(alpha = 0.28f), texto2 = leer(texto2.compositeOver(solidoTarjeta)), tenue = leer(tenue), acento = leer(acento), acento2 = leer(acento2.compositeOver(solidoTarjeta)),
+        rojo = leer(rojo), naranja = leer(naranja), amarillo = leer(amarillo), verde = leer(verde), morado = leer(morado),
+        sobreAcento = if (claro) Color.White else fondo, lleno = texto, sobreLleno = if (claro) solidoTarjeta else fondo,
+    )
+}
+
+/** Luz de vela sobre pergamino: la de Códice, de día y de noche. */
+val VelaDia = Paleta(
+    fondo = Color(0xFFE9C98E), tarjeta = Color(0xFFFFFAF0), control = Color(0x1420140A), linea = Color(0x1A20140A), borde = Color(0x4720140A),
+    texto = Color(0xFF20140A), texto2 = Color(0xFF3B2813), tenue = Color(0xFF5A3D17), acento = Color(0xFF6E3B00), acento2 = Color(0xFF8A5A1C), acento3 = Color(0xFF5A3200),
+    sobreAcento = Color.White, vidrio = Color(0xEDFFFAF0), tinta = Color(0xFF20140A),
+    rojo = Color(0xFF9C2B22), naranja = Color(0xFF8A3A10), amarillo = Color(0xFF6F4A00), verde = Color(0xFF2C5A2D), morado = Color(0xFF65397A), claro = true,
+    luz = TonosLuz(Color(0xFFE9C98E), Color(0xFFF4DFB4), Color(0xFFFFFCF4)), luzViva = TonosLuz(Color(0xFFDDA048), Color(0xFFF1C877), Color(0xFFFFF6DE)),
+)
+
+val VelaNoche = Paleta(
+    fondo = Color(0xFF0B0704), tarjeta = Color(0xFF1E160E), control = Color(0x1CFFFFFF), linea = Color(0x1AF5EBDA), borde = Color(0x47F5EBDA),
+    texto = Color(0xFFF5EBDA), texto2 = Color(0xFFE0D2BC), tenue = Color(0xFFC3B299), acento = Color(0xFFF0BD62), acento2 = Color(0xFFD9A34A), acento3 = Color(0xFFB07A2A),
+    sobreAcento = Color(0xFF1A0F02), vidrio = Color(0xED1E160E), tinta = Color(0xFFEFE4D2),
+    rojo = Color(0xFFF29A8C), naranja = Color(0xFFF0A878), amarillo = Color(0xFFECC76A), verde = Color(0xFFA9CF93), morado = Color(0xFFD3AEDE),
+    luz = TonosLuz(Color(0xFF0B0704), Color(0xFF3A2409), Color(0xFF8E6224)), luzViva = TonosLuz(Color(0xFF0B0704), Color(0xFF70450F), Color(0xFFF0C070)),
 )
 
 val PaletaOscura = Paleta(
@@ -74,7 +160,11 @@ private fun oscuro(fondo: Long, tarjeta: Long, control: Long, borde: Long, texto
 
 data class TemaVisual(val clave: String, val nombre: String, val paleta: Paleta)
 
+/** «vela» sigue el modo claro u oscuro del celular; los demás son fijos. */
 val TEMAS = listOf(
+    TemaVisual("vela", "Luz de vela", VelaDia),
+    TemaVisual("veladia", "Vela de día", VelaDia),
+    TemaVisual("velanoche", "Vela de noche", VelaNoche),
     TemaVisual("nord", "Nord noche", PaletaOscura),
     TemaVisual("nieve", "Nord nieve", PaletaClara),
     TemaVisual("papel", "Papel", claro(0xFFF4EEE3, 0xFFFBF7F0, 0xFFEAE1D3, 0xFFDCCFBC, 0xFF3A3128, 0xFF85786A, 0xFF8C5E3C, 0xFF6E4527)),
@@ -127,6 +217,10 @@ val Literata = FontFamily(
     Font(R.font.literata_italica, FontWeight.Normal, FontStyle.Italic),
 )
 
+/** Geist para filas, botones y datos; Instrument Serif para la portada, los títulos y las frases. */
+val Geist = FontFamily(listOf(400, 500, 600, 700).map { w -> Font(R.font.geist, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))) })
+val Serif = FontFamily(Font(R.font.instrument_serif, FontWeight.Normal), Font(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic))
+
 val FUENTES = listOf(
     FuenteEditor("literata", "Literata", Literata, R.font.literata, R.font.literata_italica),
     FuenteEditor("lora", "Lora", variable(R.font.f_lora, R.font.f_lora_i), R.font.f_lora, R.font.f_lora_i),
@@ -139,6 +233,7 @@ val FUENTES = listOf(
     FuenteEditor("cormorant", "Cormorant", variable(R.font.f_cormorant, R.font.f_cormorant_i), R.font.f_cormorant, R.font.f_cormorant_i),
     FuenteEditor("playfair", "Playfair Display", variable(R.font.f_playfair, R.font.f_playfair_i), R.font.f_playfair, R.font.f_playfair_i),
     FuenteEditor("serif", "Serif del sistema", FontFamily.Serif, null),
+    FuenteEditor("geist", "Geist", Geist, R.font.geist),
     FuenteEditor("inter", "Inter", Inter, R.font.inter),
     FuenteEditor("nunito", "Nunito", variable(R.font.f_nunito, R.font.f_nunito_i), R.font.f_nunito, R.font.f_nunito_i),
     FuenteEditor("quicksand", "Quicksand", variable(R.font.f_quicksand), R.font.f_quicksand),
@@ -156,37 +251,41 @@ fun fuenteDe(clave: String): FuenteEditor = FUENTES.firstOrNull { it.clave == cl
 
 /** Fuente de la interfaz (se cambia en Ajustes › Apariencia). */
 object FuenteUI {
-    @Volatile var familia: FontFamily = Inter
+    @Volatile var familia: FontFamily = Geist
 }
 
+/** Letras de la filosofía: cifra de portada 96, título 36, sección y frases 24, fila 16, detalle 14. Cifras de ancho fijo. */
 object Tipo {
     private val ui get() = FuenteUI.familia
-    // v0.2: títulos en serif (tendencia editorial / type-first); la interfaz sigue en Inter.
-    val titulo get() = TextStyle(fontFamily = Literata, fontWeight = FontWeight.SemiBold, fontSize = 29.sp, letterSpacing = (-0.012).em, lineHeight = 34.sp)
-    val antetitulo get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, letterSpacing = 0.14.em)
-    val subtitulo get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, letterSpacing = (-0.01).em)
-    val cuerpo get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 13.5.sp, lineHeight = 19.sp)
-    val fuerte get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 13.5.sp, lineHeight = 19.sp)
-    val pequeno get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)
-    val diminuto get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp)
-    val etiqueta get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, letterSpacing = 0.08.em)
+    val portada get() = TextStyle(fontFamily = Serif, fontSize = 96.sp, letterSpacing = (-0.03).em, lineHeight = 100.sp)
+    val titulo get() = TextStyle(fontFamily = Serif, fontSize = 36.sp, lineHeight = 40.sp)
+    val subtitulo get() = TextStyle(fontFamily = Serif, fontSize = 24.sp, lineHeight = 28.sp)
+    val etiqueta get() = TextStyle(fontFamily = Serif, fontSize = 24.sp, lineHeight = 28.sp)
+    val pestana get() = TextStyle(fontFamily = Serif, fontSize = 18.sp)
+    val cuerpo get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum")
+    val fuerte get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum")
+    val pequeno get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum")
+    val diminuto get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp, fontFeatureSettings = "tnum")
     val prosa get() = TextStyle(fontFamily = Literata, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 27.sp)
 }
 
 @Composable
-fun TemaCodice(tema: String, contenido: @Composable () -> Unit) {
-    val p = temaDe(tema).paleta
+fun TemaCodice(tema: String, forma: FormaFondo = FormaFondo.LUZ, contenido: @Composable () -> Unit) {
+    val noche = isSystemInDarkTheme()
+    val p = remember(tema, forma, noche) { (if (tema == "vela" && noche) VelaNoche else temaDe(tema).paleta).conLuz(forma) }
     val esquema = if (p.claro) {
-        lightColorScheme(primary = p.acento, onPrimary = p.sobreAcento, background = p.fondo, surface = p.tarjeta, onSurface = p.texto, surfaceContainer = p.tarjeta, surfaceContainerHigh = p.tarjeta)
+        lightColorScheme(primary = p.acento, onPrimary = p.sobreAcento, background = p.solido, surface = p.solido, onSurface = p.texto, surfaceContainer = p.solido, surfaceContainerHigh = p.solido)
     } else {
-        darkColorScheme(primary = p.acento, onPrimary = p.sobreAcento, background = p.fondo, surface = p.tarjeta, onSurface = p.texto, surfaceContainer = p.tarjeta, surfaceContainerHigh = p.tarjeta)
+        darkColorScheme(primary = p.acento, onPrimary = p.sobreAcento, background = p.solido, surface = p.solido, onSurface = p.texto, surfaceContainer = p.solido, surfaceContainerHigh = p.solido)
     }
-    CompositionLocalProvider(LocalPaleta provides p) {
-        MaterialTheme(colorScheme = esquema, content = contenido)
+    val seleccion = remember(p) { TextSelectionColors(p.acento, p.acento.copy(alpha = 0.28f)) }
+    BarrasDelSistema(p.claro)
+    MaterialTheme(colorScheme = esquema) {
+        CompositionLocalProvider(LocalPaleta provides p, LocalTextSelectionColors provides seleccion, content = contenido)
     }
 }
 
-val LocalPaleta = staticCompositionLocalOf { PaletaOscura }
+val LocalPaleta = staticCompositionLocalOf { VelaNoche }
 
 val nord: Paleta
     @Composable get() = LocalPaleta.current
@@ -194,9 +293,9 @@ val nord: Paleta
 /** Color propio de un personaje (o uno estable a partir de su nombre). */
 fun colorDe(e: com.saerling.codice.datos.Entidad?, p: Paleta): Color {
     if (e == null) return p.tenue
-    if (e.color != 0L) return Color(e.color.toInt())
+    if (e.color != 0L) return p.legible(Color(e.color.toInt()))
     val tonos = listOf(p.acento, p.verde, p.morado, p.amarillo, p.naranja, p.rojo, p.acento3, Color(0xFF7FB6A4), Color(0xFFD99AB8), Color(0xFF9DA8E0))
-    return tonos[Math.floorMod(e.id.hashCode(), tonos.size)]
+    return p.legible(tonos[Math.floorMod(e.id.hashCode(), tonos.size)])
 }
 
 val COLORES_PERSONAJE = listOf(

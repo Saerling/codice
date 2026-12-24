@@ -1,6 +1,5 @@
 package com.saerling.codice.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,7 +109,7 @@ fun PantallaProgreso(nav: Navegador) {
                 }
                 if (!corriendo) {
                     listOf(15, 25, 45).forEach { m ->
-                        Chip("$m", if (m == minutos) TonoChip.ACENTO else TonoChip.NEUTRO) { minutos = m }
+                        Chip("$m", elegido(m == minutos)) { minutos = m }
                         Spacer(Modifier.width(4.dp))
                     }
                 }
@@ -164,7 +163,7 @@ fun TarjetaRetos() {
     Tarjeta(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Etiqueta(t("Retos"), Modifier.weight(1f))
-            Text("+ " + t("Reto"), style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.clickable { nuevo = true })
+            Anadir(t("Reto"), Modifier) { nuevo = true }
         }
         if (pr.retos.isEmpty()) Text("Ponte un reto con fecha de inicio y fin: el progreso se cuenta solo.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp))
         pr.retos.sortedByDescending { it.fin }.forEach { r ->

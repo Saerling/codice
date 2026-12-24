@@ -127,7 +127,7 @@ fun PantallaMundo(nav: Navegador) {
                 repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Text("+ " + t("Tipo de ficha propio (cultura, idiomas, transporte…)"), style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.padding(vertical = 6.dp).clickable { nuevoTipo = true })
+        Anadir(t("Tipo de ficha propio (cultura, idiomas, transporte…)"), Modifier.padding(vertical = 6.dp)) { nuevoTipo = true }
 
         Tarjeta(Modifier.fillMaxWidth().padding(top = 8.dp), relleno = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
             FilaIr(Iconos.tiempo, t("Cronología"), "${pr.eventos.size} ${t("eventos")}") { nav.ir(Ruta.LineaTiempo) }
@@ -144,7 +144,7 @@ fun PantallaMundo(nav: Navegador) {
                 Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(6.dp))
                 Etiqueta(t("Detectado por la Musa"), Modifier.weight(1f))
-                Text("Añadir todo", style = Tipo.diminuto, color = p.acento, modifier = Modifier.clickable { propuestas.forEach { a.repo.aceptarPropuesta(it.id) } })
+                Boton("Añadir todo", pequeno = true) { propuestas.forEach { a.repo.aceptarPropuesta(it.id) } }
             }
             propuestas.forEach { e ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -156,7 +156,7 @@ fun PantallaMundo(nav: Navegador) {
                     }
                     Boton("Crear", pequeno = true) { a.repo.aceptarPropuesta(e.id) }
                     Spacer(Modifier.width(6.dp))
-                    Icon(Iconos.basura, t("Descartar"), tint = p.tenue, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).clickable { a.repo.eliminarEntidad(e.id) }.padding(6.dp))
+                    Icon(Iconos.basura, t("Descartar"), tint = p.tenue, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(12.dp)).clickable { a.repo.eliminarEntidad(e.id) }.padding(6.dp))
                 }
             }
         }
@@ -177,7 +177,7 @@ fun PantallaMundo(nav: Navegador) {
                     }
                 }
                 pr.avisosAbiertos.filter { it.tipo == TipoAviso.HUECO }.take(2).forEach { h ->
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(11.dp)).background(p.amarillo.copy(alpha = 0.1f)).clickable { nav.ir(Ruta.Editor(h.escenaId)) }.padding(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(p.amarillo.copy(alpha = 0.1f)).clickable { nav.ir(Ruta.Editor(h.escenaId)) }.padding(10.dp)) {
                         Icon(Iconos.alerta, null, tint = p.amarillo, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(8.dp))
                         TextoPropio(h.mensaje, style = Tipo.pequeno, color = p.texto2)
@@ -249,11 +249,11 @@ fun PantallaListaMundo(nav: Navegador, tipoNombre: String, tipoPropio: String) {
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (pr.historias.size > 1) Chip(t("Solo en «{}»").replace("{}", pr.historia?.titulo.orEmpty()), if (soloHistoria) TonoChip.ACENTO else TonoChip.NEUTRO) { soloHistoria = !soloHistoria }
+            if (pr.historias.size > 1) Chip(t("Solo en «{}»").replace("{}", pr.historia?.titulo.orEmpty()), elegido(soloHistoria)) { soloHistoria = !soloHistoria }
             val cats = (if (tipo == TipoEntidad.ESPECIE) PlantillasBase.CATEGORIAS_ESPECIE else emptyList()) + pr.entidades.filter { it.tipo == tipo }.map { it.categoria }.filter { it.isNotBlank() }
             if (cats.isNotEmpty()) {
-                Chip(t("Todas"), if (categoria.isBlank()) TonoChip.ACENTO else TonoChip.NEUTRO) { categoria = "" }
-                cats.distinct().forEach { c -> Chip(c, if (categoria == c) TonoChip.ACENTO else TonoChip.NEUTRO) { categoria = c } }
+                Chip(t("Todas"), elegido(categoria.isBlank())) { categoria = "" }
+                cats.distinct().forEach { c -> Chip(c, elegido(categoria == c)) { categoria = c } }
             }
         }
         if (todas.isEmpty()) Vacio("Todavía no hay nada aquí. Toca + para crear la primera ficha.")
@@ -303,7 +303,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { nav.atras() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, null, tint = p.tenue, modifier = Modifier.size(16.dp))
                 Text(pr.tiposPropios.firstOrNull { it.id == e.tipoPropio }?.plural ?: e.tipo.plural, style = Tipo.pequeno, color = p.tenue)
             }
@@ -319,7 +319,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             Box(Modifier.size(86.dp).clip(RoundedCornerShape(26.dp)).clickable { foto() }, contentAlignment = Alignment.Center) {
                 if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.size(86.dp), lado = 400)
                 else {
-                    Box(Modifier.size(86.dp).background(Brush.linearGradient(listOf(colorDe(e, p).copy(alpha = 0.6f), p.fondo))))
+                    Box(Modifier.size(86.dp).background(Brush.linearGradient(listOf(colorDe(e, p).copy(alpha = 0.55f), colorDe(e, p).copy(alpha = 0.15f)))))
                     Icon(Iconos.imagen, t("Poner foto"), tint = p.texto.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
                 }
             }
@@ -333,7 +333,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         }
         if (personaje) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PlantillasBase.ROLES.forEach { r -> Chip(r, if (e.rol == r) TonoChip.ACENTO else TonoChip.NEUTRO) { e = e.copy(rol = if (e.rol == r) "" else r) } }
+                PlantillasBase.ROLES.forEach { r -> Chip(r, elegido(e.rol == r)) { e = e.copy(rol = if (e.rol == r) "" else r) } }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Color", style = Tipo.diminuto, color = p.tenue)
@@ -343,7 +343,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             }
         }
         if (e.tipo == TipoEntidad.ESPECIE) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PlantillasBase.CATEGORIAS_ESPECIE.forEach { c -> Chip(c, if (e.categoria == c) TonoChip.ACENTO else TonoChip.NEUTRO) { e = e.copy(categoria = c) } }
+            PlantillasBase.CATEGORIAS_ESPECIE.forEach { c -> Chip(c, elegido(e.categoria == c)) { e = e.copy(categoria = c) } }
         }
         Campo(e.descripcion, { e = e.copy(descripcion = it) }, t("Descripción"), Modifier.fillMaxWidth(), unaLinea = false)
         Spacer(Modifier.height(10.dp))
@@ -391,9 +391,9 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                     Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { cambiarC(null) }.padding(6.dp))
                 }
             }
-            Text("+ " + t("campo"), style = Tipo.diminuto, color = p.acento, traducir = false, modifier = Modifier.padding(start = 30.dp, top = 2.dp).clickable { cambiar(s.copy(campos = s.campos + CampoFicha(""))) })
+            Anadir(t("campo"), Modifier.padding(start = 30.dp, top = 2.dp)) { cambiar(s.copy(campos = s.campos + CampoFicha(""))) }
         }
-        Text("+ " + t("Sección nueva"), style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.padding(vertical = 10.dp).clickable { e = e.copy(secciones = e.secciones + Seccion(t("Sección nueva"), listOf(CampoFicha("")))) })
+        Anadir(t("Sección nueva"), Modifier.padding(vertical = 10.dp)) { e = e.copy(secciones = e.secciones + Seccion(t("Sección nueva"), listOf(CampoFicha("")))) }
 
         // Frases sacadas del manuscrito, sin IA: lo que este personaje dice.
         if (personaje) {
@@ -421,11 +421,11 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             e.galeria.forEach { g ->
                 Box {
-                    ImagenArchivo(a.repo.archivo(g), Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)), lado = 300)
+                    ImagenArchivo(a.repo.archivo(g), Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)), lado = 300)
                     Icon(Iconos.basura, t("Quitar"), tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape).background(Color(0x66000000)).clickable { e = e.copy(galeria = e.galeria - g) }.padding(4.dp))
                 }
             }
-            Box(Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)).background(p.control).clickable { galeria() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)).background(p.control).clickable { galeria() }, contentAlignment = Alignment.Center) {
                 Icon(Iconos.mas, t("Añadir imagen"), tint = p.tenue)
             }
         }
@@ -433,7 +433,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         Etiqueta(t("Relaciones"), Modifier.padding(top = 16.dp, bottom = 4.dp))
         pr.relacionesDe(e.id).forEach { r ->
             val otro = pr.entidad(if (r.a == e.id) r.b else r.a) ?: return@forEach
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { nav.ir(Ruta.Ficha(otro.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Ficha(otro.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MiniaturaFicha(pr, otro, 30.dp)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
@@ -443,12 +443,12 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { a.repo.eliminarRelacion(r.id) }.padding(6.dp))
             }
         }
-        Text("+ " + t("Relación"), style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.padding(vertical = 6.dp).clickable { dialogo = "relacion" })
+        Anadir(t("Relación"), Modifier.padding(vertical = 6.dp)) { dialogo = "relacion" }
 
         Etiqueta(t("Canciones"), Modifier.padding(top = 12.dp, bottom = 4.dp))
         e.canciones.forEach { c ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { abrirEnlace(ctx, c.url) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (c.portada.isNotBlank()) ImagenRed(c.portada, Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))) else CuadroIcono(Iconos.musica, p.morado, 40.dp)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { abrirEnlace(ctx, c.url) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (c.portada.isNotBlank()) ImagenRed(c.portada, Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))) else CuadroIcono(Iconos.musica, p.morado, 40.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(c.titulo.ifBlank { c.url }, style = Tipo.fuerte, color = p.texto, maxLines = 1)
@@ -491,7 +491,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             if (hechos.isEmpty()) Text("Sin hechos todavía. La Musa los extrae al revisar escenas.", style = Tipo.pequeno, color = p.tenue)
             hechos.forEach { h ->
                 val propuesto = h.estado == EstadoHecho.PROPUESTO
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(11.dp)).background(if (propuesto) p.acento.copy(alpha = 0.09f) else p.fondo).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(if (propuesto) p.acento.copy(alpha = 0.09f) else Color.Transparent).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (propuesto) Iconos.chispa else Iconos.ok, null, tint = if (propuesto) p.acento else p.verde, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(9.dp))
                     Column(Modifier.weight(1f)) {
@@ -502,7 +502,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                     Chip(t("A la ficha"), TonoChip.ACENTO) { hechoAFicha = h.id }
                     Spacer(Modifier.width(4.dp))
                     if (propuesto) { Boton("Confirmar", principal = true, pequeno = true) { a.repo.estadoHecho(h.id, EstadoHecho.CONFIRMADO) }; Spacer(Modifier.width(4.dp)) }
-                    Icon(Iconos.basura, t("Descartar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).clickable { a.repo.estadoHecho(h.id, EstadoHecho.DESCARTADO) }.padding(6.dp))
+                    Icon(Iconos.basura, t("Descartar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(RoundedCornerShape(12.dp)).clickable { a.repo.estadoHecho(h.id, EstadoHecho.DESCARTADO) }.padding(6.dp))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {

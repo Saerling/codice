@@ -53,6 +53,7 @@ kotlin {
             "com/saerling/codice/ia/GestorModelo.kt",
             "com/saerling/codice/ia/MotorLocal.kt",
             "com/saerling/codice/ui/Lapiz.kt",
+            "com/saerling/codice/ui/Plataforma.kt",
             "com/saerling/codice/util/Actualizador.kt",
             "com/saerling/codice/util/Corrector.kt",
         )
@@ -71,7 +72,7 @@ java {
 
 sourceSets.main { resources.srcDir(android.resolve("main/assets")) }
 tasks.processResources {
-    listOf("font", "drawable", "raw").forEach { t -> from(android.resolve("main/res/$t")) { into(t) } }
+    listOf("font", "drawable", "drawable-nodpi", "raw").forEach { t -> from(android.resolve("main/res/$t")) { into(t) } }
 }
 
 dependencies {

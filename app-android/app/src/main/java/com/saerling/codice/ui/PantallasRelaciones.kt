@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -46,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saerling.codice.datos.CampoFicha
-import com.saerling.codice.datos.Entidad
 import com.saerling.codice.datos.Plantilla
 import com.saerling.codice.datos.PlantillasBase
 import com.saerling.codice.datos.Proyecto
@@ -88,7 +85,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     var desplazar by remember { mutableStateOf(Offset.Zero) }
     val medidor = rememberTextMeasurer()
     Canvas(
-        Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(18.dp)).background(p.tarjeta)
+        Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
             .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ -> escala = (escala * zoom).coerceIn(0.4f, 3f); desplazar += pan } }
             .pointerInput(posiciones, escala, desplazar) {
                 detectTapGestures { toque ->
@@ -190,7 +187,7 @@ private fun ArbolFamiliar(pr: Proyecto, abrir: (String) -> Unit) {
                 ordenados.forEachIndexed { i, id ->
                     val e = pr.entidad(id) ?: return@forEachIndexed
                     val siguiente = ordenados.getOrNull(i + 1)
-                    Column(Modifier.width(92.dp).clip(RoundedCornerShape(14.dp)).background(p.tarjeta).clickable { abrir(id) }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width(92.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).clickable { abrir(id) }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         MiniaturaFicha(pr, e, 44.dp)
                         TextoPropio(e.nombre, style = Tipo.pequeno, color = p.texto, maxLines = 2, textAlign = TextAlign.Center)
                         val de = padres[id]?.mapNotNull { pr.entidad(it)?.nombre }.orEmpty()
@@ -216,7 +213,7 @@ private fun Romance(pr: Proyecto, abrir: (String) -> Unit) {
         rom.forEach { r ->
             val x = pr.entidad(r.a) ?: return@forEach
             val y = pr.entidad(r.b) ?: return@forEach
-            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(16.dp)).background(p.tarjeta).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clickable { abrir(x.id) }, horizontalAlignment = Alignment.CenterHorizontally) { MiniaturaFicha(pr, x, 46.dp); TextoPropio(x.nombre, style = Tipo.pequeno, color = p.texto) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Iconos.corazon, null, tint = if (r.tipo == "Expareja") p.tenue else p.rojo, modifier = Modifier.size(22.dp))
@@ -255,11 +252,11 @@ fun PantallaEstaturas(nav: Navegador) {
         }
         if (con.isEmpty()) { Vacio("Pon la estatura en la ficha de tus personajes (en centímetros) y compáralos aquí."); return@Column }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            con.forEach { c -> Chip(c.nombre, if (c.id in elegidos) TonoChip.ACENTO else TonoChip.NEUTRO) { elegidos = if (c.id in elegidos) elegidos - c.id else elegidos + c.id } }
+            con.forEach { c -> Chip(c.nombre, elegido(c.id in elegidos)) { elegidos = if (c.id in elegidos) elegidos - c.id else elegidos + c.id } }
         }
         val lista = con.filter { it.id in elegidos }.sortedByDescending { it.estatura }
         val maxima = (lista.maxOfOrNull { it.estatura } ?: 180.0).coerceAtLeast(50.0)
-        Canvas(Modifier.fillMaxWidth().height(420.dp).clip(RoundedCornerShape(18.dp)).background(p.tarjeta)) {
+        Canvas(Modifier.fillMaxWidth().height(420.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)) {
             val base = size.height - 40f
             val escala = (size.height - 90f) / maxima.toFloat()
             // Líneas cada 50 cm

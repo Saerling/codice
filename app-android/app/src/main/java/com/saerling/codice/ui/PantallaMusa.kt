@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +67,7 @@ fun PantallaMusa(nav: Navegador) {
     Column(Modifier.fillMaxSize().imePadding().padding(bottom = 92.dp)) {
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp)) {
             Row(Modifier.padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Orbe(40.dp, pensando = tarea != null)
+                Orbe(48.dp, pensando = tarea != null, despierto = estado is EstadoMotor.Listo)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Musa", style = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * 0.9f), color = p.texto)
@@ -105,7 +104,7 @@ fun PantallaMusa(nav: Navegador) {
                 sugerencias.forEach { s ->
                     Text(
                         s, style = Tipo.cuerpo, color = p.texto2,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(p.tarjeta)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
                             .clickable { pregunta = s }.padding(12.dp),
                     )
                 }
@@ -122,20 +121,20 @@ fun PantallaMusa(nav: Navegador) {
             if (chat.isNotEmpty()) Text("Nueva conversación", style = Tipo.pequeno, color = p.acento, modifier = Modifier.padding(vertical = 8.dp).clickable { a.musa.limpiarChat() })
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(15.dp)).background(p.tarjeta)
-                .border(1.dp, p.linea, RoundedCornerShape(15.dp)).padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
+                .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Campo(pregunta, { pregunta = it }, "Pregúntale a tu mundo…", Modifier.weight(1f), unaLinea = false)
             Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (pregunta.isBlank() || tarea != null) p.control else p.acento)
+                Modifier.size(40.dp).clip(CircleShape).background(if (pregunta.isBlank() || tarea != null) p.control else p.lleno)
                     .clickable(enabled = pregunta.isNotBlank() && tarea == null) {
                         val q = pregunta.trim()
                         pregunta = ""
                         a.conMusa { a.musa.preguntar(q); null }
                     },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Iconos.enviar, "Enviar", tint = p.sobreAcento, modifier = Modifier.size(18.dp)) }
+            ) { Icon(Iconos.enviar, "Enviar", tint = if (pregunta.isBlank() || tarea != null) p.tenue else p.sobreLleno, modifier = Modifier.size(18.dp)) }
         }
     }
 }
@@ -147,10 +146,10 @@ private fun Burbuja(m: MensajeChat) {
         Column(
             Modifier.widthIn(max = 300.dp)
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = if (m.deAutor) 16.dp else 6.dp, bottomEnd = if (m.deAutor) 6.dp else 16.dp))
-                .background(if (m.deAutor) p.acento3 else p.tarjeta)
+                .background(if (m.deAutor) p.lleno else p.tarjeta)
                 .padding(horizontal = 13.dp, vertical = 10.dp),
         ) {
-            Text(m.texto, style = Tipo.cuerpo, color = if (m.deAutor) androidx.compose.ui.graphics.Color(0xFFECEFF4) else p.texto2)
+            Text(m.texto, style = Tipo.cuerpo, color = if (m.deAutor) p.sobreLleno else p.texto2)
             if (m.citas.isNotEmpty() || m.soloEnFichas.isNotEmpty() || m.herramientas.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -211,7 +210,7 @@ fun PantallaModelo(nav: Navegador) {
                         Boton("Usar", principal = true, pequeno = true) { alcance.launch { a.asegurarMotor(f) } }
                         Spacer(Modifier.width(6.dp))
                     }
-                    Icon(Iconos.basura, "Borrar", tint = p.tenue, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).clickable {
+                    Icon(Iconos.basura, "Borrar", tint = p.tenue, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(12.dp)).clickable {
                         if (cargado) a.motor.liberar()
                         a.modelos.borrar(f)
                     }.padding(6.dp))
@@ -237,7 +236,7 @@ fun PantallaModelo(nav: Navegador) {
             }
             listOf(4096, 8192, 16384).forEach { n ->
                 Spacer(Modifier.width(6.dp))
-                Chip("${n / 1024}k", if (pr.ajustes.maxTokens == n) TonoChip.ACENTO else TonoChip.NEUTRO) { a.repo.ajustes { it.copy(maxTokens = n) } }
+                Chip("${n / 1024}k", elegido(pr.ajustes.maxTokens == n)) { a.repo.ajustes { it.copy(maxTokens = n) } }
             }
         }
         Text("Los cambios se aplican la próxima vez que se cargue el modelo.", style = Tipo.diminuto, color = p.tenue)

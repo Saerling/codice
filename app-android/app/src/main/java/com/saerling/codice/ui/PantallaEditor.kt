@@ -2,13 +2,19 @@ package com.saerling.codice.ui
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -44,9 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
@@ -170,7 +173,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     val dialogoEnCursor = dialogos.firstOrNull { cursor in it.inicio..it.fin }
     val pov = povDe(pr, escena)
 
-    Box(Modifier.fillMaxSize().papel(p)) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
@@ -182,7 +185,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                     Chip("%d:%02d".format(s.restante / 60, s.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() }
                     Spacer(Modifier.width(4.dp))
                 }
-                if (!foco) Chip(pov?.nombre ?: t("POV"), if (pov != null) TonoChip.ACENTO else TonoChip.NEUTRO, Iconos.ojo) { elegirPov = true }
+                elegido(!foco) Chip(pov?.nombre ?: t("POV"), if (pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
                 if (!foco) MenuPuntos(
                     listOf(
@@ -195,7 +198,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                         t("Apariencia del texto") to { nav.ir(Ruta.Apariencia) },
                     ),
                 )
-                if (ia) Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { menuMusa = true }, contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
+                if (ia) Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = "Musa" }.size(40.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(p.control)) {
                 Box(Modifier.fillMaxWidth((pr.palabrasHoy().toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).background(p.acento))
@@ -207,7 +210,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                         Orbe(14.dp, pensando = true); Spacer(Modifier.width(8.dp)); Text("$tarea…", style = Tipo.pequeno, color = p.tenue)
                     }
                     if (avisos.isNotEmpty() && !foco) {
-                        Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { verAvisos = !verAvisos }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { verAvisos = !verAvisos }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("${avisos.size} ${if (avisos.size == 1) t("aviso") else t("avisos")} ${t("de la Musa")}", style = Tipo.pequeno, color = p.acento, traducir = false)
@@ -322,27 +325,29 @@ private fun pegadoConFormato(ctx: Context, viejo: TextFieldValue, nuevo: TextFie
     return TextFieldValue(nuevo.text.substring(0, ini) + md + nuevo.text.substring(ini + plano.length), TextRange(ini + md.length))
 }
 
+/** Qué puede hacer la Musa con esta escena: un panel que crece desde su botón, arriba a la derecha, y vuelve a él. */
 @Composable
 private fun BoxScope.HojaMusa(abierta: Boolean, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
     val p = nord
-    AnimatedVisibility(abierta, enter = fadeIn(), exit = fadeOut()) { Box(Modifier.fillMaxSize().background(Color(0x73141720)).clickable(onClick = alCerrar)) }
-    AnimatedVisibility(abierta, modifier = Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+    BackHandler(enabled = abierta, onBack = alCerrar)
+    AnimatedVisibility(abierta, enter = fadeIn(), exit = fadeOut()) { Box(Modifier.fillMaxSize().background(Color(0x59000000)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = alCerrar)) }
+    val origen = TransformOrigin(0.94f, 0f)
+    AnimatedVisibility(
+        abierta, modifier = Modifier.align(Alignment.TopEnd).padding(top = 52.dp, start = 12.dp, end = 12.dp),
+        enter = scaleIn(spring(0.72f, 420f), 0.2f, origen) + fadeIn(), exit = scaleOut(tween(170), 0.2f, origen) + fadeOut(tween(150)),
+    ) {
         Column(
-            Modifier.fillMaxWidth().widthIn(max = 640.dp)
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(p.tarjeta.copy(alpha = 0.97f))
-                .border(1.dp, Brush.verticalGradient(listOf(p.texto.copy(alpha = 0.14f), Color.Transparent)), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            Modifier.widthIn(max = 420.dp).fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(p.solido)
                 .clickable(enabled = false) {}
-                .navigationBarsPadding()
-                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+                .padding(16.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 38.dp, height = 4.dp).clip(RoundedCornerShape(4.dp)).background(p.borde))
-            Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Orbe(26.dp)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("¿Qué hago con esta escena?", style = Tipo.subtitulo.copy(fontFamily = Literata), color = p.texto)
+                    Text("¿Qué hago con esta escena?", style = Tipo.subtitulo, color = p.texto)
                     Text("La Musa corre en tu teléfono y nunca escribe por ti", style = Tipo.diminuto, color = p.tenue)
                 }
             }
@@ -358,7 +363,7 @@ private fun BoxScope.HojaMusa(abierta: Boolean, alCerrar: () -> Unit, alElegir: 
 @Composable
 private fun OpcionHoja(icono: ImageVector, color: Color, titulo: String, detalle: String, alPulsar: () -> Unit) {
     val p = nord
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = alPulsar).padding(vertical = 11.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = alPulsar).padding(vertical = 11.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         CuadroIcono(icono, color, 34.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -380,10 +385,8 @@ private fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
         TipoAviso.LECTOR -> p.acento
     }
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(p.tarjeta)
-            .border(1.dp, p.linea, RoundedCornerShape(14.dp))
-            .drawBehind { drawRect(color, size = Size(3.dp.toPx(), size.height)) }
-            .padding(start = 15.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (av.tipo == TipoAviso.LECTOR) Iconos.ojo else if (av.tipo == TipoAviso.REALISMO) Iconos.ciencia else Iconos.alerta, null, tint = color, modifier = Modifier.size(13.dp))
@@ -431,8 +434,8 @@ private fun Leyenda(an: Analisis, errores: Int, dialogos: List<LineaDialogo>) {
 private fun BarraTeclado(alInsertar: (String, String) -> Unit, alImagen: () -> Unit, alMano: () -> Unit, mano: Boolean) {
     val p = nord
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(p.vidrio)
-            .border(1.dp, p.linea, RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 4.dp).horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(p.vidrio)
+            .padding(horizontal = 6.dp, vertical = 4.dp).horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {

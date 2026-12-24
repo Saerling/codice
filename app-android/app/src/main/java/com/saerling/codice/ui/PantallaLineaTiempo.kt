@@ -1,7 +1,6 @@
 package com.saerling.codice.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,9 +58,9 @@ fun PantallaLineaTiempo(nav: Navegador) {
         }
         Segmentado(listOf(t("Lista"), t("Horizontal"), t("Vertical"), t("Calendario")), vista) { vista = it }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip(t("Todos"), if (filtro == null) TonoChip.ACENTO else TonoChip.NEUTRO) { filtro = null }
+            Chip(t("Todos"), elegido(filtro == null)) { filtro = null }
             pr.personajes().filter { c -> pr.eventos.any { c.id in it.entidades } }.forEach { c ->
-                Chip(c.nombre, if (filtro == c.id) TonoChip.ACENTO else TonoChip.NEUTRO) { filtro = c.id }
+                Chip(c.nombre, elegido(filtro == c.id)) { filtro = c.id }
             }
         }
         if (eventos.isEmpty()) Vacio("Sin eventos todavía. La Musa los arma al revisar escenas, o créalos tú con +.")
@@ -75,9 +75,9 @@ fun PantallaLineaTiempo(nav: Navegador) {
                 eventos.forEachIndexed { i, ev ->
                     Column(Modifier.width(190.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(85.dp).height(2.dp).background(if (i == 0) p.fondo else p.borde))
+                            Box(Modifier.width(85.dp).height(2.dp).background(if (i == 0) Color.Transparent else p.borde))
                             Box(Modifier.size(14.dp).clip(CircleShape).background(colorEvento(pr, ev, p)))
-                            Box(Modifier.width(85.dp).height(2.dp).background(if (i == eventos.lastIndex) p.fondo else p.borde))
+                            Box(Modifier.width(85.dp).height(2.dp).background(if (i == eventos.lastIndex) Color.Transparent else p.borde))
                         }
                         TextoPropio(ev.momento.ifBlank { ev.fecha }, style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), textAlign = TextAlign.Center)
                         TarjetaEvento(pr, ev, Modifier.padding(6.dp).fillMaxWidth()) { editando = ev }
@@ -118,7 +118,7 @@ fun PantallaLineaTiempo(nav: Navegador) {
                     Campo(desc, { desc = it }, t("Detalles"), Modifier.fillMaxWidth(), unaLinea = false)
                     Etiqueta(t("Quiénes"))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        pr.personajes().forEach { c -> Chip(c.nombre, if (c.id in quienes) TonoChip.ACENTO else TonoChip.NEUTRO) { quienes = if (c.id in quienes) quienes - c.id else quienes + c.id } }
+                        pr.personajes().forEach { c -> Chip(c.nombre, elegido(c.id in quienes)) { quienes = if (c.id in quienes) quienes - c.id else quienes + c.id } }
                     }
                     if (ev.escenaId.isNotBlank()) Text("${t("Escena")} ${pr.codigo(ev.escenaId)}", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.clickable { editando = null; nav.ir(Ruta.Editor(ev.escenaId)) })
                     if (pr.eventos.any { it.id == ev.id }) Text("Eliminar evento", style = Tipo.pequeno, color = p.rojo, modifier = Modifier.clickable { a.repo.eliminarEvento(ev.id); editando = null })
@@ -140,7 +140,7 @@ private fun colorEvento(pr: Proyecto, ev: Evento, p: Paleta) = ev.entidades.firs
 @Composable
 private fun TarjetaEvento(pr: Proyecto, ev: Evento, modifier: Modifier, alPulsar: () -> Unit) {
     val p = nord
-    Column(modifier.clip(RoundedCornerShape(13.dp)).background(p.tarjeta).border(1.dp, p.linea, RoundedCornerShape(13.dp)).clickable(onClick = alPulsar).padding(10.dp)) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(p.tarjeta).clickable(onClick = alPulsar).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (ev.deMusa) { Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(12.dp)); Spacer(Modifier.width(4.dp)) }
             TextoPropio(ev.titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f, fill = false))
@@ -171,7 +171,7 @@ private fun Calendario(pr: Proyecto, eventos: List<Evento>, abrir: (Evento) -> U
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             semana.forEach { d ->
                 val delDia = d?.let { n -> conFecha.filter { it.first == mes.atDay(n) }.map { it.second } }.orEmpty()
-                Column(Modifier.weight(1f).height(64.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(if (d != null) p.tarjeta else p.fondo).padding(3.dp)) {
+                Column(Modifier.weight(1f).height(64.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(if (d != null) p.tarjeta else Color.Transparent).padding(3.dp)) {
                     if (d != null) Text("$d", style = Tipo.diminuto, color = p.tenue, traducir = false)
                     delDia.take(2).forEach { ev ->
                         TextoPropio(ev.titulo, style = Tipo.diminuto, color = p.texto, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(colorEvento(pr, ev, p).copy(alpha = 0.22f)).clickable { abrir(ev) }.padding(horizontal = 2.dp))

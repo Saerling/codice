@@ -23,16 +23,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saerling.codice.datos.TipoAviso
@@ -40,8 +46,22 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Inicio: arriba la portada, que solo se ve al entrar a la app; justo debajo, el escritorio de siempre. */
 @Composable
 fun PantallaEscritorio(nav: Navegador) {
+    val a = app()
+    val pr by a.repo.proyecto.collectAsState()
+    val paginas = rememberPagerState(initialPage = if (nav.portada) 0 else 1) { 2 }
+    LaunchedEffect(nav.portada) { val a0 = if (nav.portada) 0 else 1; if (paginas.targetPage != a0) paginas.animateScrollToPage(a0, animationSpec = spring(0.85f, 300f)) }
+    LaunchedEffect(paginas) { snapshotFlow { paginas.settledPage }.drop(1).collect { nav.portada = it == 0 } }
+    // La luz se sosiega al bajar de la portada y se enciende al volver.
+    LaunchedEffect(paginas) { snapshotFlow { paginas.currentPage + paginas.currentPageOffsetFraction }.collect { luzCalma = it.coerceIn(0f, 1f) } }
+    DisposableEffect(Unit) { onDispose { luzCalma = 1f } }
+    VerticalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i -> if (i == 0) PantallaPortada(pr) else Escritorio(nav) }
+}
+
+@Composable
+private fun Escritorio(nav: Navegador) {
     val a = app()
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
@@ -57,7 +77,7 @@ fun PantallaEscritorio(nav: Navegador) {
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(fecha.uppercase(), style = Tipo.antetitulo, color = p.tenue)
+                Text(fecha, style = Tipo.pequeno, color = p.tenue, traducir = false)
                 Text(saludo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(top = 2.dp))
             }
             BotonIcono(Iconos.carpeta, t("Proyectos")) { nav.ir(Ruta.Biblioteca) }
@@ -110,17 +130,17 @@ fun PantallaEscritorio(nav: Navegador) {
         val ultima = pr.escena(pr.ultimaEscenaId) ?: pr.escenasOrdenadas().firstOrNull()?.third
         if (ultima != null) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(p.acento)
-                    .clickable { nav.ir(Ruta.Editor(ultima.id)) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clip(CircleShape).background(p.lleno)
+                    .clickable { nav.ir(Ruta.Editor(ultima.id)) }.padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Iconos.pluma, null, tint = p.sobreAcento, modifier = Modifier.size(20.dp))
+                Icon(Iconos.pluma, null, tint = p.sobreLleno, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Continuar", style = Tipo.fuerte, color = p.sobreAcento)
-                    Text("${etiquetaEscena(pr.codigo(ultima.id))} — ${ultima.titulo}", style = Tipo.diminuto, color = p.sobreAcento.copy(alpha = 0.75f))
+                    Text("Continuar", style = Tipo.fuerte, color = p.sobreLleno)
+                    Text("${etiquetaEscena(pr.codigo(ultima.id))} · ${ultima.titulo}", style = Tipo.diminuto, color = p.sobreLleno)
                 }
-                Icon(Iconos.derecha, null, tint = p.sobreAcento, modifier = Modifier.size(20.dp))
+                Icon(Iconos.derecha, null, tint = p.sobreLleno, modifier = Modifier.size(20.dp))
             }
         }
 
@@ -128,13 +148,13 @@ fun PantallaEscritorio(nav: Navegador) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tarjeta(Modifier.fillMaxHeight(), alPulsar = { nav.ir(Ruta.Progreso) }) {
                 val hoyPal = pr.palabrasHoy()
-                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 74.dp) {
+                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 88.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$hoyPal", style = Tipo.subtitulo, color = p.texto)
-                        Text("de ${pr.ajustes.metaDiaria}", style = Tipo.diminuto.copy(fontSize = 9.5.sp), color = p.tenue)
+                        Text("de ${pr.ajustes.metaDiaria}", style = Tipo.diminuto.copy(fontSize = 12.sp), color = p.tenue)
                     }
                 }
-                Text("hoy", style = Tipo.diminuto, color = p.tenue, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                Text("hoy", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp))
             }
             Tarjeta(Modifier.weight(1f).fillMaxHeight(), alPulsar = { nav.ir(Ruta.Progreso) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,54 +200,49 @@ fun PantallaEscritorio(nav: Navegador) {
 private fun FilaMusa(icono: androidx.compose.ui.graphics.vector.ImageVector, color: Color, texto: String, alPulsar: () -> Unit) {
     val p = nord
     Row(Modifier.fillMaxWidth().clickable(onClick = alPulsar).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CuadroIcono(icono, color, 26.dp)
+        CuadroIcono(icono, color, 36.dp)
         Spacer(Modifier.width(10.dp))
         Text(texto, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
         Icon(Iconos.derecha, null, tint = p.tenue, modifier = Modifier.size(15.dp))
     }
 }
 
+/** La semana en siete puntos: lleno si escribiste, con aro el día de hoy. */
 @Composable
 private fun Semana(dias: Map<String, Int>, hoy: LocalDate) {
     val p = nord
     val lunes = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { i, letra ->
             val d = lunes.plusDays(i.toLong())
             val escrito = (dias[d.toString()] ?: 0) > 0
             Box(
-                Modifier.size(22.dp).clip(RoundedCornerShape(7.dp))
-                    .background(if (escrito) p.acento.copy(alpha = 0.35f) else p.control)
-                    .then(if (d == hoy) Modifier.border(1.5.dp, p.acento, RoundedCornerShape(7.dp)) else Modifier),
+                Modifier.size(24.dp).clip(CircleShape).background(if (escrito) p.lleno else p.control)
+                    .then(if (d == hoy && !escrito) Modifier.border(1.5.dp, p.texto, CircleShape) else Modifier),
                 contentAlignment = Alignment.Center,
-            ) { Text(letra, style = Tipo.diminuto.copy(fontSize = 9.5.sp), color = if (escrito) p.texto else p.tenue) }
+            ) { Text(letra, style = Tipo.diminuto.copy(fontSize = 12.sp), color = if (escrito) p.sobreLleno else p.tenue, traducir = false) }
         }
     }
 }
 
-/** Portada generada: círculo rúnico sobre degradado Polar Night. */
+/** Portada generada: el círculo rúnico de siempre, en tinta sobre la luz del tema. */
 @Composable
 fun Portada(titulo: String, modifier: Modifier) {
-    Box(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF4C566A), Color(0xFF2E3440)))),
-    ) {
+    val p = nord
+    Box(modifier.clip(RoundedCornerShape(12.dp)).luz(0f)) {
         Canvas(Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2, size.height * 0.41f)
+            val c = Offset(size.width / 2, size.height * 0.38f)
             val r = size.width * 0.29f
-            drawCircle(Color(0x8C88C0D0), r, c, style = Stroke(1.2.dp.toPx()))
-            drawCircle(Color(0xFFB48EAD), r * 0.27f, c, style = Stroke(1.2.dp.toPx()))
+            val trazo = 1.4.dp.toPx()
+            drawCircle(p.texto, r, c, style = Stroke(trazo))
+            drawCircle(p.texto, r * 0.27f, c)
             for (k in 0 until 8) {
                 val ang = Math.toRadians(k * 45.0)
-                val dx = Math.cos(ang).toFloat()
-                val dy = Math.sin(ang).toFloat()
-                drawLine(Color(0x8C88C0D0), Offset(c.x + dx * r * 1.12f, c.y + dy * r * 1.12f), Offset(c.x + dx * r * 1.4f, c.y + dy * r * 1.4f), 1.2.dp.toPx())
+                val v = Offset(Math.cos(ang).toFloat(), Math.sin(ang).toFloat())
+                drawLine(p.texto, c + v * (r * 1.12f), c + v * (r * 1.4f), trazo)
             }
         }
-        Text(
-            titulo.uppercase(), style = Tipo.etiqueta.copy(fontFamily = Literata), color = Color(0xFFECEFF4),
-            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp), maxLines = 2,
-        )
+        TextoPropio(titulo, style = Tipo.pestana.copy(lineHeight = 20.sp), color = p.texto, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp), maxLines = 2)
     }
 }
 

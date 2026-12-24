@@ -1,14 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Círculo rúnico: el mismo motivo de la portada en el diseño. Zona segura 66dp centrada. -->
+<!-- El signo de Códice: una hoja, cuatro veces. El 58 % del ancho visible, siempre abierto y de una sola tinta. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#88C0D0" android:strokeWidth="2.6" android:fillColor="#00000000"
-        android:pathData="M32,54a22,22 0 1,0 44,0a22,22 0 1,0 -44,0" />
-    <path android:strokeColor="#88C0D0" android:strokeWidth="2" android:strokeAlpha="0.6" android:fillColor="#00000000"
-        android:pathData="M54,30v8M54,70v8M30,54h8M70,54h8M37,37l5,5M66,66l5,5M71,37l-5,5M42,66l-5,5" />
-    <path android:fillColor="#B48EAD"
-        android:pathData="M47,54a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#ECEFF4" android:fillAlpha="0.85"
-        android:pathData="M49.5,51.5a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0" />
+    <path android:fillColor="#1C0F02"
+        android:pathData="M53.11,44.76 Q53.11,42.79 51.61,41.51 L46.24,36.97 Q44.74,35.69 44.74,37.66 L44.74,65.24 Q44.74,67.21 46.31,68.40 L51.54,72.33 Q53.11,73.52 53.11,71.55Z M42.97,40.03 Q42.97,38.06 41.19,38.91 L34.89,41.93 Q33.12,42.79 33.12,44.76 L33.12,71.55 Q33.12,73.52 34.92,72.72 L41.16,69.98 Q42.97,69.18 42.97,67.21Z M54.89,42.20 Q54.89,40.23 56.39,38.95 L61.76,34.41 Q63.26,33.13 63.26,35.10 L63.26,62.68 Q63.26,64.65 61.69,65.84 L56.46,69.77 Q54.89,70.96 54.89,68.99Z M65.03,40.03 Q65.03,38.06 66.81,38.91 L73.11,41.93 Q74.88,42.79 74.88,44.76 L74.88,71.55 Q74.88,73.52 73.08,72.72 L66.84,69.98 Q65.03,69.18 65.03,67.21Z" />
 </vector>

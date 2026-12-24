@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -88,7 +87,7 @@ fun PantallaBiblioteca(nav: Navegador) {
         proyectos.forEach { r ->
             val abierto = r.id == a.repo.base.name
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(p.tarjeta)
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
                     .then(if (abierto) Modifier.border(1.dp, p.acento.copy(alpha = 0.5f), RoundedCornerShape(16.dp)) else Modifier)
                     .clickable { a.biblioteca.abrir(r.id); nav.raiz(Ruta.Escritorio) }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -115,11 +114,11 @@ fun PantallaBiblioteca(nav: Navegador) {
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Etiqueta("${t("Historias de")} «${pr.titulo}»", Modifier.weight(1f))
-            Text(t("Portada"), style = Tipo.diminuto, color = p.acento, modifier = Modifier.clickable { portada() })
+            Boton(t("Portada"), pequeno = true, icono = Iconos.imagen) { portada() }
         }
         Spacer(Modifier.height(6.dp))
         pr.historias.forEach { h ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(if (h.id == pr.historia?.id) p.tarjeta else p.fondo).clickable { a.repo.elegirHistoria(h.id); nav.raiz(Ruta.Manuscrito) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(20.dp)).background(if (h.id == pr.historia?.id) p.tarjeta else Color.Transparent).clickable { a.repo.elegirHistoria(h.id); nav.raiz(Ruta.Manuscrito) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (h.au) Iconos.hilo else Iconos.libro, null, tint = p.acento, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -191,11 +190,11 @@ fun PantallaBiblioteca(nav: Navegador) {
 @Composable
 private fun PortadaMini(r: ResumenProyecto) {
     val p = nord
-    Box(Modifier.size(width = 52.dp, height = 72.dp).clip(RoundedCornerShape(10.dp))) {
+    Box(Modifier.size(width = 52.dp, height = 72.dp).clip(RoundedCornerShape(12.dp))) {
         if (r.portada != null) ImagenArchivo(r.portada, Modifier.fillMaxSize(), lado = 200)
         else {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(p.acento3, p.morado.copy(alpha = 0.7f)))))
-            TextoPropio(r.titulo.take(1).uppercase(), style = Tipo.subtitulo.copy(fontFamily = Literata), color = Color.White, modifier = Modifier.align(Alignment.Center))
+            Box(Modifier.fillMaxSize().luz(0f))
+            TextoPropio(r.titulo.take(1).uppercase(), style = Tipo.subtitulo, color = p.texto, modifier = Modifier.align(Alignment.Center))
         }
     }
 }
@@ -220,7 +219,7 @@ fun PantallaPapelera(nav: Navegador) {
         pr.papelera.sortedByDescending { it.borrado }.forEach { el ->
             val dias = 30 - ((System.currentTimeMillis() - el.borrado) / 86_400_000L).toInt()
             val tipo = mapOf("escena" to "Escena", "capitulo" to "Capítulo", "historia" to "Historia", "entidad" to "Ficha", "evento" to "Evento")[el.tipo] ?: el.tipo
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(p.tarjeta).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TextoPropio(el.titulo, style = Tipo.fuerte, color = p.texto)
                     Text("${t(tipo)} · ${t("se borra en {} días").replace("{}", "$dias")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
@@ -259,7 +258,7 @@ fun PantallaVersiones(nav: Navegador, escenaId: String) {
         if (versiones.isEmpty()) Vacio("Todavía no hay versiones de esta escena.")
         versiones.forEach { v ->
             val abierta = elegida == v.momento
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp)).background(p.tarjeta).clickable { elegida = if (abierta) null else v.momento }.padding(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).clickable { elegida = if (abierta) null else v.momento }.padding(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Iconos.version, null, tint = p.acento, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
@@ -452,14 +451,14 @@ fun PantallaBienvenida() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             com.saerling.codice.util.Idioma.disponibles.forEach { (c, n) ->
-                Chip(n, if (prefs.idioma == c) TonoChip.ACENTO else TonoChip.NEUTRO) {
+                Chip(n, elegido(prefs.idioma == c)) {
                     com.saerling.codice.util.Idioma.cargar(a, c); a.preferencias.cambiar { it.copy(idioma = c) }
                 }
                 Spacer(Modifier.width(4.dp))
             }
         }
         Spacer(Modifier.height(30.dp))
-        Orbe(64.dp, pensando = paso == 0)
+        Signo(112.dp, despierto = paso == 0)
         Spacer(Modifier.height(16.dp))
         when (paso) {
             0 -> {
@@ -488,8 +487,8 @@ fun PantallaBienvenida() {
                 ).forEach { (titulo0, detalle, n) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(16.dp)).background(if (nivel == n) p.acento.copy(alpha = 0.14f) else p.tarjeta)
                         .border(1.dp, if (nivel == n) p.acento else p.linea, RoundedCornerShape(16.dp)).clickable { nivel = n }.padding(14.dp)) {
-                        Text(titulo0, style = Tipo.fuerte, color = p.texto)
-                        Text(detalle, style = Tipo.pequeno, color = p.tenue)
+                        Text(titulo0, style = Tipo.fuerte, color = if (nivel == n) p.sobreLleno else p.texto)
+                        Text(detalle, style = Tipo.pequeno, color = if (nivel == n) p.sobreLleno else p.tenue)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -498,18 +497,7 @@ fun PantallaBienvenida() {
             2 -> {
                 Text("Elige cómo se ve", style = Tipo.titulo, color = p.texto)
                 Spacer(Modifier.height(12.dp))
-                TEMAS.chunked(3).forEach { fila ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        fila.forEach { tv ->
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(tv.paleta.fondo).border(2.dp, if (prefs.tema == tv.clave) p.acento else tv.paleta.linea, RoundedCornerShape(14.dp))
-                                .clickable { a.preferencias.cambiar { it.copy(tema = tv.clave) } }.padding(10.dp)) {
-                                Box(Modifier.size(width = 40.dp, height = 6.dp).clip(CircleShape).background(tv.paleta.acento))
-                                Spacer(Modifier.height(6.dp))
-                                Text(tv.nombre, style = Tipo.diminuto, color = tv.paleta.texto)
-                            }
-                        }
-                    }
-                }
+                SelectorTema(prefs.tema) { c -> a.preferencias.cambiar { it.copy(tema = c) } }
                 Spacer(Modifier.height(16.dp))
                 Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { paso = 3 }
             }

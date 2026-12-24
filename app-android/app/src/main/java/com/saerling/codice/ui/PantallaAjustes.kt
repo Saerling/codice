@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
@@ -80,7 +80,7 @@ fun PantallaAjustes(nav: Navegador) {
                 androidx.compose.material3.Icon(Iconos.idioma, null, tint = p.acento, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Idioma.disponibles.forEach { (c, n) ->
-                    Chip(n, if (prefs.idioma == c) TonoChip.ACENTO else TonoChip.NEUTRO) { Idioma.cargar(ctx, c); a.preferencias.cambiar { it.copy(idioma = c) } }
+                    Chip(n, elegido(prefs.idioma == c)) { Idioma.cargar(ctx, c); a.preferencias.cambiar { it.copy(idioma = c) } }
                 }
             }
         }
@@ -131,7 +131,7 @@ fun PantallaAjustes(nav: Navegador) {
         TarjetaActualizaciones()
 
         Text(
-            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
+            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
             style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), traducir = false,
         )
     }
@@ -153,31 +153,18 @@ fun PantallaApariencia(nav: Navegador) {
                 style = Tipo.prosa.copy(fontFamily = f, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textIndent = if (prefs.sangria) TextIndent((prefs.tamano * 1.15f).sp) else TextIndent.None))
         }
         Etiqueta(t("Tema"))
-        TEMAS.chunked(3).forEach { fila ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fila.forEach { tv ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(tv.paleta.fondo).border(2.dp, if (prefs.tema == tv.clave) p.acento else tv.paleta.linea, RoundedCornerShape(14.dp))
-                        .clickable { cambiar { it.copy(tema = tv.clave) } }.padding(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            listOf(tv.paleta.acento, tv.paleta.tarjeta, tv.paleta.texto).forEach { c -> Box(Modifier.size(12.dp).clip(CircleShape).background(c)) }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(tv.nombre, style = Tipo.diminuto, color = tv.paleta.texto)
-                    }
-                }
-            }
-        }
+        SelectorTema(prefs.tema) { c -> cambiar { it.copy(tema = c) } }
         Etiqueta(t("Fuente del manuscrito"), Modifier.padding(top = 6.dp))
         FUENTES.forEach { f ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (prefs.fuente == f.clave) p.acento.copy(alpha = 0.12f) else p.fondo).clickable { cambiar { it.copy(fuente = f.clave) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (prefs.fuente == f.clave) p.tarjeta else Color.Transparent).clickable { cambiar { it.copy(fuente = f.clave) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.nombre, style = Tipo.prosa.copy(fontFamily = f.familia, fontSize = 17.sp, color = p.texto), modifier = Modifier.weight(1f))
                 Text("Aa *Bb*", traducir = false, style = Tipo.prosa.copy(fontFamily = f.familia, color = p.tenue))
             }
         }
         Etiqueta(t("Fuente de la interfaz"), Modifier.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("inter", "nunito", "quicksand", "lexend", "atkinson", "sans", "jetbrains").map { fuenteDe(it) }.forEach { f ->
-                Chip(f.nombre, if (prefs.fuenteInterfaz == f.clave) TonoChip.ACENTO else TonoChip.NEUTRO) { cambiar { it.copy(fuenteInterfaz = f.clave) } }
+            listOf("geist", "inter", "nunito", "quicksand", "lexend", "atkinson", "sans", "jetbrains").map { fuenteDe(it) }.forEach { f ->
+                Chip(f.nombre, elegido(prefs.fuenteInterfaz == f.clave)) { cambiar { it.copy(fuenteInterfaz = f.clave) } }
             }
         }
         Tarjeta(Modifier.fillMaxWidth()) {
@@ -190,6 +177,30 @@ fun PantallaApariencia(nav: Navegador) {
     }
 }
 
+/** Cada tema se enseña con su propia luz y sus propias letras. */
+@Composable
+fun SelectorTema(actual: String, alElegir: (String) -> Unit) {
+    val p = nord
+    val noche = androidx.compose.foundation.isSystemInDarkTheme()
+    TEMAS.chunked(3).forEach { fila ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            fila.forEach { tv ->
+                val suya = remember(tv, noche) { (if (tv.clave == "vela" && noche) VelaNoche else tv.paleta).conLuz() }
+                val este = actual == tv.clave
+                Column(Modifier.weight(1f).toque(androidx.compose.ui.semantics.Role.RadioButton) { alElegir(tv.clave) }.then(if (este) Modifier.border(2.dp, p.texto, RoundedCornerShape(20.dp)).padding(4.dp) else Modifier.padding(4.dp))) {
+                    CompositionLocalProvider(LocalPaleta provides suya) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).luz(0f).padding(12.dp)) {
+                            Signo(28.dp)
+                            Spacer(Modifier.height(10.dp))
+                            Text(tv.nombre, style = Tipo.diminuto, color = suya.texto, minLines = 2, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Ajuste(titulo: String, valor: String, actual: Float, rango: ClosedFloatingPointRange<Float>, alCambiar: (Float) -> Unit) {
     val p = nord
@@ -197,7 +208,7 @@ private fun Ajuste(titulo: String, valor: String, actual: Float, rango: ClosedFl
         Text(titulo, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
         Text(valor, style = Tipo.pequeno, color = p.tenue, traducir = false)
     }
-    Slider(actual, alCambiar, valueRange = rango, colors = SliderDefaults.colors(thumbColor = p.acento, activeTrackColor = p.acento, inactiveTrackColor = p.control))
+    Slider(actual, alCambiar, valueRange = rango, colors = SliderDefaults.colors(thumbColor = p.lleno, activeTrackColor = p.lleno, inactiveTrackColor = p.borde))
 }
 
 @Composable

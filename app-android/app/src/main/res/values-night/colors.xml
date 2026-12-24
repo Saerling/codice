@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El tono de la portada, para que al abrir no haya un salto de color. -->
+    <color name="vela">#FF0B0704</color>
+</resources>

@@ -86,7 +86,7 @@ fun PantallaLectura(nav: Navegador, historiaId: String, escenaId: String, modoIn
     val escenas = pr.escenasDe(hid)
     val inicio = escenas.indexOfFirst { it.third.id == escenaId }.coerceAtLeast(0)
 
-    Column(Modifier.fillMaxSize().background(p.fondo).navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
             TextoPropio(pr.historias.firstOrNull { it.id == hid }?.titulo ?: pr.titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f), maxLines = 1)
@@ -135,7 +135,7 @@ fun BloquesTexto(md: String, estilo: androidx.compose.ui.text.TextStyle, archivo
             Bloque.Corte -> TextoPropio("*   *   *", style = estilo.copy(textIndent = TextIndent.None), color = p.tenue, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
             Bloque.Vacio -> Spacer(Modifier.height((estilo.lineHeight.value).dp))
             is Bloque.Titulo -> TextoPropio(b.texto, style = estilo.copy(fontWeight = FontWeight.Bold, textIndent = TextIndent.None), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            is Bloque.Imagen -> ImagenArchivo(archivo(b.ruta), Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(10.dp)), lado = 1200, escala = ContentScale.FillWidth)
+            is Bloque.Imagen -> ImagenArchivo(archivo(b.ruta), Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(12.dp)), lado = 1200, escala = ContentScale.FillWidth)
         }
     }
 }
@@ -150,7 +150,7 @@ private fun VistaTarjetas(pr: Proyecto, hid: String, inicio: Int, abrir: (String
     HorizontalPager(estado, Modifier.fillMaxSize().flechas({ alcance.launch { estado.animateScrollToPage((estado.currentPage - 1).coerceAtLeast(0)) } }, { alcance.launch { estado.animateScrollToPage((estado.currentPage + 1).coerceAtMost(escenas.lastIndex)) } }), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp), pageSpacing = 12.dp) { i ->
         val (cod, cap, e) = escenas[i]
         val pov = povDe(pr, e)
-        Column(Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(p.tarjeta).border(1.dp, bordeLuz(p), RoundedCornerShape(24.dp)).padding(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(p.tarjeta).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("$cod · ${cap.titulo}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.weight(1f))
                 ChipEstado(e.estado)
@@ -190,7 +190,7 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
     val actual = lineas[i.coerceIn(0, lineas.lastIndex)]
     val e = actual.hablante?.let { pr.entidad(it) }
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.fondo, colorDe(e, p).copy(alpha = if (e != null) 0.25f else 0.05f))))
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, colorDe(e, p).copy(alpha = if (e != null) 0.25f else 0.05f))))
             .flechas({ if (i > 0) i-- }, { if (i < lineas.lastIndex) i++ })
             .clickable { if (i < lineas.lastIndex) i++ },
     ) {
@@ -203,7 +203,7 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
         }
         AnimatedContent(actual, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), label = "vn") { l ->
             val h = l.hablante?.let { pr.entidad(it) }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.tarjeta.copy(alpha = 0.95f)).border(1.dp, colorDe(h, p).copy(alpha = if (h != null) 0.7f else 0.2f), RoundedCornerShape(20.dp)).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.vidrio).border(1.dp, colorDe(h, p).copy(alpha = if (h != null) 0.7f else 0.2f), RoundedCornerShape(20.dp)).padding(18.dp)) {
                 if (h != null) TextoPropio(h.nombre, style = Tipo.fuerte, color = colorDe(h, p), modifier = Modifier.padding(bottom = 6.dp))
                 Text(l.texto, style = Tipo.prosa.copy(color = p.tinta, fontStyle = if (h == null) FontStyle.Italic else FontStyle.Normal, textAlign = if (h == null) TextAlign.Center else TextAlign.Start), modifier = Modifier.fillMaxWidth())
             }
@@ -243,9 +243,9 @@ private fun VistaPagina(pr: Proyecto, hid: String) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (paginas > 0) "$paginas ${t("páginas")}" else t("Maquetando…"), style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.weight(1f))
-            Chip("A5", if (!carta) TonoChip.ACENTO else TonoChip.NEUTRO) { carta = false }
+            Chip("A5", elegido(!carta)) { carta = false }
             Spacer(Modifier.width(6.dp))
-            Chip(t("Carta"), if (carta) TonoChip.ACENTO else TonoChip.NEUTRO) { carta = true }
+            Chip(t("Carta"), elegido(carta)) { carta = true }
         }
         val r = renderer
         if (r != null) LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -318,13 +318,13 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Exportar"), volver = { nav.atras() })
         if (pr.historias.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            pr.historias.forEach { h -> Chip(h.titulo, if (h.id == hid) TonoChip.ACENTO else TonoChip.NEUTRO) { hid = h.id } }
+            pr.historias.forEach { h -> Chip(h.titulo, elegido(h.id == hid)) { hid = h.id } }
         }
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Para AO3"), Modifier.padding(bottom = 4.dp))
             Text("Copia cada capítulo en HTML y pégalo en el editor HTML de AO3: conserva negritas, cursivas, cortes y los espacios entre párrafos.", style = Tipo.pequeno, color = p.tenue)
             pr.capitulosDe(hid).forEachIndexed { i, c ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { Acciones.copiarParaAo3(a, pr, c.id) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Acciones.copiarParaAo3(a, pr, c.id) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.width(24.dp), traducir = false)
                     TextoPropio(c.titulo, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
                     Icon(Iconos.copiar, t("Copiar"), tint = p.acento, modifier = Modifier.size(18.dp))
@@ -335,13 +335,13 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
             Etiqueta(t("Manuscrito"), Modifier.padding(bottom = 6.dp))
             FormatoExportacion.entries.chunked(3).forEach { fila ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    fila.forEach { f -> Box(Modifier.weight(1f)) { Chip(f.nombre, if (formato == f) TonoChip.ACENTO else TonoChip.NEUTRO) { formato = f } } }
+                    fila.forEach { f -> Box(Modifier.weight(1f)) { Chip(f.nombre, elegido(formato == f)) { formato = f } } }
                 }
             }
             Campo(autor, { autor = it }, t("Autor o seudónimo"), Modifier.fillMaxWidth())
             if (formato == FormatoExportacion.PDF) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("A5", if (!carta) TonoChip.ACENTO else TonoChip.NEUTRO) { carta = false }
-                Chip(t("Carta"), if (carta) TonoChip.ACENTO else TonoChip.NEUTRO) { carta = true }
+                Chip("A5", elegido(!carta)) { carta = false }
+                Chip(t("Carta"), elegido(carta)) { carta = true }
             }
             FilaInterruptor(t("Numerar capítulos"), null, Iconos.lineas, numerar) { numerar = it }
             FilaInterruptor(t("Certificado de autoría"), t("Una página final con cuántas palabras escribiste en Códice, cómo se usó la IA y una huella para comprobar el texto."), Iconos.escudo, certificado) { certificado = it }
