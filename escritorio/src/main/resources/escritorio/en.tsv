@@ -1,0 +1,32 @@
+Usa el del teclado, sin conexión; no marca los nombres de tu mundo	Uses Hunspell, offline; ignores the names of your world
+AES-256, la clave no sale del teléfono	AES-256, key kept in your session keyring
+AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.	AES-256 with a key that never leaves this computer. .codice backups are not encrypted so you can open them on another device.
+Celular y tablet sin cuenta	PC, phone and tablet, no account
+Todo se queda en tu teléfono, cifrado. Sin cuenta, sin anuncios.	Everything stays on your PC, encrypted. No account, no ads.
+Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu teléfono y nunca escribe tu historia.	You can change it any time in Settings. Códice's AI runs on your PC and never writes your story.
+La Musa corre en tu teléfono y nunca escribe por ti	The Muse runs on your PC and never writes for you
+Nada lee tu texto. Si cambias de idea, la Musa corre en tu teléfono y nunca escribe por ti.	Nothing reads your text. If you change your mind, the Muse runs on your PC and never writes for you.
+Lee tus escenas cuando el celular está cargando	Reads your scenes while the PC is plugged in and Códice is open
+En el teléfono	On this PC
+Ancho del texto en tablet	Text width
+Fija la pantalla en Códice durante el sprint (Android pide confirmarlo)	Full screen and always on top during the sprint (F11 to leave)
+Atajos de teclado	Keyboard shortcuts
+Inicio, Manuscrito, Mundo, Musa	Home, Manuscript, World, Muse
+Seguir escribiendo	Keep writing
+Negrita y cursiva	Bold and italic
+Raya de diálogo —	Dialogue dash —
+Modo foco	Focus mode
+Guardar ya	Save now
+Leer la historia	Read the story
+Abrir .codice o importar capítulos	Open .codice or import chapters
+Agrandar todo, tamaño normal	Zoom in, normal size
+Achicar todo	Zoom out
+Pantalla completa	Full screen
+Esta ayuda	This help
+Salir	Quit
+Ctrl + Mayús + F	Ctrl + Shift + F
+Ctrl + Mayús + E	Ctrl + Shift + E
+Ctrl + -  (con Mayús)	Ctrl + Shift + -
+También puedes soltar archivos sobre la ventana y volver con el botón lateral del ratón.	You can also drop files on the window and go back with the mouse side button.
+Leyendo tu letra…	Reading your handwriting…
+Para leer tu letra, descarga el modelo en Musa › Modelo.	To read your handwriting, download the model in Muse › Model.

@@ -72,6 +72,11 @@ class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = n
     fun raiz(r: Ruta) { if (interceptar?.invoke(r) != true) { pila.clear(); pila.add(r) } }
     fun reemplazar(r: Ruta) { pila[pila.lastIndex] = r }
     fun atras(): Boolean = if (pila.size > 1) { pila.removeAt(pila.lastIndex); true } else false
+
+    companion object {
+        /** El de la pantalla principal, para los atajos de teclado de la versión de PC. */
+        var principal: Navegador? = null
+    }
 }
 
 @Composable
@@ -113,7 +118,7 @@ fun AppRaiz() {
 @Composable
 internal fun Principal(inicial: Ruta = Ruta.Escritorio) {
     val p = nord
-    val nav = remember { Navegador(inicial) }
+    val nav = remember { Navegador(inicial).also { Navegador.principal = it } }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
         val tablet = maxWidth >= 840.dp

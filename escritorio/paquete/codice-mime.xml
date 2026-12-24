@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-codice">
+    <comment>Proyecto de Códice</comment>
+    <glob pattern="*.codice" weight="80"/>
+    <icon name="codice"/>
+  </mime-type>
+</mime-info>

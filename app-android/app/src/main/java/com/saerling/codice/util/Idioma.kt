@@ -15,14 +15,18 @@ object Idioma {
     private var patrones: List<Pair<Regex, String>> = emptyList()
     private val cache = ConcurrentHashMap<String, String>()
 
+    /** Líneas extra según el equipo: la versión de PC cambia «teléfono» y parecidos. En Android no hay. */
+    @Volatile var extra: (String) -> List<String> = { emptyList() }
+
     val disponibles = listOf("es" to "Español", "en" to "English", "pt" to "Português")
 
     fun cargar(ctx: Context, idioma: String) {
         codigo = idioma
         cache.clear()
-        if (idioma == "es") { exactas = emptyMap(); patrones = emptyList(); return }
-        val lineas = runCatching { ctx.assets.open("i18n/$idioma.tsv").bufferedReader().readLines() }.getOrDefault(emptyList())
-        cargarLineas(lineas)
+        val extras = extra(idioma)
+        if (idioma == "es" && extras.isEmpty()) { exactas = emptyMap(); patrones = emptyList(); return }
+        val lineas = if (idioma == "es") emptyList() else runCatching { ctx.assets.open("i18n/$idioma.tsv").bufferedReader().readLines() }.getOrDefault(emptyList())
+        cargarLineas(lineas + extras)
     }
 
     fun cargarLineas(lineas: List<String>) {

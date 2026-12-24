@@ -1,0 +1,207 @@
+@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
+
+package com.saerling.codice.escritorio
+
+import android.app.Activity
+import android.net.Uri
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.DragData
+import androidx.compose.ui.draganddrop.dragData
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
+import androidx.compose.ui.window.application
+import com.saerling.codice.CodiceApp
+import com.saerling.codice.datos.CifradorKeystore
+import com.saerling.codice.trabajo.Respaldos
+import com.saerling.codice.ui.Acciones
+import com.saerling.codice.ui.AppRaiz
+import com.saerling.codice.ui.TemaCodice
+import com.saerling.codice.util.Idioma
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import java.awt.Dimension
+import java.awt.event.WindowEvent
+import java.awt.event.WindowFocusListener
+import java.io.File
+import java.util.Properties
+import javax.swing.JOptionPane
+import kotlin.system.exitProcess
+
+/** Estado de la ventana: tamaño, zoom y pantalla completa, que se recuerdan entre sesiones. */
+class Ventana(private val app: CodiceApp) {
+    private val archivo = File(Rutas.datos, "ventana.properties")
+    private val p = Properties().apply { if (archivo.exists()) runCatching { archivo.inputStream().use { load(it) } } }
+    private fun num(k: String, d: Float) = p.getProperty(k)?.toFloatOrNull() ?: d
+
+    val estado = WindowState(
+        placement = if (p.getProperty("max") == "true") WindowPlacement.Maximized else WindowPlacement.Floating,
+        position = if (p.containsKey("x")) WindowPosition(num("x", 0f).dp, num("y", 0f).dp) else WindowPosition.PlatformDefault,
+        size = DpSize(num("ancho", 1280f).coerceAtLeast(420f).dp, num("alto", 820f).coerceAtLeast(560f).dp),
+    )
+    var escala by mutableFloatStateOf(num("zoom", 1f).coerceIn(0.6f, 2.5f))
+    var ayuda by mutableStateOf(false)
+    var fijada by mutableStateOf(false)
+    var abierta by mutableStateOf(true)
+    private var antes = WindowPlacement.Floating
+
+    fun zoom(cambio: Float?) {
+        escala = if (cambio == null) 1f else (Math.round((escala + cambio) * 10) / 10f).coerceIn(0.6f, 2.5f)
+        Avisos.mostrar("${(escala * 100).toInt()} %")
+    }
+
+    fun alternarPantallaCompleta() = if (estado.placement == WindowPlacement.Fullscreen) soltar() else { antes = estado.placement; estado.placement = WindowPlacement.Fullscreen }
+    private fun soltar() { fijada = false; estado.placement = antes }
+    fun fijar(si: Boolean) { if (si) { if (estado.placement != WindowPlacement.Fullscreen) alternarPantallaCompleta(); fijada = true } else if (fijada) soltar() }
+
+    fun salir() { abierta = false }
+
+    fun recordar() {
+        p.setProperty("max", "${estado.placement == WindowPlacement.Maximized || (estado.placement == WindowPlacement.Fullscreen && antes == WindowPlacement.Maximized)}")
+        p.setProperty("zoom", "$escala")
+        if (estado.placement == WindowPlacement.Floating) {
+            p.setProperty("ancho", "${estado.size.width.value}"); p.setProperty("alto", "${estado.size.height.value}")
+            (estado.position as? WindowPosition.Absolute)?.let { p.setProperty("x", "${it.x.value}"); p.setProperty("y", "${it.y.value}") }
+        }
+        runCatching { archivo.outputStream().use { p.store(it, null) } }
+    }
+
+    fun elegirYAbrir() { app.alcance.launch { abrir(Dialogos.abrir(varios = true)) } }
+
+    /** Abre proyectos .codice e importa capítulos de Word, texto, HTML o EPUB. */
+    fun abrir(archivos: List<File>) {
+        if (archivos.isEmpty()) return
+        app.alcance.launch(Dispatchers.IO) {
+            val (proyectos, textos) = archivos.partition { it.extension.equals("codice", true) }
+            proyectos.forEach { f ->
+                app.avisar(runCatching { Traer.proyecto(app, f) }.getOrElse { "No se pudo abrir ${f.name}: ${it.message}" })
+            }
+            if (textos.isNotEmpty()) app.avisar(Acciones.importar(app, textos.map { Uri.fromFile(it) }, app.repo.actual.historia?.id.orEmpty()))
+        }
+    }
+}
+
+fun main(args: Array<String>) {
+    val pedidos = args.map { a -> if (a.startsWith("file:")) Uri.parse(a).archivo else File(a) }.filter { it.isFile }.map { it.absoluteFile }
+    if (!UnaSola.tomar(pedidos)) return
+    abrirClave()
+
+    val app = CodiceApp()
+    Idioma.extra = { idioma -> runCatching { app.assets.open("escritorio/$idioma.tsv").bufferedReader().readLines() }.getOrDefault(emptyList()) }
+    app.onCreate()
+    // Si el sistema cierra la sesión, lo escrito queda en el disco.
+    Runtime.getRuntime().addShutdownHook(Thread { runCatching { app.repo.guardarAhora() } })
+
+    val v = Ventana(app)
+    val atajos = Atajos(app, v)
+    val icono = BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(app.assets.open("codice.png").readBytes()).toComposeImageBitmap())
+    UnaSola.alPedir = { archivos -> v.abrir(archivos) }
+    v.abrir(pedidos)
+
+    application(exitProcessOnExit = false) {
+        val repo by app.biblioteca.actual.collectAsState()
+        val proyecto by repo.proyecto.collectAsState()
+        val prefs by app.preferencias.prefs.collectAsState()
+        if (!v.abierta) { exitApplication(); return@application }
+        Window(
+            onCloseRequest = { v.salir() }, state = v.estado, icon = icono, alwaysOnTop = v.fijada,
+            title = if (prefs.bienvenidaVista) "${proyecto.titulo} · Códice" else "Códice",
+            onPreviewKeyEvent = { atajos.tecla(it) },
+            onKeyEvent = { e -> e.esEscape() && Atras.ir() },
+        ) {
+            DisposableEffect(window) {
+                window.minimumSize = Dimension(420, 560)
+                UnaSola.alFrente = { window.toFront(); window.requestFocus() }
+                val foco = object : WindowFocusListener {
+                    override fun windowGainedFocus(e: WindowEvent?) = sincronizarSiToca(app, 10)
+                    override fun windowLostFocus(e: WindowEvent?) { app.repo.guardarAhora(); sincronizarSiToca(app, 2) }
+                }
+                window.addWindowFocusListener(foco)
+                onDispose { window.removeWindowFocusListener(foco) }
+            }
+            val actividad = remember { object : Activity(app) {
+                override fun startLockTask() = v.fijar(true)
+                override fun stopLockTask() = v.fijar(false)
+            } }
+            val soltar = remember { object : DragAndDropTarget {
+                override fun onDrop(event: DragAndDropEvent): Boolean {
+                    val d = event.dragData() as? DragData.FilesList ?: return false
+                    v.abrir(d.readFiles().map { Uri.parse(it).archivo }.filter { it.isFile })
+                    return true
+                }
+            } }
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalContext provides actividad, LocalDensity provides Density(base.density * v.escala, base.fontScale)) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .onPointerEvent(PointerEventType.Press) { if (it.button == PointerButton.Back) Atras.ir() }
+                        .dragAndDropTarget({ it.dragData() is DragData.FilesList }, soltar),
+                ) {
+                    AppRaiz()
+                    TemaCodice(prefs.tema) {
+                        AvisoFlotante()
+                        if (v.ayuda) AyudaAtajos { v.ayuda = false }
+                    }
+                }
+            }
+        }
+    }
+
+    // La ventana ya se cerró y el editor dejó su texto en el repositorio: se guarda y se sincroniza.
+    v.recordar()
+    app.repo.guardarAhora()
+    if (app.preferencias.actual.carpetaSync.isNotBlank()) runBlocking { withTimeoutOrNull(20_000) { runCatching { Respaldos.sincronizar(app) } } }
+    app.motor.liberar()
+    exitProcess(0)
+}
+
+private fun androidx.compose.ui.input.key.KeyEvent.esEscape() =
+    type == androidx.compose.ui.input.key.KeyEventType.KeyDown && key == androidx.compose.ui.input.key.Key.Escape
+
+private fun sincronizarSiToca(app: CodiceApp, minutos: Int) {
+    val pr = app.preferencias.actual
+    if (pr.carpetaSync.isNotBlank() && System.currentTimeMillis() - pr.ultimaSync > minutos * 60_000L) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
+}
+
+/** Sin la clave no se abre nada: empezar sin ella dejaría los textos cifrados fuera de alcance. */
+private fun abrirClave() {
+    while (true) {
+        try { CifradorKeystore.obtener(); return } catch (e: Exception) {
+            val r = JOptionPane.showOptionDialog(
+                null, "Tus textos están cifrados y no pude leer la clave.\n${e.message}\n\nAbre tu llavero («Contraseñas y claves») y vuelve a intentarlo.",
+                "Códice", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, arrayOf("Reintentar", "Salir"), "Reintentar",
+            )
+            if (r != 0) exitProcess(1)
+        }
+    }
+}

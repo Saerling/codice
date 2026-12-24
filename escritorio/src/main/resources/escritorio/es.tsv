@@ -1,0 +1,20 @@
+# Palabras del celular que en el PC son otras: «texto original<TAB>texto en el PC».
+Usa el del teclado, sin conexión; no marca los nombres de tu mundo	Con Hunspell, sin conexión; no marca los nombres de tu mundo
+AES-256, la clave no sale del teléfono	AES-256, con la clave en el llavero de tu sesión
+AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.	AES-256 con una clave que nunca sale de este equipo. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.
+Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en otro teléfono para seguir allí.	Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en el celular o en otro PC para seguir allí.
+Celular y tablet sin cuenta	PC, celular y tablet sin cuenta
+Todo se queda en tu teléfono, cifrado. Sin cuenta, sin anuncios.	Todo se queda en tu PC, cifrado. Sin cuenta, sin anuncios.
+Respaldos con un toque y sincronización sin cuenta entre celular y tablet.	Respaldos con un clic y sincronización sin cuenta entre PC, celular y tablet.
+Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu teléfono y nunca escribe tu historia.	Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu PC y nunca escribe tu historia.
+La Musa corre en tu teléfono y nunca escribe por ti	La Musa corre en tu PC y nunca escribe por ti
+Nada lee tu texto. Si cambias de idea, la Musa corre en tu teléfono y nunca escribe por ti.	Nada lee tu texto. Si cambias de idea, la Musa corre en tu PC y nunca escribe por ti.
+Lee tus escenas cuando el celular está cargando	Lee tus escenas con el PC enchufado y Códice abierto
+La Musa corre en tu celular con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.	La Musa corre en tu PC con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.
+En el teléfono	En este PC
+Usa Wi-Fi: el archivo es grande. Se guarda en la carpeta privada de la app.	El archivo es grande. Si se corta, sigue donde iba. Se guarda en ~/.local/share/codice/modelos.
+Fija la pantalla en Códice durante el sprint (Android pide confirmarlo)	Pantalla completa y siempre encima durante el sprint (F11 para salir)
+Ancho del texto en tablet	Ancho del texto
+Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.	Arrastra para mover y haz clic en un personaje para abrir su ficha.
+Permite a Códice instalar apps y vuelve a tocar el botón.	Este Códice no se instaló con el paquete de Fedora: descárgalo desde la página que acabo de abrir.
+Descargada. Confirma la instalación.	Descargada. Escribe tu contraseña en la ventana del sistema.

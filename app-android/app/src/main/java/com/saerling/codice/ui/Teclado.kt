@@ -1,0 +1,51 @@
+package com.saerling.codice.ui
+
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+
+/** Teclado físico (PC, o tablet con teclado): ← → y espacio para pasar páginas o líneas. */
+@Composable
+fun Modifier.flechas(atras: () -> Unit, adelante: () -> Unit): Modifier {
+    val foco = remember { FocusRequester() }
+    val a by rememberUpdatedState(atras)
+    val d by rememberUpdatedState(adelante)
+    LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
+    return focusRequester(foco).onKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown || e.isAltPressed || e.isCtrlPressed) return@onKeyEvent false
+        when (e.key) {
+            Key.DirectionLeft, Key.PageUp -> { a(); true }
+            Key.DirectionRight, Key.PageDown, Key.Spacebar -> { d(); true }
+            else -> false
+        }
+    }.focusable()
+}
+
+/** Atajos del editor: Ctrl+B negrita, Ctrl+I cursiva, Ctrl+Mayús+- raya de diálogo, Ctrl+Mayús+F foco, Ctrl+S guardar. */
+fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Unit, guardar: () -> Unit): Boolean {
+    if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed || e.isAltPressed) return false
+    when {
+        e.key == Key.B && !e.isShiftPressed -> envolver("**", "**")
+        e.key == Key.I && !e.isShiftPressed -> envolver("*", "*")
+        e.key == Key.Minus && e.isShiftPressed -> envolver("—", "")
+        e.key == Key.F && e.isShiftPressed -> foco()
+        e.key == Key.S && !e.isShiftPressed -> guardar()
+        else -> return false
+    }
+    return true
+}

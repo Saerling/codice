@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Códice
+GenericName=Editor de novelas
+Comment=Escribe tu novela con todo tu mundo al lado
+Comment[en]=Write your novel with your whole world at hand
+Exec=codice %F
+Icon=codice
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=novela;escribir;escritor;fanfic;libro;manuscrito;
+MimeType=application/x-codice;
+StartupWMClass=com-saerling-codice-escritorio-PrincipalKt

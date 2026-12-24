@@ -1,0 +1,127 @@
+package com.saerling.codice.ia
+
+import android.content.Context
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+sealed interface EstadoMotor {
+    data object Apagado : EstadoMotor
+    data object Cargando : EstadoMotor
+    data class Listo(val archivo: String, val backend: String) : EstadoMotor
+    data class Error(val mensaje: String) : EstadoMotor
+}
+
+/**
+ * El mismo motor que en el celular (LiteRT-LM) y los mismos modelos .litertlm, en la versión para Linux.
+ * Además lee imágenes: así la Musa reconoce lo que escribes a mano (ver PanelEscrituraMano).
+ */
+class MotorLocal(private val ctx: Context) : GeneradorTexto {
+
+    private val _estado = MutableStateFlow<EstadoMotor>(EstadoMotor.Apagado)
+    val estado: StateFlow<EstadoMotor> = _estado.asStateFlow()
+
+    private var engine: Engine? = null
+    private var conVision = false
+    private var ultimaCarga: Triple<File, Boolean, Int>? = null
+    private val cerrojo = Mutex()
+
+    // Un controlador de vídeo malo puede cerrar la app de golpe. Si pasó en el último intento con GPU, se usa CPU.
+    private val marcaGpu = File(ctx.filesDir, "gpu.probando")
+
+    override val listo: Boolean get() = engine != null
+
+    /** Intenta con GPU y, si falla, con CPU. Tarda unos segundos: siempre fuera del hilo principal. */
+    suspend fun cargar(archivo: File, gpu: Boolean, maxTokens: Int) = withContext(Dispatchers.IO) {
+        cerrojo.withLock { abrir(archivo, gpu, maxTokens, vision = false) }
+    }
+
+    private fun abrir(archivo: File, gpu: Boolean, maxTokens: Int, vision: Boolean) {
+        runCatching { engine?.close() }
+        engine = null
+        _estado.value = EstadoMotor.Cargando
+        var ultimoError: Throwable? = null
+        for (backend in if (gpu && !marcaGpu.exists()) listOf("GPU", "CPU") else listOf("CPU")) {
+            try {
+                if (backend == "GPU") marcaGpu.createNewFile()
+                val nuevo = Engine(
+                    EngineConfig(
+                        modelPath = archivo.absolutePath,
+                        backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
+                        visionBackend = if (vision) Backend.CPU() else null,
+                        cacheDir = ctx.cacheDir.path,
+                        maxNumTokens = maxTokens,
+                    ),
+                )
+                nuevo.initialize()
+                engine = nuevo
+                conVision = vision
+                ultimaCarga = Triple(archivo, gpu, maxTokens)
+                _estado.value = EstadoMotor.Listo(archivo.name, backend)
+                return
+            } catch (t: Throwable) {
+                ultimoError = t
+            } finally {
+                if (backend == "GPU") marcaGpu.delete()
+            }
+        }
+        _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")
+    }
+
+    override suspend fun generar(
+        sistema: String,
+        prompt: String,
+        temperatura: Double,
+        alAvanzar: ((String) -> Unit)?,
+    ): String = withContext(Dispatchers.IO) {
+        cerrojo.withLock { conversar(sistema, Contents.of(prompt), temperatura, alAvanzar) }
+    }
+
+    /** Lee un trazo a mano (PNG, negro sobre blanco) y devuelve el texto. */
+    suspend fun leerImagen(png: ByteArray): String = withContext(Dispatchers.IO) {
+        cerrojo.withLock {
+            val (archivo, gpu, tokens) = ultimaCarga ?: throw IllegalStateException("La Musa no está cargada")
+            if (!conVision) abrir(archivo, gpu, tokens, vision = true)
+            conversar(
+                "Transcribes escritura a mano en español. Respondes solo con el texto de la imagen, con sus tildes y signos, sin comillas ni explicaciones.",
+                Contents.of(listOf(Content.ImageBytes(png), Content.Text("¿Qué texto está escrito a mano aquí?"))),
+                0.0, null,
+            ).trim().trim('"', '«', '»')
+        }
+    }
+
+    private suspend fun conversar(sistema: String, contenido: Contents, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
+        val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
+        val config = ConversationConfig(
+            systemInstruction = Contents.of(sistema),
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
+        )
+        return motor.createConversation(config).use { conversacion ->
+            val sb = StringBuilder()
+            conversacion.sendMessageAsync(contenido).collect { trozo ->
+                sb.append(trozo.toString())
+                alAvanzar?.invoke(sb.toString())
+            }
+            sb.toString()
+        }
+    }
+
+    fun liberar() {
+        runCatching { engine?.close() }
+        engine = null
+        conVision = false
+        _estado.value = EstadoMotor.Apagado
+    }
+}

@@ -1,0 +1,100 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// Códice para Linux. No hay copia del código: compila las mismas fuentes de app-android/ con Compose
+// Multiplatform. Lo que en Android es del sistema se resuelve aquí de dos formas:
+//   compat/      las pocas clases de Android que usan las pantallas (Context, Uri, Bitmap…), hechas para Linux
+//   reemplazos/  las piezas que en Linux funcionan distinto (PDF, cifrado, corrector, lápiz, modelo, actualizador)
+plugins {
+    kotlin("jvm") version "2.3.10"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.3.10"
+    id("org.jetbrains.compose") version "1.10.3"
+}
+
+val build = System.getenv("CODICE_BUILD")?.toIntOrNull() ?: 1
+version = "0.2.$build"
+
+val android = file("../app-android/app/src")
+
+// R.font.x, R.drawable.x… con los mismos nombres que en Android.
+val generarR by tasks.registering {
+    val res = android.resolve("main/res")
+    val salida = layout.buildDirectory.dir("generado/r")
+    inputs.dir(res)
+    outputs.dir(salida)
+    doLast {
+        var id = 1
+        val rutas = StringBuilder()
+        val cuerpo = StringBuilder()
+        listOf("font", "drawable", "raw").forEach { tipo ->
+            cuerpo.append("    object $tipo {\n")
+            res.resolve(tipo).listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { f ->
+                cuerpo.append("        const val ${f.nameWithoutExtension} = $id\n")
+                rutas.append("        $id to \"$tipo/${f.name}\",\n")
+                id++
+            }
+            cuerpo.append("    }\n")
+        }
+        salida.get().file("R.kt").asFile.apply { parentFile.mkdirs() }.writeText(
+            "package com.saerling.codice\n\n@Suppress(\"ClassName\", \"ConstPropertyName\")\nobject R {\n$cuerpo\n    val rutas: Map<Int, String> = mapOf(\n$rutas    )\n}\n",
+        )
+    }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
+    sourceSets.main {
+        kotlin.srcDir(android.resolve("main/java"))
+        kotlin.srcDir(generarR)
+        // Piezas propias de Android: su versión de Linux está en src/main/kotlin/reemplazos.
+        kotlin.exclude(
+            "com/saerling/codice/MainActivity.kt",
+            "com/saerling/codice/datos/CifradorKeystore.kt",
+            "com/saerling/codice/formato/Pdf.kt",
+            "com/saerling/codice/ia/GestorModelo.kt",
+            "com/saerling/codice/ia/MotorLocal.kt",
+            "com/saerling/codice/ui/Lapiz.kt",
+            "com/saerling/codice/util/Actualizador.kt",
+            "com/saerling/codice/util/Corrector.kt",
+        )
+    }
+    sourceSets.test {
+        // Las mismas pruebas de la app Android corren también aquí (menos las que necesitan Android).
+        kotlin.srcDir(android.resolve("test/java"))
+        kotlin.exclude("**/CapturasTest.kt", "**/Muestra.kt")
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+sourceSets.main { resources.srcDir(android.resolve("main/assets")) }
+tasks.processResources {
+    listOf("font", "drawable", "raw").forEach { t -> from(android.resolve("main/res/$t")) { into(t) } }
+}
+
+dependencies {
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
+    // El mismo motor de la Musa que en Android, en su versión para PC.
+    implementation("com.google.ai.edge.litertlm:litertlm-jvm:0.18.1")
+    implementation("org.jsoup:jsoup:1.18.3")
+    // Modo página: pinta en pantalla el PDF exportado.
+    implementation("org.apache.pdfbox:pdfbox:3.0.5")
+
+    testImplementation("junit:junit:4.13.2")
+}
+
+compose.desktop {
+    application {
+        mainClass = "com.saerling.codice.escritorio.PrincipalKt"
+        jvmArgs += listOf("-Dcodice.version=$version", "-Xmx2g", "-Dfile.encoding=UTF-8", "-Dawt.useSystemAAFontSettings=on")
+        nativeDistributions {
+            packageName = "codice"
+            packageVersion = "1.0.0"
+            modules("java.instrument", "java.management", "java.naming", "java.sql", "java.net.http", "jdk.unsupported", "jdk.crypto.ec", "jdk.localedata", "jdk.charsets", "jdk.accessibility", "jdk.zipfs")
+        }
+    }
+}

@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -114,6 +115,8 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     var elegirPov by remember { mutableStateOf(false) }
     var errores by remember { mutableStateOf<List<Error>>(emptyList()) }
     val textoActual by rememberUpdatedState(valor.text)
+    // Lo último que se leyó o guardó en disco: así se nota si la sincronización trajo otro texto con el editor abierto.
+    val enDisco = remember(escenaId) { arrayOf(valor.text) }
     val corrector = remember { Corrector(ctx) }
     val personajes = pr.personajes()
     val ignorar = remember(pr.entidades, prefs.diccionario) {
@@ -143,8 +146,18 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     LaunchedEffect(valor.text) {
         delay(900)
         a.repo.guardarTexto(escenaId, valor.text)
+        enDisco[0] = valor.text
     }
-    DisposableEffect(escenaId) { onDispose { a.repo.guardarTexto(escenaId, textoActual); corrector.cerrar() } }
+    LaunchedEffect(pr.modificado, escena.modificada) {
+        val disco = a.repo.texto(escenaId)
+        if (disco == enDisco[0]) return@LaunchedEffect
+        if (disco != valor.text) {
+            if (valor.text == enDisco[0]) valor = TextFieldValue(disco, TextRange(valor.selection.start.coerceAtMost(disco.length)))
+            else a.repo.guardarVersion(escenaId, "conflicto de sincronizacion", disco)
+        }
+        enDisco[0] = disco
+    }
+    DisposableEffect(escenaId) { onDispose { if (textoActual != enDisco[0]) a.repo.guardarTexto(escenaId, textoActual); corrector.cerrar() } }
 
     val avisos = if (ia) pr.avisosAbiertos.filter { it.escenaId == escenaId } else emptyList()
     val rangosAviso = remember(avisos, valor.text) { rangosDeAvisos(avisos, pr.hechos.filter { it.escenaId == escenaId }.map { it.texto to it.cita }, valor.text) }
@@ -212,7 +225,9 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                         cursorBrush = SolidColor(p.acento),
                         visualTransformation = transformacion,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp).onPreviewKeyEvent { e ->
+                            atajoEditor(e, { x, y -> valor = envolver(valor, x, y) }, { foco = !foco }) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarAhora(); a.avisarYa("Guardado.") }
+                        },
                         decorationBox = { campo ->
                             Box {
                                 if (valor.text.isEmpty()) Text("Empieza a escribir…", style = estiloProsa.copy(color = p.tenue))

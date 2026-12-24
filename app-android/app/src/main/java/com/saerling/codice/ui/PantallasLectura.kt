@@ -146,7 +146,8 @@ private fun VistaTarjetas(pr: Proyecto, hid: String, inicio: Int, abrir: (String
     val p = nord
     val escenas = pr.escenasDe(hid)
     val estado = rememberPagerState(initialPage = inicio) { escenas.size }
-    HorizontalPager(estado, Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp), pageSpacing = 12.dp) { i ->
+    val alcance = rememberCoroutineScope()
+    HorizontalPager(estado, Modifier.fillMaxSize().flechas({ alcance.launch { estado.animateScrollToPage((estado.currentPage - 1).coerceAtLeast(0)) } }, { alcance.launch { estado.animateScrollToPage((estado.currentPage + 1).coerceAtMost(escenas.lastIndex)) } }), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp), pageSpacing = 12.dp) { i ->
         val (cod, cap, e) = escenas[i]
         val pov = povDe(pr, e)
         Column(Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(p.tarjeta).border(1.dp, bordeLuz(p), RoundedCornerShape(24.dp)).padding(20.dp)) {
@@ -190,6 +191,7 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
     val e = actual.hablante?.let { pr.entidad(it) }
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.fondo, colorDe(e, p).copy(alpha = if (e != null) 0.25f else 0.05f))))
+            .flechas({ if (i > 0) i-- }, { if (i < lineas.lastIndex) i++ })
             .clickable { if (i < lineas.lastIndex) i++ },
     ) {
         Text("${i + 1} / ${lineas.size}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
