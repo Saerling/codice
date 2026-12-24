@@ -107,7 +107,7 @@ fun Paleta.conLuz(forma: FormaFondo = FormaFondo.LUZ): Paleta {
     val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta)
     fun leer(c: Color) = base.legible(c)
     return base.copy(
-        luz = l, luzViva = viva, tarjeta = t, control = ctl, solido = solidoTarjeta, vidrio = solidoTarjeta.copy(alpha = 0.93f),
+        luz = l, luzViva = viva, tarjeta = t, control = ctl, solido = solidoTarjeta, vidrio = (if (claro) solidoTarjeta else lerp(solidoTarjeta, texto, 0.05f)).copy(alpha = 0.97f),
         linea = texto.copy(alpha = 0.10f), borde = texto.copy(alpha = 0.28f), texto2 = leer(texto2.compositeOver(solidoTarjeta)), tenue = leer(tenue), acento = leer(acento), acento2 = leer(acento2.compositeOver(solidoTarjeta)),
         rojo = leer(rojo), naranja = leer(naranja), amarillo = leer(amarillo), verde = leer(verde), morado = leer(morado),
         sobreAcento = if (claro) Color.White else fondo, lleno = texto, sobreLleno = if (claro) solidoTarjeta else fondo,

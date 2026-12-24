@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.FlowRow
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -203,7 +204,7 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
         }
         AnimatedContent(actual, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp), label = "vn") { l ->
             val h = l.hablante?.let { pr.entidad(it) }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.vidrio).border(1.dp, colorDe(h, p).copy(alpha = if (h != null) 0.7f else 0.2f), RoundedCornerShape(20.dp)).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.vidrio).padding(18.dp)) {
                 if (h != null) TextoPropio(h.nombre, style = Tipo.fuerte, color = colorDe(h, p), modifier = Modifier.padding(bottom = 6.dp))
                 Text(l.texto, style = Tipo.prosa.copy(color = p.tinta, fontStyle = if (h == null) FontStyle.Italic else FontStyle.Normal, textAlign = if (h == null) TextAlign.Center else TextAlign.Start), modifier = Modifier.fillMaxWidth())
             }
@@ -333,10 +334,8 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
         }
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Manuscrito"), Modifier.padding(bottom = 6.dp))
-            FormatoExportacion.entries.chunked(3).forEach { fila ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    fila.forEach { f -> Box(Modifier.weight(1f)) { Chip(f.nombre, elegido(formato == f)) { formato = f } } }
-                }
+            FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormatoExportacion.entries.forEach { f -> Chip(f.nombre, elegido(formato == f)) { formato = f } }
             }
             Campo(autor, { autor = it }, t("Autor o seudónimo"), Modifier.fillMaxWidth())
             if (formato == FormatoExportacion.PDF) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

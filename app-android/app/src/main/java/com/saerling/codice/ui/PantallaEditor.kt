@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -173,13 +174,14 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     val dialogoEnCursor = dialogos.firstOrNull { cursor in it.inicio..it.fin }
     val pov = povDe(pr, escena)
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val ancha = maxWidth >= 520.dp
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(escena.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 1)
-                    if (!foco) Text("${pr.codigo(escenaId)} · ${miles(Texto.contarPalabras(valor.text))} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    if (!foco && ancha) Text("${pr.codigo(escenaId)} · ${miles(Texto.contarPalabras(valor.text))} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 }
                 sprint?.let { s ->
                     Chip("%d:%02d".format(s.restante / 60, s.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() }
@@ -200,6 +202,8 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                 )
                 if (ia) Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = "Musa" }.size(40.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
             }
+            // En el teléfono los datos no caben al lado de los botones: van en su propia línea.
+            if (!foco && !ancha) Text("${pr.codigo(escenaId)} · ${miles(Texto.contarPalabras(valor.text))} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(p.control)) {
                 Box(Modifier.fillMaxWidth((pr.palabrasHoy().toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).background(p.acento))
             }

@@ -217,8 +217,8 @@ private fun FilaEscena(pr: Proyecto, e: Escena, asa: Modifier, alAbrir: () -> Un
     val activa = e.id == pr.ultimaEscenaId
     val pov = povDe(pr, e)
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp))
-            .then(if (activa) Modifier.background(p.tarjeta).border(1.dp, p.acento.copy(alpha = 0.35f), RoundedCornerShape(20.dp)) else Modifier)
+        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(20.dp))
+            .then(if (activa) Modifier.background(p.tarjeta) else Modifier)
             .clickable(onClick = alAbrir).padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

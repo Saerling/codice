@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,7 +89,6 @@ fun PantallaBiblioteca(nav: Navegador) {
             val abierto = r.id == a.repo.base.name
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
-                    .then(if (abierto) Modifier.border(1.dp, p.acento.copy(alpha = 0.5f), RoundedCornerShape(16.dp)) else Modifier)
                     .clickable { a.biblioteca.abrir(r.id); nav.raiz(Ruta.Escritorio) }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -370,7 +370,7 @@ fun PantallaRespaldos(nav: Navegador) {
             Etiqueta(t("Respaldo con un toque"), Modifier.padding(bottom = 6.dp))
             Text("Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en otro teléfono para seguir allí.", style = Tipo.pequeno, color = p.tenue)
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Boton(t("Guardar respaldo"), principal = true, icono = Iconos.exportar) { crear("${a.repo.actual.titulo} ${java.time.LocalDate.now()}.codice") }
                 Boton(t("Restaurar"), icono = Iconos.importar) { restaurar() }
             }
@@ -485,8 +485,8 @@ fun PantallaBienvenida() {
                     Triple("Musa lectora (recomendado)", "Lee y comenta: continuidad, hechos de tu mundo, lector beta. No escribe.", 1),
                     Triple("Musa + Taller", "Además propone ideas y nombres aparte, siempre marcados. Nunca en tu texto.", 2),
                 ).forEach { (titulo0, detalle, n) ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(16.dp)).background(if (nivel == n) p.acento.copy(alpha = 0.14f) else p.tarjeta)
-                        .border(1.dp, if (nivel == n) p.acento else p.linea, RoundedCornerShape(16.dp)).clickable { nivel = n }.padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp)).background(if (nivel == n) p.lleno else p.tarjeta)
+                        .clickable { nivel = n }.padding(14.dp)) {
                         Text(titulo0, style = Tipo.fuerte, color = if (nivel == n) p.sobreLleno else p.texto)
                         Text(detalle, style = Tipo.pequeno, color = if (nivel == n) p.sobreLleno else p.tenue)
                     }

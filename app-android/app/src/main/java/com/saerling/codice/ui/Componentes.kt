@@ -179,7 +179,7 @@ fun Boton(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         if (icono != null) Icon(icono, null, tint = color, modifier = Modifier.size(if (pequeno) 16.dp else 20.dp))
-        Text(texto, style = if (pequeno) Tipo.diminuto else Tipo.fuerte, color = color, maxLines = 2, textAlign = TextAlign.Center)
+        Text(texto, style = if (pequeno) Tipo.diminuto else Tipo.fuerte, color = color, maxLines = 2, textAlign = if (icono == null) TextAlign.Center else TextAlign.Start)
     }
 }
 
@@ -386,12 +386,18 @@ fun Segmentado(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit) {
     val p = nord
     val en by animateFloatAsState(elegido.toFloat(), spring(0.72f, 420f), label = "selector")
     BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).clip(CircleShape).background(p.tarjeta).padding(4.dp)) {
-        val paso = maxWidth / opciones.size
-        Box(Modifier.offset { IntOffset((paso.toPx() * en).toInt(), 0) }.width(paso).height(32.dp).clip(CircleShape).background(p.lleno))
+        // Con muchas opciones, cada una ocupa según lo que dice.
+        val pesos = opciones.map { if (opciones.size > 3) it.length + 5f else 1f }
+        val total = pesos.sum()
+        val i0 = en.toInt().coerceIn(0, opciones.lastIndex)
+        val i1 = (i0 + 1).coerceAtMost(opciones.lastIndex)
+        val resto = (en - i0).coerceIn(-0.2f, 1f)
+        val desde = maxWidth * ((pesos.take(i0).sum() + pesos[i0] * resto) / total)
+        Box(Modifier.offset { IntOffset(desde.roundToPx(), 0) }.width(maxWidth * ((pesos[i0] + (pesos[i1] - pesos[i0]) * resto.coerceAtLeast(0f)) / total)).height(32.dp).clip(CircleShape).background(p.lleno))
         Row(Modifier.fillMaxWidth()) {
             opciones.forEachIndexed { i, o ->
                 val color by animateColorAsState(if (i == elegido) p.sobreLleno else p.texto2, label = "opcion")
-                Box(Modifier.weight(1f).height(32.dp).clip(CircleShape).clickable(role = Role.Tab) { alElegir(i) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(pesos[i]).height(32.dp).clip(CircleShape).clickable(role = Role.Tab) { alElegir(i) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                     Text(o, style = Tipo.diminuto, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

@@ -46,7 +46,7 @@ fun PantallaProgreso(nav: Navegador) {
         Tarjeta(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val hoyPal = pr.palabrasHoy()
-                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 92.dp, 8.dp) {
+                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 112.dp, 8.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$hoyPal", style = Tipo.subtitulo.copy(fontSize = Tipo.titulo.fontSize * 0.7f), color = p.texto)
                         Text("de ${pr.ajustes.metaDiaria} hoy", style = Tipo.diminuto, color = p.tenue)

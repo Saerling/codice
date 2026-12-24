@@ -29,7 +29,7 @@ fun Text(
     fontStyle: FontStyle? = null,
     fontWeight: FontWeight? = null,
     textAlign: TextAlign? = null,
-    overflow: TextOverflow = TextOverflow.Clip,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
@@ -50,7 +50,7 @@ fun Text(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
-    overflow: TextOverflow = TextOverflow.Clip,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
     maxLines: Int = Int.MAX_VALUE,
     style: TextStyle = TextStyle.Default,
 ) {
@@ -59,5 +59,5 @@ fun Text(
 
 /** Texto del usuario o del manuscrito: nunca se traduce. */
 @Composable
-fun TextoPropio(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip, style: TextStyle = TextStyle.Default, textAlign: TextAlign? = null) =
+fun TextoPropio(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Ellipsis, style: TextStyle = TextStyle.Default, textAlign: TextAlign? = null) =
     Text(text, modifier = modifier, color = color, maxLines = maxLines, overflow = overflow, style = style, textAlign = textAlign, traducir = false)

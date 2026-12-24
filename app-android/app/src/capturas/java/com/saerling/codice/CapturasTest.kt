@@ -99,6 +99,16 @@ class CapturasTest {
         espera(); foto("1-dia-bienvenida")
     }
 
+    @Test @Config(qualifiers = "w1200dp-h750dp-land-240dpi") fun tablet() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        var actual by mutableStateOf<Ruta>(Ruta.Escritorio)
+        rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual, enPortada = actual == Ruta.Escritorio) } } }
+        espera(4); foto("4-dia-tablet-portada")
+        rule.runOnUiThread { actual = Ruta.Editor("e32"); Snapshot.sendApplyNotifications() }
+        espera(5); foto("4-dia-tablet-editor")
+    }
+
     /** El panel de la Musa crece desde su botón. */
     @Test fun panelMusa() {
         Muestra.llenar(app)

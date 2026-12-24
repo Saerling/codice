@@ -1,5 +1,7 @@
 package com.saerling.codice.ui
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +76,13 @@ fun PantallaRelaciones(nav: Navegador, modoInicial: Int) {
     }
 }
 
+/** Cuánto se abre el dibujo para llenar el cuadro sin que los puntos toquen el borde. */
+private fun encaje(pos: Map<String, Offset>, ancho: Float, alto: Float): Float {
+    val x = pos.values.maxOf { kotlin.math.abs(it.x) }.coerceAtLeast(1f)
+    val y = pos.values.maxOf { kotlin.math.abs(it.y) }.coerceAtLeast(1f)
+    return minOf(ancho * 0.36f / x, alto * 0.38f / y, 2.6f)
+}
+
 /** Grafo de fuerzas: cada ficha es un punto; arrastra con dos dedos para mover y acercar. */
 @Composable
 private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, String>>, abrir: (String) -> Unit) {
@@ -90,30 +99,37 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
             .pointerInput(posiciones, escala, desplazar) {
                 detectTapGestures { toque ->
                     val c = Offset(size.width / 2f, size.height / 2f)
-                    posiciones.entries.firstOrNull { (_, pos) -> ((c + desplazar + pos * escala) - toque).getDistance() < 30f }?.let { abrir(it.key) }
+                    posiciones.entries.firstOrNull { (_, pos) -> ((c + desplazar + pos * (escala * encaje(posiciones, size.width.toFloat(), size.height.toFloat()))) - toque).getDistance() < 24.dp.toPx() }?.let { abrir(it.key) }
                 }
             },
     ) {
         val centro = Offset(size.width / 2f, size.height / 2f) + desplazar
         withTransform({ translate(centro.x, centro.y); scale(escala, escala, Offset.Zero) }) {
-            aristas.forEach { (x, y, tipo) ->
-                val pa = posiciones[x] ?: return@forEach
-                val pb = posiciones[y] ?: return@forEach
+            val abre = encaje(posiciones, size.width, size.height)
+            val radio = 18.dp.toPx()
+            aristas.forEachIndexed { i, (x, y, tipo) ->
+                val pa = (posiciones[x] ?: return@forEachIndexed) * abre
+                val pb = (posiciones[y] ?: return@forEachIndexed) * abre
                 val romance = tipo in VINCULOS_ROMANCE
                 val color = when { romance -> p.rojo; tipo in VINCULOS_FAMILIA -> p.verde; tipo.contains("Enemig") || tipo.contains("Rival") -> p.naranja; else -> p.borde }
-                drawLine(color, pa, pb, strokeWidth = 2.5f, pathEffect = if (tipo.contains("Ex") || tipo.contains("no correspondido")) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null)
-                val medio = (pa + pb) / 2f
-                val tx = medidor.measure(t(tipo), TextStyle(fontSize = 9.sp, color = p.tenue))
-                drawText(tx, topLeft = medio - Offset(tx.size.width / 2f, tx.size.height / 2f))
+                drawLine(color, pa, pb, strokeWidth = 1.5.dp.toPx(), pathEffect = if (tipo.contains("Ex") || tipo.contains("no correspondido")) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null)
+                // Los letreros van a distinta altura para no taparse, cada uno sobre su propia píldora.
+                val medio = pa + (pb - pa) * (if (i % 2 == 0) 0.42f else 0.6f)
+                val tx = medidor.measure(t(tipo), Tipo.diminuto.copy(color = p.texto2))
+                val esq = medio - Offset(tx.size.width / 2f, tx.size.height / 2f)
+                val m = 6.dp.toPx()
+                drawRoundRect(p.solido, esq - Offset(m, m / 4), Size(tx.size.width + 2 * m, tx.size.height + m / 2), CornerRadius(tx.size.height.toFloat()))
+                drawText(tx, topLeft = esq)
             }
-            posiciones.forEach { (id, pos) ->
+            posiciones.forEach { (id, pos0) ->
+                val pos = pos0 * abre
                 val e = pr.entidad(id) ?: return@forEach
-                drawCircle(colorDe(e, p).copy(alpha = 0.3f), 26f, pos)
-                drawCircle(colorDe(e, p), 26f, pos, style = Stroke(3f))
-                val inicial = medidor.measure(e.nombre.take(1).uppercase(), TextStyle(fontSize = 14.sp, color = p.texto))
+                drawCircle(p.solido, radio, pos)
+                drawCircle(colorDe(e, p).copy(alpha = 0.35f), radio, pos)
+                val inicial = medidor.measure(e.nombre.take(1).uppercase(), Tipo.fuerte.copy(color = p.texto))
                 drawText(inicial, topLeft = pos - Offset(inicial.size.width / 2f, inicial.size.height / 2f))
-                val nombre = medidor.measure(e.nombre, TextStyle(fontSize = 11.sp, color = p.texto, textAlign = TextAlign.Center))
-                drawText(nombre, topLeft = pos + Offset(-nombre.size.width / 2f, 32f))
+                val nombre = medidor.measure(e.nombre, Tipo.pequeno.copy(color = p.texto, textAlign = TextAlign.Center))
+                drawText(nombre, topLeft = pos + Offset(-nombre.size.width / 2f, radio + 2.dp.toPx()))
             }
         }
     }
@@ -257,14 +273,14 @@ fun PantallaEstaturas(nav: Navegador) {
         val lista = con.filter { it.id in elegidos }.sortedByDescending { it.estatura }
         val maxima = (lista.maxOfOrNull { it.estatura } ?: 180.0).coerceAtLeast(50.0)
         Canvas(Modifier.fillMaxWidth().height(420.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)) {
-            val base = size.height - 40f
-            val escala = (size.height - 90f) / maxima.toFloat()
+            val base = size.height - 48.dp.toPx()
+            val escala = (size.height - 68.dp.toPx()) / maxima.toFloat()
             // Líneas cada 50 cm
             var m = 0.0
             while (m <= maxima) {
                 val y = base - (m * escala).toFloat()
                 drawLine(p.linea, Offset(0f, y), Offset(size.width, y), 1f)
-                drawText(medidor.measure(if (pies) "%.1f ft".format(m / 30.48) else "${m.toInt()}", TextStyle(fontSize = 9.sp, color = p.tenue)), topLeft = Offset(6f, y - 14f))
+                drawText(medidor.measure(if (pies) "%.1f ft".format(m / 30.48) else "${m.toInt()}", Tipo.diminuto.copy(color = p.tenue)), topLeft = Offset(12.dp.toPx(), y - 20.dp.toPx()))
                 m += 50.0
             }
             val ancho = size.width / (lista.size + 1)
@@ -282,7 +298,7 @@ fun PantallaEstaturas(nav: Navegador) {
                     }
                     drawPath(cuerpo, color.copy(alpha = 0.85f))
                 }
-                val etiqueta = medidor.measure("${c.nombre}\n" + if (pies) "%.1f ft".format(c.estatura / 30.48) else "${c.estatura.toInt()} cm", TextStyle(fontSize = 10.sp, color = p.texto, textAlign = TextAlign.Center))
+                val etiqueta = medidor.measure("${c.nombre}\n" + if (pies) "%.1f ft".format(c.estatura / 30.48) else "${c.estatura.toInt()} cm", Tipo.diminuto.copy(color = p.texto, textAlign = TextAlign.Center))
                 drawText(etiqueta, topLeft = Offset(cx - etiqueta.size.width / 2f, base + 4f))
             }
         }

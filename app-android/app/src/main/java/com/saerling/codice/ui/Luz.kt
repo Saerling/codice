@@ -99,8 +99,9 @@ fun FondoLuz() {
 
 private fun mezcla(a: Float, b: Float, k: Float) = a + (b - a) * k
 
-private fun Path.hoja(q: Array<Offset>, r: Float) {
+private fun Path.hoja(q: Array<Offset>, junta: Float, esquina: Float) {
     for (i in 0..3) {
+        val r = if (i == 1 || i == 2) esquina else junta
         val v = q[i]
         val antes = q[(i + 3) % 4]
         val luego = q[(i + 1) % 4]
@@ -114,7 +115,7 @@ private fun Path.hoja(q: Array<Offset>, r: Float) {
 }
 
 /**
- * Un códice de pie. [abierto] 1 = cuatro hojas sueltas (en reposo), 0 = el libro cerrado; [ojos] cuánto los abre.
+ * Un códice de pie. [abierto] 1 = cuatro hojas sueltas (en reposo), 0 = un libro abierto de frente; [ojos] cuánto los abre.
  * Los ojos son huecos: se ve la luz de atrás.
  */
 fun DrawScope.signo(c: Offset, r: Float, color: Color, abierto: Float = 1f, ojos: Float = 0f) {
@@ -123,21 +124,23 @@ fun DrawScope.signo(c: Offset, r: Float, color: Color, abierto: Float = 1f, ojos
         val camino = Path()
         for (s in intArrayOf(-1, 1)) {
             val sube = if (s > 0) 0.13f * k else 0f
-            val a = mezcla(0.36f, 0.47f, k)
-            val b = mezcla(0.66f, 1.06f, k)
+            val a = mezcla(0.468f, 0.47f, k)
+            val b = mezcla(0.9f, 1.06f, k)
             val g = 0.045f * k - 0.01f * (1 - k)
             fun q(x: Float, y: Float) = Offset(c.x + s * x * r, c.y + y * r)
             val x = a + 2 * g
-            camino.hoja(arrayOf(q(g, mezcla(-0.84f, -0.62f, k) - sube), q(a, mezcla(-0.84f, -0.98f, k) - sube), q(a, mezcla(0.84f, 0.62f, k) - sube), q(g, mezcla(0.84f, 0.94f, k) - sube)), 0.1f * k * r)
-            camino.hoja(arrayOf(q(x, mezcla(-0.84f, -0.86f, k)), q(b, mezcla(-0.84f, -0.62f, k)), q(b, mezcla(0.84f, 0.94f, k)), q(x, mezcla(0.84f, 0.72f, k))), 0.1f * k * r)
+            val junta = 0.1f * k * r
+            val esquina = mezcla(0.13f, 0.1f, k) * r
+            camino.hoja(arrayOf(q(g, mezcla(-0.56f, -0.62f, k) - sube), q(a, mezcla(-0.654f, -0.98f, k) - sube), q(a, mezcla(0.717f, 0.62f, k) - sube), q(g, mezcla(0.8f, 0.94f, k) - sube)), junta, junta)
+            camino.hoja(arrayOf(q(x, mezcla(-0.654f, -0.86f, k)), q(b, mezcla(-0.74f, -0.62f, k)), q(b, mezcla(0.64f, 0.94f, k)), q(x, mezcla(0.717f, 0.72f, k))), junta, esquina)
         }
         drawPath(camino, color)
     }
     if (ojos <= 0.03f) { cuerpo(); return }
-    val alto = max(0.4f * r * ojos, 0.05f * r)
-    val ancho = 0.15f * r
+    val alto = max(0.42f * r * ojos, 0.05f * r)
+    val ancho = 0.17f * r
     val huecos = Path().apply {
-        for (s in intArrayOf(-1, 1)) addRoundRect(RoundRect(Rect(Offset(c.x + s * 0.24f * r - ancho / 2, c.y - 0.2f * r - alto / 2), Size(ancho, alto)), CornerRadius(ancho / 2)))
+        for (s in intArrayOf(-1, 1)) addRoundRect(RoundRect(Rect(Offset(c.x + s * 0.3f * r - ancho / 2, c.y - 0.16f * r - alto / 2), Size(ancho, alto)), CornerRadius(ancho / 2)))
     }
     clipPath(huecos, ClipOp.Difference) { cuerpo() }
 }

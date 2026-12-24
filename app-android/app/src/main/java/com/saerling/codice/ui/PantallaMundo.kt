@@ -338,7 +338,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Color", style = Tipo.diminuto, color = p.tenue)
                 COLORES_PERSONAJE.forEach { c ->
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c.toInt())).then(if (e.color == c) Modifier.border(2.dp, p.texto, CircleShape) else Modifier).clickable { e = e.copy(color = c) })
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c.toInt())).then(if (e.color == c) Modifier.border(2.dp, p.texto, CircleShape) else Modifier.border(1.dp, p.borde, CircleShape)).clickable { e = e.copy(color = c) })
                 }
             }
         }
