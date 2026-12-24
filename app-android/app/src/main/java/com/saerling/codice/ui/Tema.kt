@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -278,7 +279,8 @@ fun TemaCodice(tema: String, contenido: @Composable () -> Unit) {
     }
     val seleccion = remember(p) { TextSelectionColors(p.acento, p.acento.copy(alpha = 0.28f)) }
     BarrasDelSistema(p.claro)
-    MaterialTheme(colorScheme = esquema) {
+    // Lo que pinta Material por su cuenta (botones de los diálogos, campos) usa la misma letra.
+    MaterialTheme(colorScheme = esquema, typography = Typography(bodyLarge = Tipo.cuerpo, bodyMedium = Tipo.cuerpo, labelLarge = Tipo.fuerte)) {
         CompositionLocalProvider(LocalPaleta provides p, LocalTextSelectionColors provides seleccion, content = contenido)
     }
 }
