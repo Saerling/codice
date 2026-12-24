@@ -56,7 +56,7 @@ private fun dichoNuevo(pr: Proyecto): Dicho? {
     return when {
         pr.palabrasHoy() >= pr.ajustes.metaDiaria -> Dicho(t("Lo lograste"), t("meta de hoy cumplida"))
         avisos > 0 -> Dicho("$avisos", if (avisos == 1) t("aviso te dejó la Musa") else t("avisos te dejó la Musa"))
-        ultima != null -> Dicho(etiquetaEscena(pr.codigo(ultima.id)).substringBefore(" ·"), ultima.titulo)
+        ultima != null -> Dicho(t(etiquetaEscena(pr.codigo(ultima.id))).substringBefore(" ·"), ultima.titulo)
         else -> null
     }
 }
@@ -89,6 +89,7 @@ fun PantallaPortada(pr: Proyecto, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val ancho = maxWidth
         val d = minOf(maxWidth * 0.48f, maxHeight * 0.3f)
+        val alto = maxHeight
         val muestra = diciendo ?: dichoDelDia(pr)
         Box(
             Modifier.align(Alignment.TopCenter).offset(y = maxHeight * 0.32f - d * 0.6f).size(d * 1.2f)
@@ -96,22 +97,24 @@ fun PantallaPortada(pr: Proyecto, modifier: Modifier = Modifier) {
                 .semantics { contentDescription = "Códice" },
         ) { Canvas(Modifier.fillMaxSize()) { signo(center, d.toPx() / 2, p.texto, signo.abierto.value, signo.ojos.value) } }
         Box(Modifier.fillMaxWidth().offset(y = maxHeight * 0.57f - 60.dp).height(120.dp), contentAlignment = Alignment.Center) {
-            Text(muestra.dato, style = cabe(muestra.dato, Tipo.portada, ancho - 40.dp), color = p.texto, maxLines = 1, traducir = false)
+            Text(muestra.dato, style = cabe(muestra.dato, Tipo.portada, ancho - 40.dp, alto * 0.16f), color = p.texto, maxLines = 1, traducir = false)
         }
         Text(
             muestra.frase, style = Tipo.subtitulo, color = p.texto, textAlign = TextAlign.Center, maxLines = 2, traducir = false,
-            modifier = Modifier.fillMaxWidth().offset(y = maxHeight * 0.65f - 14.dp).padding(horizontal = 32.dp),
+            modifier = Modifier.fillMaxWidth().offset(y = if (alto < 700.dp) alto * 0.65f else alto * 0.65f - 14.dp).padding(horizontal = 32.dp),
         )
     }
 }
 
-/** La letra más grande que cabe en [ancho], sin pasar de la de [estilo]. */
+/** La letra más grande que cabe en [ancho] y [alto], sin pasar de la de [estilo]. */
 @Composable
-private fun cabe(texto: String, estilo: TextStyle, ancho: Dp): TextStyle {
+private fun cabe(texto: String, estilo: TextStyle, ancho: Dp, alto: Dp): TextStyle {
     val medidor = rememberTextMeasurer(4)
     val px = with(LocalDensity.current) { ancho.toPx() }
-    return remember(texto, px) {
-        val k = px / medidor.measure(texto, estilo, maxLines = 1, softWrap = false).size.width.coerceAtLeast(1)
+    val py = with(LocalDensity.current) { alto.toPx() }
+    return remember(texto, px, py) {
+        val m = medidor.measure(texto, estilo, maxLines = 1, softWrap = false).size
+        val k = minOf(px / m.width.coerceAtLeast(1), py / m.height.coerceAtLeast(1))
         if (k >= 1f) estilo else estilo.copy(fontSize = estilo.fontSize * (k * 0.98f))
     }
 }

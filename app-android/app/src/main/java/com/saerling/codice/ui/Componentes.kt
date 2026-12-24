@@ -1,5 +1,9 @@
 package com.saerling.codice.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -132,7 +136,7 @@ fun Chip(texto: String, tono: TonoChip = TonoChip.NEUTRO, icono: ImageVector? = 
         // Lo que se toca mide 32 y responde en 48; lo que solo informa va más bajo.
         Modifier
             .then(if (alPulsar != null) Modifier.toque(alPulsar = alPulsar) else Modifier)
-            .height(if (alPulsar != null) 32.dp else 26.dp)
+            .heightIn(min = if (alPulsar != null) 32.dp else 26.dp)
             .clip(CircleShape)
             .background(fondo)
             .padding(horizontal = if (alPulsar != null) 14.dp else 10.dp),
@@ -145,11 +149,17 @@ fun Chip(texto: String, tono: TonoChip = TonoChip.NEUTRO, icono: ImageVector? = 
 }
 
 /** Se hunde un poco al tocarlo. Va antes del recorte: así Compose responde en 48 dp aunque se vea más bajo. */
-fun Modifier.toque(papel: Role = Role.Button, alPulsar: () -> Unit): Modifier = composed {
+fun Modifier.toque(papel: Role = Role.Button, habilitado: Boolean = true, alPulsar: () -> Unit): Modifier = composed {
+    val p = nord
     val fuente = remember { MutableInteractionSource() }
     val hundido by fuente.collectIsPressedAsState()
+    val enfocado by fuente.collectIsFocusedAsState()
     val escala by animateFloatAsState(if (hundido) 0.95f else 1f, spring(0.6f, 700f), label = "toque")
-    graphicsLayer { scaleX = escala; scaleY = escala }.clickable(fuente, indication = null, role = papel, onClick = alPulsar)
+    graphicsLayer { scaleX = escala; scaleY = escala }.clickable(fuente, indication = null, enabled = habilitado, role = papel, onClick = alPulsar).drawWithContent {
+        drawContent()
+        // Solo con teclado: el aro dice cuál está elegido.
+        if (enfocado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
+    }
 }
 
 /** Píldora. La principal va llena y al revés: una por pantalla. */
@@ -170,7 +180,7 @@ fun Boton(
     Row(
         modifier
             .alpha(if (habilitado) 1f else 0.5f)
-            .then(if (habilitado) Modifier.toque(alPulsar = alPulsar) else Modifier)
+            .toque(habilitado = habilitado, alPulsar = alPulsar)
             .heightIn(min = alto)
             .clip(CircleShape)
             .background(fondo)
@@ -216,7 +226,7 @@ fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String
         // En los paneles angostos de la tablet (sin título plegado) los botones van arriba y el título solo, para que no se parta.
         val arriba = volver != null || plegado == null
         if (arriba) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (volver != null) BotonIcono(Iconos.atras, t(textoVolver), alPulsar = volver)
+            if (volver != null) BotonIcono(Iconos.atras, if (textoVolver == "Atrás") t("Volver") else "${t("Volver")}: ${t(textoVolver)}", alPulsar = volver)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
         }
@@ -387,7 +397,8 @@ fun ChipEstado(e: EstadoEscena, alPulsar: (() -> Unit)? = null) {
 fun Segmentado(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit) {
     val p = nord
     val en by animateFloatAsState(elegido.toFloat(), spring(0.72f, 420f), label = "selector")
-    BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).clip(CircleShape).background(p.tarjeta).padding(4.dp)) {
+    val alto = maxOf(32.dp, with(LocalDensity.current) { 18.sp.toDp() } + 10.dp) // crece con la letra del sistema
+    BoxWithConstraints(Modifier.fillMaxWidth().height(alto + 8.dp).clip(CircleShape).background(p.tarjeta).padding(4.dp)) {
         // Con muchas opciones, cada una ocupa según lo que dice.
         val pesos = opciones.map { if (opciones.size > 3) it.length + 5f else 1f }
         val total = pesos.sum()
@@ -395,11 +406,11 @@ fun Segmentado(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit) {
         val i1 = (i0 + 1).coerceAtMost(opciones.lastIndex)
         val resto = (en - i0).coerceIn(-0.2f, 1f)
         val desde = maxWidth * ((pesos.take(i0).sum() + pesos[i0] * resto) / total)
-        Box(Modifier.offset { IntOffset(desde.roundToPx(), 0) }.width(maxWidth * ((pesos[i0] + (pesos[i1] - pesos[i0]) * resto.coerceAtLeast(0f)) / total)).height(32.dp).clip(CircleShape).background(p.lleno))
+        Box(Modifier.offset { IntOffset(desde.roundToPx(), 0) }.width(maxWidth * ((pesos[i0] + (pesos[i1] - pesos[i0]) * resto.coerceAtLeast(0f)) / total)).height(alto).clip(CircleShape).background(p.lleno))
         Row(Modifier.fillMaxWidth()) {
             opciones.forEachIndexed { i, o ->
                 val color by animateColorAsState(if (i == elegido) p.sobreLleno else p.texto2, label = "opcion")
-                Box(Modifier.weight(pesos[i]).height(32.dp).clip(CircleShape).clickable(role = Role.Tab) { alElegir(i) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(pesos[i]).height(alto).clip(CircleShape).clickable(role = Role.Tab) { alElegir(i) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                     Text(o, style = Tipo.diminuto, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

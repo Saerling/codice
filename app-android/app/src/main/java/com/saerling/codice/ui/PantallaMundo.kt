@@ -114,17 +114,18 @@ fun PantallaMundo(nav: Navegador) {
         data class Cat(val nombre: String, val icono: ImageVector, val ruta: Ruta, val n: Int)
         val categorias = TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.map { tp -> Cat(tp.plural, iconoDe(tp), Ruta.ListaMundo(tp.name), visibles.count { it.tipo == tp }) } +
             pr.tiposPropios.map { tp -> Cat(tp.plural, Iconos.plantilla, Ruta.ListaMundo(TipoEntidad.PROPIO.name, tp.id), visibles.count { it.tipoPropio == tp.id }) }
-        categorias.chunked(3).forEach { fila ->
+        val porFila = if (LocalTitulo.current == null) 2 else 3 // en el panel angosto de la tablet, de a dos
+        categorias.chunked(porFila).forEach { fila ->
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fila.forEach { c ->
                     Tarjeta(Modifier.weight(1f), relleno = PaddingValues(10.dp), alPulsar = { nav.ir(c.ruta) }) {
                         Icon(c.icono, null, tint = p.acento, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.height(7.dp))
-                        Text(c.nombre, style = Tipo.pequeno, color = p.texto, maxLines = 1)
+                        Text(c.nombre, style = Tipo.pequeno, color = p.texto, maxLines = 2)
                         Text("${c.n}", style = Tipo.diminuto, color = p.tenue)
                     }
                 }
-                repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Anadir(t("Tipo de ficha propio (cultura, idiomas, transporte…)"), Modifier.padding(vertical = 6.dp)) { nuevoTipo = true }

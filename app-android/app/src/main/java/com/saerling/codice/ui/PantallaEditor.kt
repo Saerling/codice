@@ -200,7 +200,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                         t("Apariencia del texto") to { nav.ir(Ruta.Apariencia) },
                     ),
                 )
-                if (ia) Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = "Musa" }.size(40.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
+                if (ia) Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = t("Musa") }.size(40.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
             }
             // En el teléfono los datos no caben al lado de los botones: van en su propia línea.
             if (!foco && !ancha) Text("${pr.codigo(escenaId)} · ${miles(Texto.contarPalabras(valor.text))} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
@@ -345,6 +345,7 @@ private fun BoxScope.HojaMusa(abierta: Boolean, alCerrar: () -> Unit, alElegir: 
                 .clip(RoundedCornerShape(28.dp))
                 .background(p.solido)
                 .clickable(enabled = false) {}
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

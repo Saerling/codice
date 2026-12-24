@@ -108,7 +108,7 @@ fun PantallaLineaTiempo(nav: Navegador) {
         var quienes by remember(ev.id) { mutableStateOf(ev.entidades) }
         AlertDialog(
             onDismissRequest = { editando = null },
-            containerColor = p.tarjeta,
+            containerColor = p.solido, shape = RoundedCornerShape(28.dp),
             title = { Text(if (ev.titulo.isBlank()) "Nuevo evento" else "Evento", style = Tipo.subtitulo, color = p.texto) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

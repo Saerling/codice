@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -104,6 +106,33 @@ class CapturasTest {
         espera(4); foto("4-dia-tablet-portada")
         rule.runOnUiThread { actual = Ruta.Editor("e32"); Snapshot.sendApplyNotifications() }
         espera(5); foto("4-dia-tablet-editor")
+    }
+
+    @Test @Config(qualifiers = "w800dp-h385dp-land-xhdpi") fun acostado() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        var actual by mutableStateOf<Ruta>(Ruta.Escritorio)
+        rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual, enPortada = actual == Ruta.Escritorio) } } }
+        espera(3); foto("5-dia-acostado-portada")
+        rule.runOnUiThread { actual = Ruta.Editor("e32"); Snapshot.sendApplyNotifications() }
+        espera()
+        rule.onNodeWithContentDescription("Musa").performClick()
+        espera(5); foto("5-dia-acostado-musa")
+    }
+
+    /** Lo que no tiene ruta propia: el diálogo de un evento, el tablero y la escaleta. */
+    @Test fun sueltas() {
+        Muestra.llenar(app)
+        rule.mainClock.autoAdvance = false
+        var actual by mutableStateOf<Ruta>(Ruta.Manuscrito)
+        rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
+        espera()
+        rule.onNodeWithText("Tablero").performClick(); espera(5); foto("1-dia-tablero")
+        rule.onNodeWithText("Escaleta").performClick(); espera(5); foto("1-dia-escaleta")
+        rule.runOnUiThread { actual = Ruta.LineaTiempo; Snapshot.sendApplyNotifications() }
+        espera()
+        rule.onNodeWithContentDescription("Nuevo evento").performClick()
+        espera(5); rule.onNode(isDialog()).captureRoboImage("build/capturas/1-dia-evento.png")
     }
 
     /** El panel de la Musa crece desde su botón. */

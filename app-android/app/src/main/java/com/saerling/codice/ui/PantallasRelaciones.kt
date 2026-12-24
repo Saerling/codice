@@ -93,6 +93,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     var escala by remember { mutableFloatStateOf(1f) }
     var desplazar by remember { mutableStateOf(Offset.Zero) }
     val medidor = rememberTextMeasurer()
+    val colores = remember(pr.entidades, p) { pr.entidades.associate { it.id to colorDe(it, p) } }
     Canvas(
         Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
             .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ -> escala = (escala * zoom).coerceIn(0.4f, 3f); desplazar += pan } }
@@ -125,11 +126,14 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                 val pos = pos0 * abre
                 val e = pr.entidad(id) ?: return@forEach
                 drawCircle(p.solido, radio, pos)
-                drawCircle(colorDe(e, p).copy(alpha = 0.35f), radio, pos)
+                drawCircle((colores[id] ?: p.acento).copy(alpha = 0.35f), radio, pos)
                 val inicial = medidor.measure(e.nombre.take(1).uppercase(), Tipo.fuerte.copy(color = p.texto))
                 drawText(inicial, topLeft = pos - Offset(inicial.size.width / 2f, inicial.size.height / 2f))
                 val nombre = medidor.measure(e.nombre, Tipo.pequeno.copy(color = p.texto, textAlign = TextAlign.Center))
-                drawText(nombre, topLeft = pos + Offset(-nombre.size.width / 2f, radio + 2.dp.toPx()))
+                val bajo = pos + Offset(-nombre.size.width / 2f, radio + 3.dp.toPx())
+                val m = 6.dp.toPx()
+                drawRoundRect(p.solido, bajo - Offset(m, 0f), Size(nombre.size.width + 2 * m, nombre.size.height.toFloat()), CornerRadius(nombre.size.height.toFloat()))
+                drawText(nombre, topLeft = bajo)
             }
         }
     }

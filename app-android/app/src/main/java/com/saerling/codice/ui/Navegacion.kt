@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -124,13 +125,17 @@ fun AppRaiz() {
     }
     FuenteUI.familia = fuenteDe(prefs.fuenteInterfaz).familia
 
+    // La portada recibe una sola vez: al cambiar de fuente, de idioma o de proyecto, o al girar, se vuelve al Escritorio.
+    var recibido by rememberSaveable { mutableStateOf(false) }
+
     TemaCodice(prefs.tema) {
         // Al cambiar de proyecto, de fuente o de idioma se recompone todo desde aquí.
         key(repo, prefs.fuenteInterfaz, prefs.idioma) {
             if (!prefs.bienvenidaVista) {
                 Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaBienvenida() } }
             } else {
-                Principal(enPortada = true)
+                Principal(enPortada = !recibido)
+                LaunchedEffect(Unit) { recibido = true }
             }
         }
     }

@@ -252,11 +252,14 @@ object FuenteUI {
 /** Letras de la filosofía: cifra de portada 96, título 36, sección y frases 24, fila 16, detalle 14. Cifras de ancho fijo. */
 object Tipo {
     private val ui get() = FuenteUI.familia
+    /** Con Geist, los títulos van en Instrument Serif; si escogiste otra letra (Lexend, Atkinson…), la app entera la usa, un poco más chica porque es más ancha. */
+    private val propia get() = ui === Geist
+    private val rotulo get() = if (propia) Serif else ui
     val portada get() = TextStyle(fontFamily = Serif, fontSize = 96.sp, letterSpacing = (-0.03).em, lineHeight = 100.sp)
-    val titulo get() = TextStyle(fontFamily = Serif, fontSize = 36.sp, lineHeight = 40.sp)
-    val subtitulo get() = TextStyle(fontFamily = Serif, fontSize = 24.sp, lineHeight = 28.sp)
-    val etiqueta get() = TextStyle(fontFamily = Serif, fontSize = 24.sp, lineHeight = 28.sp)
-    val pestana get() = TextStyle(fontFamily = Serif, fontSize = 18.sp)
+    val titulo get() = TextStyle(fontFamily = rotulo, fontSize = if (propia) 36.sp else 30.sp, lineHeight = 40.sp)
+    val subtitulo get() = TextStyle(fontFamily = rotulo, fontSize = if (propia) 24.sp else 20.sp, lineHeight = 28.sp)
+    val etiqueta get() = TextStyle(fontFamily = rotulo, fontSize = if (propia) 24.sp else 20.sp, lineHeight = 28.sp)
+    val pestana get() = TextStyle(fontFamily = rotulo, fontSize = if (propia) 18.sp else 16.sp)
     val cuerpo get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum")
     val fuerte get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum")
     val pequeno get() = TextStyle(fontFamily = ui, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum")

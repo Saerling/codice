@@ -138,7 +138,7 @@ private fun Escritorio(nav: Navegador) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Continuar", style = Tipo.fuerte, color = p.sobreLleno)
-                    Text("${etiquetaEscena(pr.codigo(ultima.id))} · ${ultima.titulo}", style = Tipo.diminuto, color = p.sobreLleno)
+                    Text("${t(etiquetaEscena(pr.codigo(ultima.id)))} · ${ultima.titulo}", style = Tipo.diminuto, color = p.sobreLleno, traducir = false)
                 }
                 Icon(Iconos.derecha, null, tint = p.sobreLleno, modifier = Modifier.size(20.dp))
             }
@@ -148,10 +148,10 @@ private fun Escritorio(nav: Navegador) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tarjeta(Modifier.fillMaxHeight(), alPulsar = { nav.ir(Ruta.Progreso) }) {
                 val hoyPal = pr.palabrasHoy()
-                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 88.dp) {
+                Anillo(hoyPal.toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1), 100.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$hoyPal", style = Tipo.subtitulo, color = p.texto)
-                        Text("de ${pr.ajustes.metaDiaria}", style = Tipo.diminuto.copy(fontSize = 12.sp), color = p.tenue)
+                        Text("de ${pr.ajustes.metaDiaria}", style = Tipo.diminuto, color = p.tenue)
                     }
                 }
                 Text("hoy", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp))
@@ -220,7 +220,7 @@ private fun Semana(dias: Map<String, Int>, hoy: LocalDate) {
                 Modifier.size(24.dp).clip(CircleShape).background(if (escrito) p.lleno else p.control)
                     .then(if (d == hoy && !escrito) Modifier.border(1.5.dp, p.texto, CircleShape) else Modifier),
                 contentAlignment = Alignment.Center,
-            ) { Text(letra, style = Tipo.diminuto.copy(fontSize = 12.sp), color = if (escrito) p.sobreLleno else p.tenue, traducir = false) }
+            ) { Text(letra, style = Tipo.diminuto, color = if (escrito) p.sobreLleno else p.tenue, traducir = false) }
         }
     }
 }

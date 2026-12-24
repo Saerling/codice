@@ -48,7 +48,7 @@ fun BoxScope.AvisoFlotante() {
         visible = false
     }
     AnimatedVisibility(visible, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp, start = 24.dp, end = 24.dp), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
-        Box(Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(p.tarjeta).border(1.dp, p.linea, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Box(Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text(aviso?.texto.orEmpty(), style = Tipo.cuerpo, color = p.texto)
         }
     }

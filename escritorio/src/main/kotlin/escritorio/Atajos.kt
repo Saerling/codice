@@ -109,7 +109,7 @@ fun AyudaAtajos(alCerrar: () -> Unit) {
     val p = nord
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, null, onClick = alCerrar), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.padding(24.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(p.tarjeta).border(1.dp, p.linea, RoundedCornerShape(22.dp))
+            Modifier.padding(24.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(22.dp))
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
