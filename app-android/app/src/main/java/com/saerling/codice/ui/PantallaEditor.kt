@@ -185,7 +185,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
                     Chip("%d:%02d".format(s.restante / 60, s.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() }
                     Spacer(Modifier.width(4.dp))
                 }
-                elegido(!foco) Chip(pov?.nombre ?: t("POV"), if (pov != null), Iconos.ojo) { elegirPov = true }
+                if (!foco) Chip(pov?.nombre ?: t("POV"), elegido(pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
                 if (!foco) MenuPuntos(
                     listOf(

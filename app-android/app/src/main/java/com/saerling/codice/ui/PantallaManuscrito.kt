@@ -81,7 +81,7 @@ fun PantallaManuscrito(nav: Navegador) {
         // Historias del proyecto: la canónica y los AU, todas con el mismo mundo.
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             pr.historias.forEach { h ->
-                Chip((elegido(h.au) "AU · " else "") + h.titulo, if (h.id == hid), if (h.au) Iconos.hilo else Iconos.libro) { a.repo.elegirHistoria(h.id) }
+                Chip((if (h.au) "AU · " else "") + h.titulo, elegido(h.id == hid), if (h.au) Iconos.hilo else Iconos.libro) { a.repo.elegirHistoria(h.id) }
             }
             Chip(t("Historia o AU"), TonoChip.NEUTRO, Iconos.mas) { nuevaHistoria = true }
         }

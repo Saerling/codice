@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -86,6 +87,7 @@ fun PantallaPortada(pr: Proyecto, modifier: Modifier = Modifier) {
         signo.dormir()
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
+        val ancho = maxWidth
         val d = minOf(maxWidth * 0.48f, maxHeight * 0.3f)
         val muestra = diciendo ?: dichoDelDia(pr)
         Box(
@@ -93,8 +95,8 @@ fun PantallaPortada(pr: Proyecto, modifier: Modifier = Modifier) {
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = t("Qué fue lo último")) { toques += 2 }
                 .semantics { contentDescription = "Códice" },
         ) { Canvas(Modifier.fillMaxSize()) { signo(center, d.toPx() / 2, p.texto, signo.abierto.value, signo.ojos.value) } }
-        Box(Modifier.fillMaxWidth().offset(y = maxHeight * 0.57f - 60.dp).size(maxWidth, 120.dp), contentAlignment = Alignment.Center) {
-            Text(muestra.dato, style = cabe(muestra.dato, Tipo.portada, maxWidth - 40.dp), color = p.texto, maxLines = 1, traducir = false)
+        Box(Modifier.fillMaxWidth().offset(y = maxHeight * 0.57f - 60.dp).height(120.dp), contentAlignment = Alignment.Center) {
+            Text(muestra.dato, style = cabe(muestra.dato, Tipo.portada, ancho - 40.dp), color = p.texto, maxLines = 1, traducir = false)
         }
         Text(
             muestra.frase, style = Tipo.subtitulo, color = p.texto, textAlign = TextAlign.Center, maxLines = 2, traducir = false,
