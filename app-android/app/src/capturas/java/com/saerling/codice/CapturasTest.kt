@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -52,7 +53,7 @@ class CapturasTest {
         rule.setContent { TemaCodice(tema) { key(actual) { Principal(actual) } } }
         val fallos = ArrayList<String>()
         lista.forEach { (nombre, ruta) ->
-            try { actual = ruta; espera(); foto("$pref-$nombre") } catch (e: Throwable) { fallos.add("$nombre: $e") }
+            try { rule.runOnUiThread { actual = ruta; Snapshot.sendApplyNotifications() }; espera(); foto("$pref-$nombre") } catch (e: Throwable) { fallos.add("$nombre: $e") }
         }
         if (fallos.isNotEmpty()) error("Capturas que fallaron: " + fallos.joinToString("\n"))
     }
