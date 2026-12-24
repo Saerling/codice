@@ -12,6 +12,7 @@ import com.saerling.codice.ui.AppRaiz
 import com.saerling.codice.ui.Principal
 import com.saerling.codice.ui.Ruta
 import com.saerling.codice.ui.TemaCodice
+import androidx.work.Configuration
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Una captura por pantalla y por tema, con un proyecto inventado. Las publica .github/workflows/capturas.yml. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
+@Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h915dp-xhdpi")
 class CapturasTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val app get() = rule.activity.application as CodiceApp
@@ -64,4 +65,9 @@ class CapturasTest {
         rule.setContent { AppRaiz() }
         espera(); foto("0-noche-bienvenida")
     }
+}
+
+/** En las pruebas WorkManager no arranca solo: se le da su configuración. */
+class AppPrueba : CodiceApp(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 }

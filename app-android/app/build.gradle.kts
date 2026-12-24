@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val capturas = project.hasProperty("capturas")
+
 android {
     namespace = "com.saerling.codice"
     compileSdk = 36
@@ -56,16 +58,19 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 
-    // Capturas de las pantallas reales con Robolectric (sin emulador). Van aparte: solo corren con -Pcapturas.
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-            all {
-                it.maxHeapSize = "3g"
-                it.systemProperty("robolectric.graphicsMode", "NATIVE")
-                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
-                it.systemProperty("roborazzi.test.record", "true")
-                if (!project.hasProperty("capturas")) it.exclude("**/CapturasTest*")
+    // Capturas de las pantallas reales con Robolectric (sin emulador): solo entran con -Pcapturas,
+    // así las pruebas y la publicación normales no dependen de ellas.
+    if (capturas) {
+        sourceSets.getByName("test").kotlin.directories.add("src/capturas/java")
+        testOptions {
+            unitTests {
+                isIncludeAndroidResources = true
+                all {
+                    it.maxHeapSize = "3g"
+                    it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                    it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                    it.systemProperty("roborazzi.test.record", "true")
+                }
             }
         }
     }
@@ -103,10 +108,12 @@ dependencies {
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.1")
+    if (capturas) {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation(composeBom)
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        debugImplementation("androidx.compose.ui:ui-test-manifest")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.1")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.1")
+    }
 }

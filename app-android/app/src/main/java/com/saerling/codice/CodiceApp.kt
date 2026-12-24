@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Une las piezas: proyectos, preferencias, motor del modelo, Musa y trabajo en segundo plano. */
-class CodiceApp : Application() {
+open class CodiceApp : Application() {
 
     val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     lateinit var preferencias: Preferencias
