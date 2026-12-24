@@ -291,8 +291,8 @@ private fun Escaleta(pr: Proyecto, historiaId: String, abrir: (String) -> Unit, 
         c.escenas.forEach { e ->
             var sinopsis by remember(e.id) { mutableStateOf(e.sinopsis) }
             val v = povDe(pr, e)
-            Row(Modifier.fillMaxWidth().padding(start = 26.dp, bottom = 8.dp)) {
-                Box(Modifier.padding(top = 4.dp).size(width = 3.dp, height = 44.dp).clip(RoundedCornerShape(2.dp)).background(if (v != null) colorDe(v, p) else p.borde))
+            Row(Modifier.fillMaxWidth().padding(start = 9.dp, bottom = 8.dp)) {
+                Box(Modifier.padding(top = 12.dp).size(8.dp).clip(CircleShape).background(if (v != null) colorDe(v, p) else p.borde))
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

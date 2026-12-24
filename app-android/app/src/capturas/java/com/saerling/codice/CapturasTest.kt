@@ -127,8 +127,8 @@ class CapturasTest {
         var actual by mutableStateOf<Ruta>(Ruta.Manuscrito)
         rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
         espera()
-        rule.onNodeWithText("Tablero").performClick(); espera(5); foto("1-dia-tablero")
-        rule.onNodeWithText("Escaleta").performClick(); espera(5); foto("1-dia-escaleta")
+        rule.onNodeWithText("Tablero").performClick(); rule.runOnUiThread { Snapshot.sendApplyNotifications() }; espera(8); foto("1-dia-tablero")
+        rule.onNodeWithText("Escaleta").performClick(); rule.runOnUiThread { Snapshot.sendApplyNotifications() }; espera(8); foto("1-dia-escaleta")
         rule.runOnUiThread { actual = Ruta.LineaTiempo; Snapshot.sendApplyNotifications() }
         espera()
         rule.onNodeWithContentDescription("Nuevo evento").performClick()
