@@ -80,6 +80,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 
 @Composable
 fun Tarjeta(
@@ -154,11 +156,12 @@ fun Modifier.toque(papel: Role = Role.Button, habilitado: Boolean = true, alPuls
     val fuente = remember { MutableInteractionSource() }
     val hundido by fuente.collectIsPressedAsState()
     val enfocado by fuente.collectIsFocusedAsState()
+    val teclado = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val escala by animateFloatAsState(if (hundido) 0.95f else 1f, spring(0.6f, 700f), label = "toque")
     graphicsLayer { scaleX = escala; scaleY = escala }.clickable(fuente, indication = null, enabled = habilitado, role = papel, onClick = alPulsar).drawWithContent {
         drawContent()
         // Solo con teclado: el aro dice cuál está elegido.
-        if (enfocado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
+        if (enfocado && teclado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
     }
 }
 

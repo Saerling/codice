@@ -337,7 +337,7 @@ private fun BoxScope.HojaMusa(abierta: Boolean, alCerrar: () -> Unit, alElegir: 
     AnimatedVisibility(abierta, enter = fadeIn(), exit = fadeOut()) { Box(Modifier.fillMaxSize().background(Color(0x59000000)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = alCerrar)) }
     val origen = TransformOrigin(0.94f, 0f)
     AnimatedVisibility(
-        abierta, modifier = Modifier.align(Alignment.TopEnd).padding(top = 52.dp, start = 12.dp, end = 12.dp),
+        abierta, modifier = Modifier.align(Alignment.TopEnd).navigationBarsPadding().imePadding().padding(top = 52.dp, start = 12.dp, end = 12.dp, bottom = 12.dp),
         enter = scaleIn(spring(0.72f, 420f), 0.2f, origen) + fadeIn(), exit = scaleOut(tween(170), 0.2f, origen) + fadeOut(tween(150)),
     ) {
         Column(
