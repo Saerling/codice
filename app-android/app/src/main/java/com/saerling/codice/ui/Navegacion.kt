@@ -278,7 +278,7 @@ private fun ItemDock(icono: ImageVector, descripcion: String, activo: Boolean, a
     val p = nord
     val fondo by animateColorAsState(if (activo) p.lleno else p.lleno.copy(alpha = 0f), label = "pestana")
     Box(
-        Modifier.toque(Role.Tab, alPulsar).semantics { selected = activo }.animateContentSize(spring(0.7f, 420f)).height(40.dp).clip(CircleShape).background(fondo)
+        Modifier.toque(Role.Tab, alPulsar = alPulsar).semantics { selected = activo }.animateContentSize(spring(0.7f, 420f)).height(40.dp).clip(CircleShape).background(fondo)
             .then(if (activo) Modifier.padding(horizontal = 16.dp) else Modifier.width(46.dp)),
         contentAlignment = Alignment.Center,
     ) {
