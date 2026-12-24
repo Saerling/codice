@@ -32,7 +32,7 @@ class PruebasPc {
 
     @Test fun pdfConTodasLasFuentes() {
         val texto = (1..40).joinToString("\n\n") { parrafo } + "\n\n* * *\n\nFin."
-        val libro = Libro("El círculo rúnico", "Autora de prueba", "", "es", listOf(CapituloLibro("Uno", "", listOf(texto)), CapituloLibro("Dos", "", listOf(texto))), { null })
+        val libro = Libro("El círculo rúnico", "Autora de prueba", listOf(CapituloLibro("Uno", "", listOf(texto)), CapituloLibro("Dos", "", listOf(texto))), { null })
         FUENTES.forEach { fu ->
             val f = File(salida, "muestra-${fu.clave}.pdf")
             val n = f.outputStream().use { Pdf.generar(Context(), libro, it, fu.recurso, fu.italica) }
@@ -48,7 +48,7 @@ class PruebasPc {
     }
 
     @Test fun pdfAguantaRarezas() {
-        val libro = Libro("Emoji 🙂 日本", "", "", "es", listOf(CapituloLibro("", "", listOf("x".repeat(4000) + "\n\n🙂 日本 → ∞ ⁂\n\n![](nohay.png)"))), { null })
+        val libro = Libro("Emoji 🙂 日本", "", listOf(CapituloLibro("", "", listOf("x".repeat(4000) + "\n\n🙂 日本 → ∞ ⁂\n\n![](nohay.png)"))), { null })
         val f = File(salida, "raro.pdf")
         assertTrue(f.outputStream().use { Pdf.generar(Context(), libro, it, FUENTES.first().recurso, null, Pdf.CARTA, true) } >= 3)
         f.delete()
