@@ -30,7 +30,7 @@ jobs:
           dnf install -y -q --setopt=install_weak_deps=False git tar gzip unzip which findutils procps-ng rpm-build binutils fontconfig freetype
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "21" }
+        with: { distribution: zulu, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "9.4.1" }
       - name: Pruebas y compilación
@@ -60,7 +60,7 @@ jobs:
         shell: bash
         working-directory: escritorio
         run: |
-          cd build/capturas
+          mkdir -p build/capturas && cd build/capturas
           { printf '# Códice en Fedora\n\nCommit %s.\n\n' "${GITHUB_SHA::7}"; for f in *.png; do [ -f "$f" ] && printf '### %s\n\n<img src="%s" width="900">\n\n' "${f%.*}" "$f"; done; } > README.md
           for l in *.log; do tail -c 200000 "$l" > "$l.txt"; rm "$l"; done
           git init -q -b capturas-escritorio
