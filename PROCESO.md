@@ -1,6 +1,6 @@
 # Códice — estado real del proyecto
 
-*Actualizado: 2 de diciembre de 2026*
+*Actualizado: 24 de diciembre de 2026*
 
 ## Resumen en una línea
 
@@ -16,6 +16,7 @@ La **app ya compila y se publica sola** como APK. La **Musa funciona con el mode
 | 4. Compilación en GitHub Actions | ✅ los builds pasan |
 | 5. Releases automáticos + actualizador dentro de la app | ✅ cada push a `main` publica `v0.1.<n>` |
 | 6. Diseño v0.2 (tendencias 2026) en el mockup y en el código | ✅ ver `diseno/` |
+| 6b. Diseño «una sola luz»: signo, portada y la misma luz en toda la app | ✅ ver abajo |
 | 7. Probar la app en el A57 y la tablet | ⏳ te toca: instala el último Release |
 | 8. Entrenar la Musa especializada en Kaggle | ⏳ no se ha hecho |
 | 9. Importar el modelo entrenado en la app y comparar | ⏳ |
@@ -52,7 +53,21 @@ No se entrena sola. Hace tres cosas distintas:
 - **Consulta Wikipedia en vivo** si lo activas.
 - **Mejora** cuando vuelves a correr el pipeline con más textos.
 
-## Qué cambió en el diseño (v0.2)
+## El diseño de hoy: una sola luz (24 de diciembre de 2026)
+
+Códice ya usa la filosofía de diseño de tus demás apps. Reemplaza al diseño v0.2, que queda más abajo como historia.
+
+- **La luz:** «Luz de vela sobre pergamino», quieta detrás de todas las pantallas. Es un solo mapa (`res/drawable-nodpi/luz_mapa.webp`) que cada tema tiñe con sus tonos, así que los 12 temas de antes siguen y también la llevan. El tema por defecto, «Luz de vela», cambia con el modo oscuro del teléfono.
+- **La forma:** «Todo sobre la luz». Las tarjetas son papel mate que la deja pasar.
+- **El signo:** «Una hoja, cuatro veces». En reposo son cuatro hojas; cuando pasa algo se juntan en un libro y abre los ojos. También es la Musa. Sale en el ícono, la portada y la bienvenida.
+- **La portada:** al abrir, el signo y una sola cosa (tus palabras de hoy, tu racha o lo que te dejó la Musa). Se desliza hacia arriba y está el Escritorio de siempre.
+- **La letra:** Instrument Serif en títulos y números grandes, Geist en lo demás. El manuscrito sigue en la que escojas.
+- **Las piezas:** barra flotante que dice la pestaña elegida, botón aparte para escribir, título que se pliega al bajar, y el menú de la Musa crece desde su botón en vez de subir como hoja.
+- **Se lee:** toda letra de todos los temas tiene un contraste de 4,5 o más sobre el punto más difícil de la luz. Lo comprueba una prueba (`CapturasTest.contraste`).
+
+**Ver la app sin instalarla:** un commit con `[capturas]` en el mensaje dibuja todas las pantallas en Actions y las deja en la rama [`capturas`](https://github.com/Saerling/codice/tree/capturas). Con `[sin publicar]`, compila sin sacar una versión.
+
+## Qué cambió en el diseño (v0.2, reemplazado)
 
 Basado en lo que se repite en las publicaciones de tendencias de 2026, filtrado por tus gustos (Nord, macOS, minimal, nada de neón):
 

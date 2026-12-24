@@ -88,7 +88,7 @@ app-android/app/src/main/java/com/saerling/codice/
                         (descarga/importa), Herramientas.kt, Calculadora.kt,
                         Realismo.kt, Recuperador.kt
   trabajo/              TrabajoMusa.kt (WorkManager)
-  ui/                   Tema (Nord + Inter/Literata), Iconos, Componentes, Navegacion
+  ui/                   Tema, Luz (el fondo y el signo), Plataforma (lo propio de Android), Iconos, Componentes, Portada, Navegacion
                         (dock), y una Pantalla*.kt por sección
   util/                 Json.kt, Texto.kt
 app-android/app/src/test/   16 pruebas (JSON, estilo, herramientas, repositorio, Musa con modelo simulado)

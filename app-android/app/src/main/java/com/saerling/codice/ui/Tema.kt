@@ -62,9 +62,6 @@ data class Paleta(
     val peores: List<Color> = listOf(fondo),
 )
 
-/** Las dos formas de poner lo que va sobre la luz. */
-enum class FormaFondo { LUZ, LISAS }
-
 private fun contraste(a: Color, b: Color): Float {
     val x = a.luminance() + 0.05f
     val y = b.luminance() + 0.05f
@@ -93,15 +90,13 @@ private fun TonosLuz.extremos(): List<Color> {
 }
 
 /** Cada tema tiñe la misma luz con su fondo y su acento, y ajusta sus letras para que se lean encima. */
-fun Paleta.conLuz(forma: FormaFondo = FormaFondo.LUZ): Paleta {
+fun Paleta.conLuz(): Paleta {
     val propia = luz.a != luz.b
     val l = if (propia) luz else TonosLuz(fondo, lerp(fondo, acento, if (claro) 0.20f else 0.16f), if (claro) lerp(fondo, Color.White, 0.85f) else lerp(fondo, acento, 0.5f))
     val viva = if (propia) luzViva else TonosLuz(if (claro) lerp(fondo, acento, 0.12f) else fondo, lerp(fondo, acento, 0.38f), if (claro) Color.White else lerp(fondo, acento, 0.8f))
     val solidoTarjeta = tarjeta.copy(alpha = 1f)
-    val t = when (forma) {
-        FormaFondo.LUZ -> if (claro) solidoTarjeta.copy(alpha = 0.56f) else solidoTarjeta.copy(alpha = 0.72f)
-        FormaFondo.LISAS -> solidoTarjeta.copy(alpha = 0.96f)
-    }
+    // Todo sobre la luz: las tarjetas son papel mate que la deja pasar.
+    val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else 0.72f)
     val ctl = texto.copy(alpha = if (claro) 0.09f else 0.11f)
     val ext = l.extremos()
     val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta)
@@ -270,9 +265,9 @@ object Tipo {
 }
 
 @Composable
-fun TemaCodice(tema: String, forma: FormaFondo = FormaFondo.LUZ, contenido: @Composable () -> Unit) {
+fun TemaCodice(tema: String, contenido: @Composable () -> Unit) {
     val noche = isSystemInDarkTheme()
-    val p = remember(tema, forma, noche) { (if (tema == "vela" && noche) VelaNoche else temaDe(tema).paleta).conLuz(forma) }
+    val p = remember(tema, noche) { (if (tema == "vela" && noche) VelaNoche else temaDe(tema).paleta).conLuz() }
     val esquema = if (p.claro) {
         lightColorScheme(primary = p.acento, onPrimary = p.sobreAcento, background = p.solido, surface = p.solido, onSurface = p.texto, surfaceContainer = p.solido, surfaceContainerHigh = p.solido)
     } else {

@@ -34,7 +34,7 @@ Compilado y probado también fuera de Actions (Android SDK 36, Gradle 9.4.1): 29
 
 1. Abre **Musa › Modelo**.
 2. **Descargar Gemma 4 E2B** (unos 2,6 GB; mejor con Wi-Fi) o **Importar mi modelo** para usar un `.litertlm` entrenado.
-3. En el editor, toca el orbe: *Revisar escena*, *Lector beta* o *Lógica y ciencia*. En la pestaña Musa puedes preguntarle a tu mundo.
+3. En el editor, toca el libro de arriba a la derecha: *Revisar escena*, *Lector beta* o *Lógica y ciencia*. En la pestaña Musa puedes preguntarle a tu mundo.
 4. Con el celular cargando, la Musa revisa sola las escenas que cambiaste.
 
 La primera vez se abre un **proyecto de ejemplo** con Kaelen y el sistema Círculos / Núcleo / Miasma. Al revisar la escena «Círculo y Núcleo», la Musa debería preguntar si «una década estudiando runas» se refiere a su vida anterior. Para empezar tu propio proyecto: *Ajustes › Empezar mi propio proyecto*.
