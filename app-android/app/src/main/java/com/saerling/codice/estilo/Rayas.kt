@@ -35,7 +35,9 @@ object Rayas {
             linea(l, pos, res)
             pos += l.length + 1
         }
-        return res
+        // Dos rayas seguidas pueden reclamar el mismo espacio: manda la primera, y la otra sale en la siguiente vuelta.
+        var hasta = -1
+        return res.filter { e -> (e.ini >= hasta).also { if (it) hasta = maxOf(hasta, e.fin) } }
     }
 
     fun arreglar(texto: String): String {
@@ -88,7 +90,7 @@ object Rayas {
             val c = l[i]
             val entreLetras = l.getOrNull(i - 1)?.isLetterOrDigit() == true && l.getOrNull(i + 1)?.isLetterOrDigit() == true
             val raya = c in RAYAS && !(c == '–' && entreLetras) ||
-                c == '-' && (l.getOrNull(i - 1) == ' ' && l.getOrNull(i + 1)?.isLowerCase() == true || narrador && !entreLetras && l.getOrNull(i - 1)?.isLetter() == true && l.getOrNull(i + 1).let { it != null && (it in CIERRES || it == ' ') })
+                c == '-' && (l.getOrNull(i - 1) == ' ' && (l.getOrNull(i + 1)?.isLowerCase() == true || l.getOrNull(i + 1) == ' ' && Texto.normalizar(Texto.palabra.find(l, i)?.value.orEmpty()) in DECIR) || narrador && !entreLetras && l.getOrNull(i - 1)?.isLetter() == true && l.getOrNull(i + 1).let { it != null && (it in CIERRES || it == ' ') })
             if (!raya) { i++; continue }
             val antes = l.getOrNull(i - 1)
             var k = i + 1; while (k < l.length && l[k] == ' ') k++
@@ -96,7 +98,8 @@ object Rayas {
             var a = i; while (a > 0 && l[a - 1] == ' ') a--
             val previo = l.getOrNull(a - 1)
             if (!narrador) {
-                if (despues == null) return // cierra al final de lo dicho: raro, pero no se toca
+                // Cierra lo dicho («*—Hola—*», «—Espera—.»): raro, pero no se toca.
+                if (despues == null || despues == '*' || despues in CIERRES || despues in RAYAS) return
                 // «Hola. —dijo Ana»: con verbo de decir no hay punto. «…», «?» y «!» sí se quedan.
                 val palabra = Texto.palabra.find(l, k)?.takeIf { it.range.first == k }?.value.orEmpty()
                 // «—Pero yo— No, espera»: una frase que se corta. No hay forma de saberlo, no se toca.

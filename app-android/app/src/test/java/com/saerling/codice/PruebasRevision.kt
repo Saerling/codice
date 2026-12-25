@@ -32,7 +32,7 @@ class PruebasRevision {
             "—Sí.", "—Espera… —dijo—. ¿Oyes eso?", "—¡Corre! —gritó Ana, y salió—. ¡Ya!", "El guion medio-alto no es diálogo.", "* * *", "---",
             "—Llegué tarde. —Se sentó—. Perdón.", "*—Hola —dijo.*", "—Es un franco-tirador —dijo.", "—Uno —dijo Ana—, dos —siguió— y tres.",
             "—Dijo: «—Ven —ordenó—. Ya.» —contó Ana—. Eso.", "- Comprar leche", "-ismo es un sufijo.", "—El tren Bogotá–Cali sale hoy —dijo.", "—Compré pan, leche, etc. —dijo Ana.", "—Vive en EE. UU. —dijo Ana.",
-            "—Pero yo no— No, espera.", "—Dame «eso» —pidió Ana—. Gracias.", "Kaelen: —Ven —dijo—. Ya.", "—Fui a Roma —la ciudad eterna— y volví.",
+            "—Pero yo no— No, espera.", "*—Hola—*", "—Espera—.", "—Dame «eso» —pidió Ana—. Gracias.", "Kaelen: —Ven —dijo—. Ya.", "—Fui a Roma —la ciudad eterna— y volví.",
         )) assertEquals(t, Rayas.arreglar(t))
     }
 
@@ -40,7 +40,9 @@ class PruebasRevision {
         for ((mal, bien) in listOf(
             "-Hola -dijo Ana-. Adiós." to "—Hola —dijo Ana—. Adiós.",
             "- Hola." to "—Hola.", "-- ¿Hola?" to "—¿Hola?", "—Hola -dijo Ana- ven." to "—Hola —dijo Ana— ven.", "– Hola – dijo Ana." to "—Hola —dijo Ana.",
+            "—No lo empujes - dijo Ilse-. El Círculo no se fuerza." to "—No lo empujes —dijo Ilse—. El Círculo no se fuerza.",
             "— Hola —dijo Ana." to "—Hola —dijo Ana.", "—Hola— dijo Ana." to "—Hola —dijo Ana.", "—Hola—dijo Ana." to "—Hola —dijo Ana.",
+            "—Hola  —  — dijo Ana." to "—Hola  —  — dijo Ana.",
             "—Hola — dijo Ana." to "—Hola —dijo Ana.", "—Hola. —dijo Ana." to "—Hola —dijo Ana.", "—Hola, —dijo Ana." to "—Hola —dijo Ana.",
             "—Hola —dijo Ana. —¿Y tú?" to "—Hola —dijo Ana—. ¿Y tú?", "—Hola —dijo Ana —. ¿Y tú?" to "—Hola —dijo Ana—. ¿Y tú?",
         )) assertEquals(mal, bien, Rayas.arreglar(mal))

@@ -66,8 +66,10 @@ internal fun PanelNotas(
 @Composable
 private fun FilaNota(n: NotaMargen, sitio: IntRange?, elegida: Boolean, alIr: (IntRange) -> Unit, alHecha: (NotaMargen) -> Unit, alEditar: (NotaMargen) -> Unit, alBorrar: (NotaMargen) -> Unit) {
     val p = nord
+    var porBorrar by remember(n.id) { mutableStateOf(false) }
+    if (porBorrar) DialogoConfirmar(t("¿Borrar esta nota?"), t("También se borra en tus otros equipos, y no se puede recuperar."), t("Borrar"), { porBorrar = false }) { alBorrar(n) }
     Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(18.dp)).background(if (elegida) p.acento.copy(alpha = 0.12f) else p.control.copy(alpha = 0.5f))
+        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(18.dp)).background(if (elegida) p.acento.copy(alpha = 0.12f) else p.control)
             .clickable(enabled = sitio != null) { sitio?.let(alIr) }.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 4.dp),
     ) {
         if (n.cita.isNotEmpty()) TextoPropio("«${n.cita.replace('\n', ' ').let { if (it.length > 60) it.take(58) + "…" else it }}»", style = Tipo.pequeno.copy(fontStyle = FontStyle.Italic), color = p.tenue, maxLines = 1)
@@ -77,7 +79,7 @@ private fun FilaNota(n: NotaMargen, sitio: IntRange?, elegida: Boolean, alIr: (I
             Chip(if (n.hecha) t("Reabrir") else t("Hecha"), if (n.hecha) TonoChip.NEUTRO else TonoChip.ACENTO, Iconos.ok) { alHecha(n) }
             Spacer(Modifier.weight(1f))
             Tecla(Iconos.pluma, t("Cambiar la nota"), true) { alEditar(n) }
-            Tecla(Iconos.basura, t("Borrar la nota"), true) { alBorrar(n) }
+            Tecla(Iconos.basura, t("Borrar la nota"), true) { porBorrar = true }
         }
     }
 }
