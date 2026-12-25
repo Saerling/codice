@@ -361,7 +361,7 @@ private fun Romance(pr: Proyecto, abrir: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        MapaRelaciones(pr, rom.map { Triple(it.a, it.b, it.tipo) }, abrir)
+        MapaRelaciones(pr, rom.map { Triple(it.a, it.b, it.tipo) }, abrir = abrir)
     }
 }
 

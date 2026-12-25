@@ -253,7 +253,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                 else Pantalla(nav, r)
             }
         }
-        AnimatedVisibility(
+        androidx.compose.animation.AnimatedVisibility(
             titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
             enter = slideInVertically(spring(0.75f, 400f)) { -2 * it } + fadeIn(), exit = slideOutVertically(tween(180)) { -2 * it } + fadeOut(),
         ) {
