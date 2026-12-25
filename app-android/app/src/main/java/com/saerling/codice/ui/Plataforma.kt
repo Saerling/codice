@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package com.saerling.codice.ui
 
 import androidx.compose.runtime.Composable
@@ -6,6 +8,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 import com.saerling.codice.R
 
@@ -27,3 +33,7 @@ fun BarrasDelSistema(claro: Boolean) {
 
 /** En el PC el editor toma el teclado al abrirse; aquí no, para no sacar el teclado sin que lo pidas. */
 const val ES_PC = false
+
+/** Una fuente de res/font; con [ajustes] si es variable. */
+fun fuente(recurso: Int, peso: FontWeight = FontWeight.Normal, estilo: FontStyle = FontStyle.Normal, ajustes: FontVariation.Settings? = null): Font =
+    if (ajustes == null) Font(recurso, peso, estilo) else Font(recurso, peso, estilo, variationSettings = ajustes)

@@ -14,7 +14,7 @@ abrir() { # espera la ventana
   [ -n "$v" ] || { mal "no abre"; tail -60 "$CAPTURAS"/app-*.log; foto 00-fallo; exit 1; }
   sleep 4; echo "foco: $(xdotool getwindowfocus getwindowname 2>&1)"
 }
-cerrar() { tecla ctrl+q; for i in $(seq 30); do kill -0 $pid 2>/dev/null || { ok "se cierra con Ctrl+Q"; return; }; sleep 0.5; done; mal "no se cierra"; foto "error-cerrar-$RANDOM" 0; jstack $pid 2>/dev/null | head -5; kill -3 $pid; sleep 1; kill -9 $pid; }
+cerrar() { echo "foco al cerrar: $(xdotool getwindowfocus getwindowname 2>&1) (ventana $v, foco $(xdotool getwindowfocus 2>&1))"; tecla ctrl+q; for i in $(seq 30); do kill -0 $pid 2>/dev/null || { ok "se cierra con Ctrl+Q"; return; }; sleep 0.5; done; mal "no se cierra"; foto "error-cerrar-$RANDOM" 0; xdotool search --onlyvisible --name "" 2>/dev/null | while read -r w; do echo "ventana $w: $(xdotool getwindowname $w 2>/dev/null)"; done; J=$(pgrep -f PrincipalKt | tail -1); jstack "${J:-$pid}" 2>/dev/null | grep -A12 -E "AWT-EventQueue|\"main\"|Shutdown|DestroyJavaVM" | head -60; xdotool windowactivate --sync "$v" 2>/dev/null; tecla ctrl+q; sleep 3; kill -0 $pid 2>/dev/null && echo "sigue abierta aun con foco" || echo "con foco sí cierra"; kill -9 $pid 2>/dev/null; }
 
 Xvfb :77 -screen 0 1440x900x24 >/dev/null 2>&1 & sleep 1.5
 { command -v openbox >/dev/null && openbox || icewm; } >/dev/null 2>&1 & sleep 1

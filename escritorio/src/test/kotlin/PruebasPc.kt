@@ -47,47 +47,17 @@ class PruebasPc {
         }
     }
 
-    /** Si una fuente no carga, Skia pone la del sistema sin avisar. */
+    /** Si una fuente no carga, Compose pone la del sistema sin avisar. */
     @Test fun todasLasFuentesCargan() {
         val r = androidx.compose.ui.text.font.createFontFamilyResolver()
-        val mal = ArrayList<String>()
-        run {
-            val b = javaClass.classLoader.getResourceAsStream("font/literata.ttf")!!.readBytes()
-            val st = javaClass.classLoader.getResourceAsStream("font/instrument_serif.ttf")!!.readBytes()
-            val normal = androidx.compose.ui.text.font.FontWeight.Normal; val recto = androidx.compose.ui.text.font.FontStyle.Normal
-            val peso = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(400)); val nada = androidx.compose.ui.text.font.FontVariation.Settings()
-            println("PRUEBA skia: ${runCatching { org.jetbrains.skia.FontMgr.default.makeFromData(org.jetbrains.skia.Data.makeFromBytes(b))?.familyName }} ${runCatching { org.jetbrains.skia.FontMgr.default.makeFromData(org.jetbrains.skia.Data.makeFromBytes(st))?.familyName }}")
-            val casos: Map<String, () -> androidx.compose.ui.text.font.Font> = mapOf(
-                "datos simple" to { androidx.compose.ui.text.platform.Font("a1", b) },
-                "datos simple estatica" to { androidx.compose.ui.text.platform.Font("a2", st) },
-                "datos nada" to { androidx.compose.ui.text.platform.Font("a3", { b }, normal, recto, nada) },
-                "datos peso" to { androidx.compose.ui.text.platform.Font("a4", { b }, normal, recto, peso) },
-                "recurso simple" to { androidx.compose.ui.text.platform.Font("font/literata.ttf") },
-                "recurso simple estatica" to { androidx.compose.ui.text.platform.Font("font/instrument_serif.ttf") },
-                "recurso peso" to { androidx.compose.ui.text.platform.Font("font/literata.ttf", normal, recto, peso) },
-                "recurso peso estatica" to { androidx.compose.ui.text.platform.Font("font/instrument_serif.ttf", normal, recto, peso) },
-                "id con barras" to { androidx.compose.ui.text.platform.Font("a|400|x", { b }, normal, recto, peso) },
-                "id con ruta" to { androidx.compose.ui.text.platform.Font("font/a.ttf", { b }, normal, recto, peso) },
-                "envoltura" to { androidx.compose.ui.text.font.Font(R.font.literata) },
-            )
-            casos.forEach { (n, f) ->
-                val e = runCatching { runBlocking { androidx.compose.ui.text.font.createFontFamilyResolver().preload(androidx.compose.ui.text.font.FontFamily(f())) } }.exceptionOrNull()
-                val o = androidx.compose.ui.text.font.createFontFamilyResolver().resolve(androidx.compose.ui.text.font.FontFamily(f())).value
-                println("PRUEBA $n: ${e ?: "bien"} → " + o.javaClass.declaredFields.joinToString { c -> c.isAccessible = true; val x = c.get(o); "${c.name}=" + ((x as? org.jetbrains.skia.Typeface)?.familyName ?: x) })
-            }
-        }
-        (FUENTES.filter { it.recurso != null }.map { it.clave to it.familia } + ("Geist" to com.saerling.codice.ui.Geist) + ("Serif" to com.saerling.codice.ui.Serif)).forEach { (n, fam) ->
-            for (cursiva in listOf(false, true)) {
-                val v = runCatching { r.resolve(fam, androidx.compose.ui.text.font.FontWeight.Normal, if (cursiva) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal).value }
-                val o = v.getOrNull()
-                val campos = o?.javaClass?.declaredFields?.joinToString { f -> f.isAccessible = true; val x = f.get(o); "${f.name}=" + ((x as? org.jetbrains.skia.Typeface)?.familyName ?: x) }
-                println("FUENTE $n ${if (cursiva) "cursiva" else "normal"}: $campos ${v.exceptionOrNull() ?: ""}")
-            }
-            val m = androidx.compose.ui.text.TextMeasurer(r, androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, 0)
-            fun ancho(f: androidx.compose.ui.text.font.FontFamily) = m.measure("Mmmm iiii Kaelen trazó", androidx.compose.ui.text.TextStyle(fontFamily = f, fontSize = androidx.compose.ui.unit.TextUnit(100f, androidx.compose.ui.unit.TextUnitType.Sp))).size.width
-            if (ancho(fam) == ancho(androidx.compose.ui.text.font.FontFamily.SansSerif) || ancho(fam) == ancho(androidx.compose.ui.text.font.FontFamily.Default)) mal.add(n)
-        }
-        assertEquals(emptyList<String>(), mal)
+        fun letra(f: androidx.compose.ui.text.font.FontFamily?, estilo: androidx.compose.ui.text.font.FontStyle) =
+            r.resolve(f, androidx.compose.ui.text.font.FontWeight.Normal, estilo).value.let { o -> o.javaClass.getDeclaredField("typeface").also { it.isAccessible = true }.get(o) as org.jetbrains.skia.Typeface }.familyName
+        val recto = androidx.compose.ui.text.font.FontStyle.Normal; val cursiva = androidx.compose.ui.text.font.FontStyle.Italic
+        val sistema = letra(androidx.compose.ui.text.font.FontFamily.Default, recto)
+        val familias = FUENTES.filter { it.recurso != null }.map { it.clave to it.familia } + ("Geist" to com.saerling.codice.ui.Geist) + ("Serif" to com.saerling.codice.ui.Serif) + ("Inter" to com.saerling.codice.ui.Inter)
+        val nombres = familias.associate { (n, f) -> n to listOf(letra(f, recto), letra(f, cursiva)) }
+        println("Fuentes: $nombres (sistema: $sistema)")
+        assertEquals(emptyMap<String, List<String>>(), nombres.filterValues { sistema in it })
     }
 
     @Test fun pdfAguantaRarezas() {

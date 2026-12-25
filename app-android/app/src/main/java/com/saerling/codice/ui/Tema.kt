@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
@@ -182,17 +181,17 @@ fun temaDe(clave: String): TemaVisual = TEMAS.firstOrNull { it.clave == clave } 
 private fun variable(regular: Int, italica: Int? = null): FontFamily = FontFamily(
     buildList {
         listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).forEach { w ->
-            add(Font(regular, w, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight))))
-            if (italica != null) add(Font(italica, w, FontStyle.Italic, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight))))
+            add(fuente(regular, w, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(w.weight))))
+            if (italica != null) add(fuente(italica, w, FontStyle.Italic, ajustes = FontVariation.Settings(FontVariation.weight(w.weight))))
         }
     },
 )
 
 private fun estatica(regular: Int, italica: Int?, negrita: Int?): FontFamily = FontFamily(
     buildList {
-        add(Font(regular, FontWeight.Normal))
-        if (italica != null) add(Font(italica, FontWeight.Normal, FontStyle.Italic))
-        if (negrita != null) add(Font(negrita, FontWeight.Bold))
+        add(fuente(regular, FontWeight.Normal))
+        if (italica != null) add(fuente(italica, FontWeight.Normal, FontStyle.Italic))
+        if (negrita != null) add(fuente(negrita, FontWeight.Bold))
     },
 )
 
@@ -200,22 +199,22 @@ data class FuenteEditor(val clave: String, val nombre: String, val familia: Font
 
 /** Inter (variable) para la interfaz, Literata (variable) para el manuscrito. */
 val Inter = FontFamily(
-    Font(R.font.inter, FontWeight.Normal),
-    Font(R.font.inter, FontWeight.Medium, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-    Font(R.font.inter, FontWeight.SemiBold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.inter, FontWeight.Bold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    fuente(R.font.inter, FontWeight.Normal),
+    fuente(R.font.inter, FontWeight.Medium, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(500))),
+    fuente(R.font.inter, FontWeight.SemiBold, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(600))),
+    fuente(R.font.inter, FontWeight.Bold, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 val Literata = FontFamily(
-    Font(R.font.literata, FontWeight.Normal),
-    Font(R.font.literata, FontWeight.SemiBold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-    Font(R.font.literata, FontWeight.Bold, FontStyle.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
-    Font(R.font.literata_italica, FontWeight.Normal, FontStyle.Italic),
+    fuente(R.font.literata, FontWeight.Normal),
+    fuente(R.font.literata, FontWeight.SemiBold, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(600))),
+    fuente(R.font.literata, FontWeight.Bold, FontStyle.Normal, ajustes = FontVariation.Settings(FontVariation.weight(700))),
+    fuente(R.font.literata_italica, FontWeight.Normal, FontStyle.Italic),
 )
 
 /** Geist para filas, botones y datos; Instrument Serif para la portada, los títulos y las frases. */
-val Geist = FontFamily(listOf(400, 500, 600, 700).map { w -> Font(R.font.geist, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))) })
-val Serif = FontFamily(Font(R.font.instrument_serif, FontWeight.Normal), Font(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic))
+val Geist = FontFamily(listOf(400, 500, 600, 700).map { w -> fuente(R.font.geist, FontWeight(w), ajustes = FontVariation.Settings(FontVariation.weight(w))) })
+val Serif = FontFamily(fuente(R.font.instrument_serif, FontWeight.Normal), fuente(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic))
 
 val FUENTES = listOf(
     FuenteEditor("literata", "Literata", Literata, R.font.literata, R.font.literata_italica),
