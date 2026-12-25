@@ -10,6 +10,7 @@ import com.saerling.codice.estilo.Menciones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -258,7 +259,7 @@ fun SaltoRapido(nav: Navegador) {
     }
     val n = Texto.normalizar(q)
     val hallados = destinos.filter { Texto.normalizar(it.first).contains(n) }.take(12)
-    fun ir(r: Ruta) { Pc.saltar = false; nav.ir(r) }
+    fun ir(r: Ruta) { Pc.cerrarSalto(); nav.ir(r) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable { Pc.cerrarSalto() }, contentAlignment = Alignment.TopCenter) {
         Column(Modifier.padding(top = 90.dp).width(520.dp).clip(RoundedCornerShape(20.dp)).background(p.solido).clickable(enabled = false) {}.padding(14.dp)) {
             Campo(q, { q = it }, "Buscar o saltar a…", Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
@@ -279,16 +280,18 @@ fun SaltoRapido(nav: Navegador) {
 /** Una hoja del libro abierto: el título si empieza capítulo y el tramo de texto que cabe, o una imagen. */
 private class Hoja(val titulo: String?, val texto: AnnotatedString, val escena: String, val inicio: Int, val imagen: String = "")
 
-private fun maquetar(pr: Proyecto, hid: String, leer: (String) -> String, medidor: TextMeasurer, estilo: TextStyle, sangria: TextIndent, anchoPx: Int, altoPx: Int, tituloPx: Int): List<Hoja> = buildList {
+private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, String>, medidor: TextMeasurer, estilo: TextStyle, sangria: TextIndent, anchoPx: Int, altoPx: Int, tituloPx: Int): List<Hoja> = buildList {
     pr.escenasDe(hid).groupBy { it.second.id }.values.forEach { escenas ->
         var titulo: String? = escenas.first().second.titulo
         escenas.forEach { (_, _, e) ->
             var desplazado = 0
             var trozo = AnnotatedString.Builder()
-            fun volcar() {
+            suspend fun volcar() {
                 val texto = trozo.toAnnotatedString()
                 trozo = AnnotatedString.Builder()
                 if (texto.isEmpty()) return
+                // Se mide en el hilo de la ventana (Skia no es seguro fuera), cediendo el paso entre tramos.
+                yield()
                 val t = medidor.measure(texto, estilo, constraints = Constraints(maxWidth = anchoPx))
                 val inicios = texto.paragraphStyles.map { it.start }.toSet()
                 var linea = 0
@@ -306,7 +309,7 @@ private fun maquetar(pr: Proyecto, hid: String, leer: (String) -> String, medido
                 }
                 desplazado += texto.length
             }
-            Marcado.bloques(leer(e.id)).forEach { b ->
+            Marcado.bloques(textos[e.id].orEmpty()).forEach { b ->
                 when (b) {
                     is Bloque.Parrafo -> trozo.withStyle(ParagraphStyle(textIndent = sangria)) { append(tramosAnotados(b.tramos)) }
                     is Bloque.Titulo -> trozo.withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append(b.texto) }
@@ -337,10 +340,12 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
         val altoPx = with(densidad) { (maxHeight - 40.dp - (prefs.tamano * prefs.interlineado).dp).roundToPx() }
         val tituloPx = with(densidad) { 96.dp.roundToPx() }
         // Fuera del hilo de la ventana y con un respiro: una novela larga no la congela al cambiar de tamaño.
-        val hojas by produceState(emptyList<Hoja>(), pr.modificado, hid, anchoPx, altoPx, estilo, sangria) {
+        val listas by produceState<List<Hoja>?>(null, pr.modificado, hid, anchoPx, altoPx, estilo, sangria) {
             delay(200)
-            value = withContext(Dispatchers.Default) { maquetar(pr, hid, a.repo::texto, medidor, estilo, sangria, anchoPx, altoPx, tituloPx) }
+            val textos = withContext(Dispatchers.IO) { pr.escenasDe(hid).associate { it.third.id to a.repo.texto(it.third.id) } }
+            value = maquetar(pr, hid, textos, medidor, estilo, sangria, anchoPx, altoPx, tituloPx)
         }
+        val hojas = listas.orEmpty()
         var par by remember { mutableIntStateOf(0) }
         // Dónde se está leyendo (escena y letra), para seguir ahí aunque cambie el tamaño.
         var marca by remember { mutableStateOf(desde to 0) }
@@ -363,13 +368,10 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
             par = (actual + d).coerceIn(0, ultimo)
             hojas.getOrNull(par * 2)?.let { marca = it.escena to it.inicio }
         }
-        // El índice y «Buscar…» se llevan el teclado: se devuelve al libro para que sigan las flechas.
-        key(salto, Pc.devolverFoco) {
-            Box(Modifier.size(1.dp).flechas({ pasar(-1) }, { pasar(1) }))
-        }
-        Column(Modifier.fillMaxSize()) {
+        // Las flechas van por fuera de los botones: al hacer clic en uno, las teclas siguen llegando.
+        key(salto, Pc.devolverFoco) { Column(Modifier.fillMaxSize().flechas({ pasar(-1) }, { pasar(1) })) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                if (hojas.isEmpty()) Text("Maquetando…", style = Tipo.pequeno, color = p.tenue)
+                if (hojas.isEmpty()) Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue)
                 else for (k in 0..1) {
                     Column(Modifier.width(anchoHoja).fillMaxHeight()) {
                         val h = hojas.getOrNull(actual * 2 + k)
@@ -386,6 +388,6 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
                 Text("${actual * 2 + 1} / ${hojas.size.coerceAtLeast(1)}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(horizontal = 14.dp))
                 Icon(Iconos.derecha, t("Siguiente"), tint = p.texto, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable { pasar(1) }.padding(7.dp))
             }
-        }
+        } }
     }
 }
