@@ -158,7 +158,8 @@ fun PantallaMusa(nav: Navegador) {
                     Text(c, style = Tipo.diminuto, color = p.acento, traducir = false)
                     if (escena != null) {
                         TextoPropio(escena.titulo, style = Tipo.fuerte, color = p.texto)
-                        TextoPropio(a.repo.texto(escena.id).take(160), style = Tipo.pequeno, color = p.tenue, maxLines = 4)
+                        val inicio = remember(escena.id, pr.modificado) { a.repo.texto(escena.id).take(160) }
+                        TextoPropio(inicio, style = Tipo.pequeno, color = p.tenue, maxLines = 4)
                     }
                 }
             }

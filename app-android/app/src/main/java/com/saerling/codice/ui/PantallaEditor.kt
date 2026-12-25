@@ -192,6 +192,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     var analisis by remember { mutableStateOf(Analisis.VACIO) }
     var foco by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(foco) { EditorAbierto.enFoco = foco }
+    val devolver = Pc.devolverFoco
+    val devueltoAntes = remember { devolver }
     DisposableEffect(Unit) { onDispose { EditorAbierto.enFoco = false } }
     var verAvisos by remember { mutableStateOf(true) }
     var menuMusa by remember { mutableStateOf(false) }
@@ -284,6 +286,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
 
     LaunchedEffect(escenaId) { a.repo.abrirEscena(escenaId) }
     val cursor0 = remember { FocusRequester() }
+    LaunchedEffect(devolver) { if (devolver != devueltoAntes) runCatching { cursor0.requestFocus() } }
     LaunchedEffect(Unit) {
         if (lugar != null && !enSuSitio) {
             snapshotFlow { trazo && desplaza.maxValue != Int.MAX_VALUE }.first { it }

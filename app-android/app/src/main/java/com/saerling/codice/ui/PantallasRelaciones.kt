@@ -217,7 +217,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
             }
         }
     }
-    Text("Pellizca para acercar y leer todos los vínculos, arrastra para mover y toca un personaje para abrir su ficha.", style = Tipo.diminuto, color = nord.tenue, modifier = Modifier.padding(top = 8.dp))
+    Text(if (enPc()) "La rueda acerca, arrastra para mover y haz clic en un personaje para ver sus vínculos." else "Pellizca para acercar y leer todos los vínculos, arrastra para mover y toca un personaje para abrir su ficha.", style = Tipo.diminuto, color = nord.tenue, modifier = Modifier.padding(top = 8.dp))
 }
 
 /** Disposición por fuerzas (Fruchterman-Reingold sencillo), estable para los mismos datos. */

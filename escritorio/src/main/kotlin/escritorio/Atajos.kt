@@ -74,7 +74,7 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
         // La letra que Java manda aparte después de un atajo (Ctrl + «+» escribía un «+» en la hoja).
         if (e.type == KeyEventType.Unknown && e.isCtrlPressed && !e.isAltPressed) return true
         if (e.type != KeyEventType.KeyDown) return false
-        if (Pc.saltar && e.key == Key.Escape) { Pc.saltar = false; return true }
+        if (Pc.saltar && e.key == Key.Escape) { Pc.cerrarSalto(); return true }
         if (v.ayuda) { if (e.key == Key.Escape || e.key == Key.F1) v.ayuda = false; return true }
         when (e.key) {
             Key.F1 -> { v.ayuda = true; return true }

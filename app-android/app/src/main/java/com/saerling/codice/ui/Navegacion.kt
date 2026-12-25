@@ -229,7 +229,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
-        val pc = ES_PC && ancho >= 1000.dp
+        val pc = ES_PC && ancho >= 1064.dp
         SideEffect { Pc.ancho = pc }
         val menu = pc && !EditorAbierto.enFoco
         val util = if (menu) ancho - 224.dp else ancho
@@ -248,7 +248,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
             ) { (r, _) ->
-                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = util >= if (pc) 1000.dp else 1100.dp)
+                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = util >= if (ES_PC) 1000.dp else 1100.dp)
                 else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
@@ -315,12 +315,12 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
     val derecha = rememberSaveable(saver = Saver<Navegador, String>({ it.guardar() }, { s -> Navegador(Ruta.Mundo, alAbrir).also { it.recuperar(s, a.repo.actual) } })) { Navegador(Ruta.Mundo, alAbrir) }
     CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
         if (conIndice && !EditorAbierto.enFoco) {
-            Box(Modifier.width(if (ES_PC) 250.dp else 300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
+            Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 290.dp else 340.dp).fillMaxHeight()) {
+        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 280.dp else 340.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
                 Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
@@ -328,7 +328,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
                 if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             Box(Modifier.weight(1f)) {
-                BackHandler(enabled = derecha.pila.size > 1) { derecha.atras() }
+                BackHandler(enabled = panel != 3 && derecha.pila.size > 1) { derecha.atras() }
                 if (panel == 3) PanelMargen(nav, ruta.escenaId) else Pantalla(derecha, derecha.actual)
             }
         }
