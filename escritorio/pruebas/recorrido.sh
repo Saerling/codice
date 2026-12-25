@@ -80,8 +80,9 @@ cerrar
 
 echo "== 4. Vuelve a abrir y todo sigue ahí =="
 if command -v ibus-daemon >/dev/null; then ibus-daemon -drx >/dev/null 2>&1; sleep 2; export XMODIFIERS=@im=ibus GTK_IM_MODULE=ibus; echo "con ibus, como en GNOME"; fi
-abrir; codice --ir=escribir; sleep 4; tecla ctrl+End; xdotool type --delay 40 ' Con ibus: '; tilde o; xdotool type --delay 40 'ptimo'; tecla ctrl+s; foto 16-reabierto 3
+abrir; codice --ir=escribir; sleep 6; tecla ctrl+End; xdotool type --delay 40 ' Con ibus: '; tilde o; xdotool type --delay 40 'ptimo'; tecla ctrl+s; foto 16-reabierto 3
 N=$(grep -l 'ibus' $CODICE_DATOS/proyectos/*/escenas/*.md | head -1); si "tildes con el método de entrada de GNOME" grep -q 'óptimo' "${N:-/nada}"
+si "Ctrl+Fin lleva al final" bash -c "tail -c 40 '${N:-/nada}' | grep -q ibus"
 cerrar
 unset CODICE_DATOS
 abrir; foto 17-cifrado-reabierto; cerrar

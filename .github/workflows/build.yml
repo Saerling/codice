@@ -34,7 +34,12 @@ jobs:
 
       # El editor de verdad, en ancho de teléfono y de tablet: pasar de una escena a otra no cruza ni borra textos.
       - name: Prueba del editor
-        run: gradle testDebugUnitTest -Pcapturas --tests '*EditorSeguroTest*' --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          probar() { gradle testDebugUnitTest -Pcapturas --tests '*EditorSeguroTest*' --stacktrace 2>&1 | tee /tmp/editor.log; }
+          # Solo se repite si no se pudo bajar el Android simulado (la red), nunca por un fallo de la prueba.
+          probar || { grep -q MavenArtifactFetcher /tmp/editor.log && sleep 30 && probar; }
 
       - name: Compilar APK firmado
         run: |

@@ -65,7 +65,7 @@ fun PantallaMusa(nav: Navegador) {
     }
 
     Column(Modifier.fillMaxSize().imePadding().padding(bottom = 92.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(scroll).columna()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).columna()) {
             Row(Modifier.padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Orbe(48.dp, pensando = tarea != null, despierto = estado is EstadoMotor.Listo)
                 Spacer(Modifier.width(12.dp))

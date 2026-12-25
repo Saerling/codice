@@ -23,9 +23,9 @@ un modelo que corre en tu equipo y lee contigo sin escribir por ti. Abre los mis
 proyectos que la app de Android.
 
 %install
-mkdir -p %{buildroot}/opt %{buildroot}%{_bindir}
+mkdir -p %{buildroot}/opt
 cp -a %{carpeta_app} %{buildroot}/opt/codice
-ln -s /opt/codice/bin/codice %{buildroot}%{_bindir}/codice
+install -Dm755 %{carpeta_paquete}/codice.sh %{buildroot}%{_bindir}/codice
 install -Dm644 %{carpeta_paquete}/codice.desktop %{buildroot}%{_datadir}/applications/codice.desktop
 install -Dm644 %{carpeta_paquete}/codice-mime.xml %{buildroot}%{_datadir}/mime/packages/codice.xml
 install -Dm644 %{carpeta_paquete}/codice.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/codice.svg

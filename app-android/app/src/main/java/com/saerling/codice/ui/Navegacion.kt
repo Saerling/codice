@@ -149,7 +149,8 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     val titulo = remember { TituloPlegado() }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val tablet = maxWidth >= 840.dp
+        val ancho = maxWidth
+        val tablet = ancho >= 840.dp
         FondoLuz()
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
         CompositionLocalProvider(LocalTitulo provides titulo) {
@@ -160,7 +161,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     val d = targetState.second.compareTo(initialState.second)
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
-            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r.escenaId) else Pantalla(nav, r) }
+            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r.escenaId, conIndice = ancho >= 1100.dp) else Pantalla(nav, r) }
         }
         AnimatedVisibility(
             titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
@@ -205,11 +206,11 @@ fun Pantalla(nav: Navegador, r: Ruta) {
 }
 
 /**
- * Tablet (≥ 840 dp): manuscrito a la izquierda, el editor al centro y el mundo o la Musa a la
- * derecha, sin perder la escena de vista.
+ * Tablet y PC (≥ 840 dp): el editor y, a la derecha, el mundo o la Musa. Desde 1100 dp cabe además el manuscrito a la
+ * izquierda. Con el modo foco queda solo la hoja.
  */
 @Composable
-private fun TresPaneles(nav: Navegador, escenaId: String) {
+private fun TresPaneles(nav: Navegador, escenaId: String, conIndice: Boolean) {
     val p = nord
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
@@ -217,11 +218,13 @@ private fun TresPaneles(nav: Navegador, escenaId: String) {
     val izquierda = remember { Navegador(Ruta.Manuscrito) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
     val derecha = remember { Navegador(Ruta.Mundo) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
     CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
-        Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        if (conIndice && !EditorAbierto.enFoco) {
+            Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        }
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, escenaId) }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        Column(Modifier.width(340.dp).fillMaxHeight()) {
+        if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        if (!EditorAbierto.enFoco) Column(Modifier.width(340.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("Mundo", elegido(panel == 0), Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
                 Chip("Cronología", elegido(panel == 1), Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }

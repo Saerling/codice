@@ -106,6 +106,8 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
 /** El editor abierto, para guardar lo último que se tecleó antes de salir, sincronizar o perder la ventana. */
 object EditorAbierto {
     @Volatile var guardar: (() -> Unit)? = null
+    /** Con el modo foco, en pantallas anchas también se esconden los paneles de los lados. */
+    var enFoco by mutableStateOf(false)
 }
 
 @Composable
@@ -127,6 +129,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String) {
     val analizador = remember(pr.ajustes.muletillas) { AnalizadorEstilo(pr.ajustes.muletillas) }
     var analisis by remember { mutableStateOf(Analisis.VACIO) }
     var foco by remember { mutableStateOf(false) }
+    LaunchedEffect(foco) { EditorAbierto.enFoco = foco }
+    DisposableEffect(Unit) { onDispose { EditorAbierto.enFoco = false } }
     var verAvisos by remember { mutableStateOf(true) }
     var menuMusa by remember { mutableStateOf(false) }
     var mano by remember { mutableStateOf(false) }
