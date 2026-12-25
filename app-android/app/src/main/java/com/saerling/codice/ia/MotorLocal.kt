@@ -36,6 +36,11 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
     private var engine: Engine? = null
     private val cerrojo = Mutex()
 
+    // Un controlador de GPU malo puede cerrar la app de golpe, sin error que atrapar. A la segunda seguida, se usa CPU una semana.
+    private val marcaGpu = File(ctx.filesDir, "gpu.probando")
+    private fun caidasGpu(): Int =
+        if (System.currentTimeMillis() - marcaGpu.lastModified() > 7 * 86_400_000L) 0 else runCatching { marcaGpu.readText().trim().toInt() }.getOrDefault(0)
+
     override val listo: Boolean get() = engine != null
 
     /** Intenta con GPU y, si falla, con CPU. Tarda unos segundos: siempre fuera del hilo principal. */
@@ -45,8 +50,9 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             engine = null
             _estado.value = EstadoMotor.Cargando
             var ultimoError: Throwable? = null
-            for (backend in if (gpu) listOf("GPU", "CPU") else listOf("CPU")) {
+            for (backend in if (gpu && caidasGpu() < 2) listOf("GPU", "CPU") else listOf("CPU")) {
                 try {
+                    if (backend == "GPU") runCatching { marcaGpu.writeText("${caidasGpu() + 1}") }
                     val config = EngineConfig(
                         modelPath = archivo.absolutePath,
                         backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
@@ -60,6 +66,8 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                     return@withLock
                 } catch (t: Throwable) {
                     ultimoError = t
+                } finally {
+                    if (backend == "GPU") marcaGpu.delete()
                 }
             }
             _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")

@@ -27,7 +27,7 @@ codice/
 
 El APK se firma con `app-android/firma/codice.jks` (clave fija), así cada versión se instala encima de la anterior sin perder datos.
 
-Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.18.1, minSdk 29.
+Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.20.1, minSdk 29.
 
 Compilado y probado también fuera de Actions (Android SDK 36, Gradle 9.4.1): 29 pruebas unitarias en verde. El APK es solo para ARM de 64 bits (A57 y tablet Huawei), unos 65 MB.
 

@@ -6,7 +6,7 @@ plugins {
 }
 
 val capturas = project.hasProperty("capturas")
-// -Pmotor=0.20.1: prueba de la Musa en un Android emulado con esa versión del motor (musa-android.yml). La app publicada no lo usa.
+// -Pmotor=…: prueba de la Musa en un Android emulado con esa versión del motor (musa-android.yml). La app publicada no lo usa.
 val motorPrueba = findProperty("motor") as String?
 
 android {
@@ -101,8 +101,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     // Motor del modelo local (Gemma 4 en formato .litertlm).
-    // 0.17+ requiere Kotlin 2.3. Para la última versión: "latest.release".
-    implementation("com.google.ai.edge.litertlm:litertlm-android:${motorPrueba ?: "0.18.1"}")
+    // El modelo que publica Hugging Face desde el 14 de diciembre de 2026 pide 0.20 o más nuevo; el anterior también abre.
+    // Antes de cambiarlo, correr musa-android.yml. 0.17+ requiere Kotlin 2.3. Para la última versión: "latest.release".
+    implementation("com.google.ai.edge.litertlm:litertlm-android:${motorPrueba ?: "0.20.1"}")
 
     // Carpetas elegidas por el usuario (respaldo automático y sincronización).
     implementation("androidx.documentfile:documentfile:1.1.0")

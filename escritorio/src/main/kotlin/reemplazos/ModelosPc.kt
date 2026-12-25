@@ -127,6 +127,6 @@ class GestorModelo(ctx: Context, private val alcance: CoroutineScope) {
 
     companion object {
         const val URL_GEMMA4_E2B =
-            "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
+            "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm"
     }
 }

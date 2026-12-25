@@ -7,7 +7,7 @@
 | Plataforma | Android (teléfono y tablet), Kotlin + Jetpack Compose | Escritorio Linux con Compose Multiplatform |
 | Compilación | AGP 9.2.1 con Kotlin integrado (2.3.10), Gradle 9.4.1, JDK 17, GitHub Actions | — |
 | Modelo | Gemma 4 E2B (`.litertlm`), descargado o importado; o la Musa entrenada | E4B para análisis nocturnos |
-| Motor | LiteRT-LM 0.18.1 (`litertlm-android`); GPU con vuelta a CPU | NPU |
+| Motor | LiteRT-LM 0.20.1 (`litertlm-android`); GPU con vuelta a CPU | NPU |
 | Búsqueda | BM25 por palabras (`RecuperadorPalabras`) | EmbeddingGemma detrás de la misma interfaz `Recuperador` |
 | Datos | `proyecto.json` + una escena por `.md`, en la carpeta privada de la app | Room/FTS5 si el proyecto crece mucho |
 | JSON | Lector/escritor propio (`util/Json.kt`), sin dependencias | — |
@@ -105,6 +105,8 @@ Compilación aparte de Gradle (Compose Multiplatform para Linux, JDK 25) que usa
 - `paquete/`: el `.rpm`. `pruebas/`: instala el paquete en un Fedora limpio y lo usa con teclado y ratón; las capturas quedan en la rama `capturas-escritorio`.
 
 Las fuentes se piden con `fuente(…)` (en `Plataforma.kt`), nunca con `Font(recurso, …)`: en el PC esa función de Compose no carga nada y no avisa.
+
+El motor y el modelo van de la mano: LiteRT-LM 0.18.1 no abre el Gemma 4 E2B que Hugging Face publica desde el 14 de diciembre de 2026 (busca los pesos aparte); 0.20.1 abre ese y el anterior. Por eso la descarga apunta a una revisión fija. Antes de cambiar cualquiera de los dos, correr la prueba en Android emulado con `[musa-android]` en el mensaje del commit.
 
 Reutilizar el corrector en Android: `CorrectorHunspell.kt` llama al programa `hunspell` de Fedora, que en Android no existe. Lo que sí sirve tal cual es el orden fonético de las sugerencias (b/v, c/s/z, ll/y, h muda, tildes), que es Kotlin puro. El diccionario es el paquete `hunspell-es` (`es_*.dic` y `es_*.aff`, del proyecto RLA-ES; revisar su licencia antes de incluirlo en el APK) y haría falta Hunspell compilado para ARM o un lector propio de esos archivos.
 
