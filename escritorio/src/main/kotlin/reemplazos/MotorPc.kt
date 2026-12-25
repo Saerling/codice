@@ -37,6 +37,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
     private var conVision = false
     /** Ya respondió bien con GPU desde que se cargó. */
     private var gpuProbada = false
+    @Volatile private var probandoAhora = false
     private var ultimaCarga: Triple<File, Boolean, Int>? = null
     private val cerrojo = Mutex()
 
@@ -115,7 +116,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         )
         // La primera respuesta con GPU también puede cerrar la app o fallar: cuenta igual que la carga.
         val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
-        if (probando) marcaGpu.createNewFile()
+        if (probando) { probandoAhora = true; marcaGpu.createNewFile() }
         var falloGpu = false
         try {
             val r = motor.createConversation(config).use { conversacion ->
@@ -137,11 +138,13 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             }
             throw t
         } finally {
-            if (probando && !falloGpu) marcaGpu.delete()
+            if (probando) { probandoAhora = false; if (!falloGpu) marcaGpu.delete() }
         }
     }
 
     fun liberar() {
+        // Cerrar Códice a media respuesta no es un fallo de la GPU.
+        if (probandoAhora) marcaGpu.delete()
         runCatching { engine?.close() }
         engine = null
         conVision = false
