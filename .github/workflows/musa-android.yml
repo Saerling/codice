@@ -1,0 +1,39 @@
+name: Musa en Android
+
+# Averigua qué revisiones del modelo existen y qué trae cada versión del motor. No publica nada.
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  mirar:
+    if: contains(github.event.head_commit.message, '[musa-android]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Revisiones del modelo
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request as u
+          R="litert-community/gemma-4-E2B-it-litert-lm"
+          g=lambda p: json.load(u.urlopen(f"https://huggingface.co/api/models/{R}/{p}"))
+          visto={}
+          for c in g("commits/main?limit=100"):
+              try: t=g(f"tree/{c['id']}")
+              except Exception as e: print("sin árbol",c['id'][:8],e); continue
+              for f in t:
+                  if f['path']=="gemma-4-E2B-it.litertlm":
+                      print("REV",c['id'],c['date'],f.get('lfs',{}).get('oid','?')[:16],f['size'],c['title'][:60])
+          PY
+      - name: Motores
+        run: |
+          for v in 0.18.1 0.20.1; do
+            curl -sfLO "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v.aar" || { echo "MOTOR $v no bajó"; continue; }
+            echo "MOTOR $v"; unzip -l litertlm-android-$v.aar | grep -E "\.so|classes" ; unzip -p litertlm-android-$v.aar AndroidManifest.xml | grep -i sdk
+            curl -sfL "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v.pom" | grep -A3 "<dependency>" | tr -d '\n '; echo
+          done
+      - name: Emulador
+        run: ls -l /dev/kvm; free -g | head -2; df -h / | tail -1; ls $ANDROID_HOME; $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep "system-images;android-3[4-6];.*x86_64" | head
