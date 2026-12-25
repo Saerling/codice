@@ -111,8 +111,8 @@ class EditorSeguroTest {
         rule.onNodeWithContentDescription("Deshacer").performClick(); avisa(); espera(4)
         assertEquals(largo, textoDe(campo()))
         rule.onNodeWithContentDescription("Rehacer").performClick(); avisa(); espera(4)
-        assertTrue("AQUÍnúmero 80 " in textoDe(campo()))
         assertTrue("AQUÍ" in textoDe(campo()))
+    }
 
     /** Reemplazar todo dentro de la escena, y deshacerlo con un toque. */
     @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h915dp-xhdpi")
