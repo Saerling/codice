@@ -23,6 +23,7 @@ jobs:
     container: registry.fedoraproject.org/fedora:45
     env:
       CODICE_BUILD: ${{ github.run_number }}
+      SOLO: ${{ contains(github.event.head_commit.message, '[solo pruebas]') && 'si' || '' }}
       MUSA: ${{ inputs.musa || contains(github.event.head_commit.message, '[musa]') }}
     steps:
       - name: Herramientas
@@ -43,12 +44,13 @@ jobs:
           gradle createDistributable testClasses --stacktrace > build/capturas/compilar.log 2>&1 || { echo "falló la compilación" > build/capturas/fallo.txt; grep -E "^e: |FAILED|went wrong|Could not|error:" -A3 build/capturas/compilar.log | head -150; }
           tail -5 build/capturas/compilar.log
           gradle test --stacktrace > build/capturas/pruebas.log 2>&1 || { echo "fallaron las pruebas" > build/capturas/pruebas-mal.txt; grep -E "FAILED|MUSA|Error:|expected" -A3 build/capturas/pruebas.log | head -150; }
-          grep -E "MUSA|tests completed|BUILD" build/capturas/pruebas.log || true
+          grep -E "MUSA|PRUEBA|tests completed|BUILD" build/capturas/pruebas.log || true
       - name: Paquete RPM
         shell: bash
         working-directory: escritorio
         run: |
           [ -f build/capturas/fallo.txt ] && exit 0
+          [ -n "$SOLO" ] && exit 0
           paquete/hacer-rpm.sh "0.2.${CODICE_BUILD}" > build/capturas/rpm.log 2>&1 || { echo "falló el paquete" > build/capturas/fallo.txt; tail -40 build/capturas/rpm.log; }
           tail -3 build/capturas/rpm.log
       - name: Instalar y usar
@@ -56,6 +58,7 @@ jobs:
         working-directory: escritorio
         run: |
           [ -f build/capturas/fallo.txt ] && exit 0
+          [ -n "$SOLO" ] && exit 0
           pruebas/probar.sh > build/capturas/probar.log 2>&1 || echo "falló la prueba" > build/capturas/fallo.txt
           cat build/capturas/probar.log | tail -150
       - name: Publicar capturas
