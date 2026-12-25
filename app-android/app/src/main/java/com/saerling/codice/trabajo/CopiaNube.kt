@@ -73,8 +73,8 @@ object CopiaNube {
         }
     }
 
-    /** Copias que se cortaron al prepararlas: van sin cifrar. */
-    fun limpiar(ctx: Context) { ctx.cacheDir.listFiles { f -> f.name.startsWith(TEMPORAL) }?.forEach { it.delete() } }
+    /** Copias y sincronizaciones que se cortaron a medias: van sin cifrar. */
+    fun limpiar(ctx: Context) { ctx.cacheDir.listFiles { f -> listOf(TEMPORAL, "sync_", "salida_").any { f.name.startsWith(it) } }?.forEach { it.deleteRecursively() } }
 
     private const val TEMPORAL = "copia_nube_"
 

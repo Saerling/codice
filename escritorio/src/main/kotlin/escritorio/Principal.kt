@@ -190,7 +190,7 @@ fun main(args: Array<String>) {
     // La ventana ya se cerró y el editor dejó su texto en el repositorio: se guarda y se sincroniza.
     v.recordar()
     guardarTodo(app)
-    Cierre.paso("sincronizar", 60)
+    Cierre.paso("sincronizar", 180)
     UnaSola.cerrando()
     if (app.preferencias.actual.carpetaSync.isNotBlank()) runBlocking { withTimeoutOrNull(20_000) { runCatching { Respaldos.sincronizar(app) } } }
     runBlocking { withTimeoutOrNull(20_000) { CopiaNube.siHaceFalta(app, 0) } }

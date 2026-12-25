@@ -131,4 +131,27 @@ class PruebasPc {
         assertEquals(1, e.deRecursos("Xft.dpi:\t96\n"))
         assertEquals(1, e.deRecursos("Xcursor.size:\t24\n"))
     }
+
+    /** Un cierre colgado se guarda y termina; uno que avanza a tiempo no se corta. */
+    @Test fun cierreColgado() {
+        val f = File.createTempFile("cierre", ".txt").apply { delete() }
+        val java = File(System.getProperty("java.home"), "bin/java").path
+        val p = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "com.saerling.codice.CierreColgado", f.path)
+            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        assertTrue("sigue colgado", p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS).also { if (!it) p.destroyForcibly() })
+        assertEquals(0, p.exitValue())
+        assertEquals("a tiempo, guardado", f.readText())
+    }
+}
+
+object CierreColgado {
+    @JvmStatic fun main(args: Array<String>) {
+        val f = File(args[0])
+        com.saerling.codice.escritorio.Cierre.paso("uno", 3) { f.appendText("mal") }
+        Thread.sleep(1500)
+        com.saerling.codice.escritorio.Cierre.paso("dos", 4) { f.appendText(", guardado") }
+        Thread.sleep(2500)
+        f.appendText("a tiempo")
+        Thread.sleep(60_000)
+    }
 }
