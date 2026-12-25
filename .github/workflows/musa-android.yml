@@ -39,12 +39,14 @@ jobs:
       - name: Emulador
         run: |
           sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
           B=$ANDROID_HOME/cmdline-tools/latest/bin
           # Sin aceptar licencias nuevas: si pidiera alguna, se detiene aquí.
           $B/sdkmanager "emulator" "platform-tools" "system-images;android-34;default;x86_64" < /dev/null > /tmp/sdk.log 2>&1 || { tail -20 /tmp/sdk.log; exit 1; }
           echo no | $B/avdmanager create avd -n musa -k "system-images;android-34;default;x86_64" > /dev/null
           nohup $ANDROID_HOME/emulator/emulator -avd musa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 8192 -cores 4 -partition-size 12000 > /tmp/emu.log 2>&1 &
           A=$ANDROID_HOME/platform-tools/adb
+          sleep 10; pgrep -f 'avd musa' > /dev/null || { tail -30 /tmp/emu.log; exit 1; }
           timeout 300 $A wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emu.log; exit 1; }
           $A shell df -h /data | tail -1; $A shell grep MemTotal /proc/meminfo
           $A push /tmp/modelo.litertlm /data/local/tmp/modelo.litertlm | tail -1; $A shell chmod 644 /data/local/tmp/modelo.litertlm
