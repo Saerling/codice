@@ -57,7 +57,7 @@ class CapturasTest {
         )
     }
 
-    private fun espera(n: Int = 12) = repeat(n) { rule.mainClock.advanceTimeBy(200); Thread.sleep(30) }
+    private fun espera(n: Int = 12) = repeat(n) { avisa(); rule.mainClock.advanceTimeBy(200); Thread.sleep(30) }
     /** Lo que cambió un toque llega a la pantalla (las pruebas no dejan correr solo el hilo principal). */
     private fun avisa() = rule.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
     private fun foto(nombre: String) = rule.onRoot().captureRoboImage("build/capturas/$nombre.png")

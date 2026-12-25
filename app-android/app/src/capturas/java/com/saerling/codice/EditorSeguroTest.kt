@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 class EditorSeguroTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val app get() = rule.activity.application as CodiceApp
-    private fun espera(n: Int = 10) = repeat(n) { rule.mainClock.advanceTimeBy(100); Thread.sleep(20) }
+    private fun espera(n: Int = 10) = repeat(n) { avisa(); rule.mainClock.advanceTimeBy(100); Thread.sleep(20) }
     /** Lo que cambió un toque llega a la pantalla (las pruebas no dejan correr solo el hilo principal). */
     private fun avisa() = rule.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
 
