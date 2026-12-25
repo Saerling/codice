@@ -19,8 +19,10 @@ jobs:
       matrix:
         # «actual»: el que se descarga desde el 14 de diciembre de 2026. «anterior»: el que había desde mayo.
         include:
-          - { modelo: actual, rev: c6a1202a829ddd234650c1adaebfa7215c935c8b }
-          - { modelo: anterior, rev: 0cf3bf1bda4b23e529296ca85ea8ba97807e027c }
+          - { modelo: actual, api: 34, rev: c6a1202a829ddd234650c1adaebfa7215c935c8b }
+          - { modelo: anterior, api: 34, rev: 0cf3bf1bda4b23e529296ca85ea8ba97807e027c }
+          # Android 10, el más viejo que admite la app (la tablet Huawei).
+          - { modelo: actual, api: 29, rev: c6a1202a829ddd234650c1adaebfa7215c935c8b }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,8 +44,8 @@ jobs:
           export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
           B=$ANDROID_HOME/cmdline-tools/latest/bin
           # Sin aceptar licencias nuevas: si pidiera alguna, se detiene aquí.
-          $B/sdkmanager "emulator" "platform-tools" "system-images;android-34;default;x86_64" < /dev/null > /tmp/sdk.log 2>&1 || { tail -20 /tmp/sdk.log; exit 1; }
-          echo no | $B/avdmanager create avd -n musa -k "system-images;android-34;default;x86_64" > /dev/null
+          $B/sdkmanager "emulator" "platform-tools" "system-images;android-${{ matrix.api }};default;x86_64" < /dev/null > /tmp/sdk.log 2>&1 || { tail -20 /tmp/sdk.log; exit 1; }
+          echo no | $B/avdmanager create avd -n musa -k "system-images;android-${{ matrix.api }};default;x86_64" > /dev/null
           nohup $ANDROID_HOME/emulator/emulator -avd musa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 8192 -cores 4 -partition-size 12000 > /tmp/emu.log 2>&1 &
           A=$ANDROID_HOME/platform-tools/adb
           sleep 10; pgrep -f 'avd musa' > /dev/null || { tail -30 /tmp/emu.log; exit 1; }
@@ -58,7 +60,7 @@ jobs:
             for f in /tmp/apk/$v/*.apk; do $A install -r -t "$f" | tail -1; done
             $A logcat -c
             timeout 900 $A shell am instrument -w com.saerling.codice.test/androidx.test.runner.AndroidJUnitRunner > /tmp/r.txt 2>&1
-            echo "== RESULTADO modelo ${{ matrix.modelo }}, motor $v: $(grep -qE '^OK \(1 test' /tmp/r.txt && echo ABRE Y RESPONDE || echo FALLA)"
+            echo "== RESULTADO Android API ${{ matrix.api }}, modelo ${{ matrix.modelo }}, motor $v: $(grep -qE '^OK \(1 test' /tmp/r.txt && echo ABRE Y RESPONDE || echo FALLA)"
             $A logcat -d -s MUSA:I | grep MUSA | cut -c1-600
             grep -qE '^OK' /tmp/r.txt || { head -25 /tmp/r.txt; $A logcat -d | grep -iE "litert|tflite|FATAL|SIGSEGV|lowmemory" | tail -20 | cut -c1-300; }
           done

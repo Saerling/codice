@@ -228,7 +228,7 @@ fun PantallaModelo(nav: Navegador) {
 
         Spacer(Modifier.height(18.dp))
         Etiqueta("Rendimiento", Modifier.padding(bottom = 4.dp))
-        FilaInterruptor("Usar GPU", "Más rápido; si falla, pasa a CPU solo", Iconos.pulso, pr.ajustes.gpu) { v -> a.repo.ajustes { it.copy(gpu = v) } }
+        FilaInterruptor("Usar GPU", "Más rápido; si falla, pasa a CPU solo", Iconos.pulso, pr.ajustes.gpu) { v -> if (v) a.motor.olvidarCaidasGpu(); a.repo.ajustes { it.copy(gpu = v) } }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Contexto máximo", style = Tipo.cuerpo, color = p.texto)

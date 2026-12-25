@@ -40,6 +40,8 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     // Un controlador de vídeo malo puede cerrar la app de golpe. Si pasó en el último intento con GPU, se usa CPU.
     private val marcaGpu = File(ctx.filesDir, "gpu.probando")
+    /** Al volver a encender «Usar GPU»: se intenta otra vez. */
+    fun olvidarCaidasGpu() { marcaGpu.delete() }
 
     override val listo: Boolean get() = engine != null
 

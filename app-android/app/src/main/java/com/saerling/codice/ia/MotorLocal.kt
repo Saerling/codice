@@ -41,6 +41,12 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
     private fun caidasGpu(): Int =
         if (System.currentTimeMillis() - marcaGpu.lastModified() > 7 * 86_400_000L) 0 else runCatching { marcaGpu.readText().trim().toInt() }.getOrDefault(0)
 
+    private fun anotarGpu(n: Int) { runCatching { if (n > 0) marcaGpu.writeText("$n") else marcaGpu.delete() } }
+    /** Ya respondió bien con GPU desde que se cargó. */
+    private var gpuProbada = false
+    /** Al volver a encender «Usar GPU»: se intenta otra vez desde cero. */
+    fun olvidarCaidasGpu() = anotarGpu(0)
+
     override val listo: Boolean get() = engine != null
 
     /** Intenta con GPU y, si falla, con CPU. Tarda unos segundos: siempre fuera del hilo principal. */
@@ -50,9 +56,11 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             engine = null
             _estado.value = EstadoMotor.Cargando
             var ultimoError: Throwable? = null
-            for (backend in if (gpu && caidasGpu() < 2) listOf("GPU", "CPU") else listOf("CPU")) {
+            val caidas = caidasGpu()
+            gpuProbada = false
+            for (backend in if (gpu && caidas < 2) listOf("GPU", "CPU") else listOf("CPU")) {
                 try {
-                    if (backend == "GPU") runCatching { marcaGpu.writeText("${caidasGpu() + 1}") }
+                    if (backend == "GPU") anotarGpu(caidas + 1)
                     val config = EngineConfig(
                         modelPath = archivo.absolutePath,
                         backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
@@ -67,7 +75,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                 } catch (t: Throwable) {
                     ultimoError = t
                 } finally {
-                    if (backend == "GPU") marcaGpu.delete()
+                    if (backend == "GPU") anotarGpu(caidas)
                 }
             }
             _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")
@@ -86,13 +94,23 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                 systemInstruction = Contents.of(sistema),
                 samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
             )
-            motor.createConversation(config).use { conversacion ->
-                val sb = StringBuilder()
-                conversacion.sendMessageAsync(prompt).collect { trozo ->
-                    sb.append(trozo.toString())
-                    alAvanzar?.invoke(sb.toString())
+            // La primera respuesta con GPU también puede cerrar la app: cuenta igual que la carga.
+            val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
+            val caidas = if (probando) caidasGpu() else 0
+            if (probando) anotarGpu(caidas + 1)
+            var bien = false
+            try {
+                motor.createConversation(config).use { conversacion ->
+                    val sb = StringBuilder()
+                    conversacion.sendMessageAsync(prompt).collect { trozo ->
+                        sb.append(trozo.toString())
+                        alAvanzar?.invoke(sb.toString())
+                    }
+                    bien = true
+                    sb.toString()
                 }
-                sb.toString()
+            } finally {
+                if (probando) { anotarGpu(if (bien) 0 else caidas); gpuProbada = bien }
             }
         }
     }
