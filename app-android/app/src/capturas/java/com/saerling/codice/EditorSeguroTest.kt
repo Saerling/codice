@@ -93,13 +93,14 @@ class EditorSeguroTest {
         campo().performTextInput("AQUÍ")
         espera(4)
         assertEquals(largo.replace("número 80 ", "AQUÍnúmero 80 "), textoDe(campo()))
-        val antes = rule.onNodeWithContentDescription("Volver").fetchSemanticsNode().id
+        val clave = "${r.base.name}/e32"
+        rule.runOnUiThread { EditorAbierto.guardar!!.invoke() }
+        assertEquals("se anota el cursor", largo.indexOf("número 80 ") + 4, app.posiciones.de(clave)!!.ini)
         estado.emulateSavedInstanceStateRestore()
         espera(20)
-        assertTrue(antes >= 0)
         assertEquals(Ruta.Editor("e32"), Navegador.principal!!.actual)
         assertEquals(2, Navegador.principal!!.pila.size)
-        val lugar = app.posiciones.de("${r.base.name}/e32")!!
+        val lugar = app.posiciones.de(clave)!!
         assertEquals(largo.indexOf("número 80 ") + 4, lugar.ini)
         assertTrue("a la vista: ${lugar.arriba}", lugar.arriba in largo.indexOf("número 60 ")..largo.indexOf("número 81 "))
         // Sigue escribiendo donde iba.

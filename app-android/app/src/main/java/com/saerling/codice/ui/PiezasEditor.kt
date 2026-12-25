@@ -206,7 +206,7 @@ private fun FichaBreve(pr: Proyecto, e: Entidad, alAbrir: (String) -> Unit, alCo
         if (vinculos.isNotEmpty()) {
             Text("Relaciones", style = Tipo.pestana, color = p.texto, modifier = Modifier.padding(top = 4.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                vinculos.forEach { (r, o) -> Chip(if (r.a == e.id) "${t(r.tipo)} ${o.nombre}" else "${o.nombre}: ${t(r.tipo).lowercase()}") { alAbrir(o.id) } }
+                vinculos.forEach { (r, o) -> Chip(if (r.a == e.id) t(r.tipo) + (if (r.tipo.endsWith(" de") || r.tipo.endsWith(" a")) " " else ": ") + o.nombre else "${o.nombre}: ${t(r.tipo).lowercase()}") { alAbrir(o.id) } }
             }
         }
         Spacer(Modifier.height(2.dp))
