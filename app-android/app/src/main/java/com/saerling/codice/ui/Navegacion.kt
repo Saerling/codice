@@ -1,5 +1,7 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.Saver
 import com.saerling.codice.datos.Proyecto
@@ -304,6 +306,7 @@ fun Pantalla(nav: Navegador, r: Ruta) {
  * Tablet y PC (≥ 840 dp): el editor y, a la derecha, el mundo o la Musa. Desde 1100 dp cabe además el manuscrito a la
  * izquierda. Con el modo foco queda solo la hoja.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
     val p = nord
@@ -321,12 +324,15 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 300.dp else 340.dp).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth().padding(if (ES_PC) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(if (ES_PC) 3.dp else 6.dp)) {
+            val pestanas: @Composable () -> Unit = {
                 if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
                 Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
                 Chip(if (ES_PC) "Tiempo" else "Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
                 if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
+            // En el PC, si no caben en una línea, la última baja a la siguiente.
+            if (ES_PC) FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
+            else Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = panel != 3 && derecha.pila.size > 1) { derecha.atras() }
                 if (panel == 3) PanelMargen(nav, ruta.escenaId) else Pantalla(derecha, derecha.actual)
