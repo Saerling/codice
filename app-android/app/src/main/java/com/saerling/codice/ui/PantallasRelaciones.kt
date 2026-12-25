@@ -111,7 +111,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     var escala by remember { mutableFloatStateOf(1f) }
     var desplazar by remember { mutableStateOf(Offset.Zero) }
     val a = app()
-    val medidor = rememberTextMeasurer()
+    val medidor = rememberTextMeasurer(cacheSize = 128)
     // Las fotos de las fichas, ya reducidas.
     val fotos by produceState<Map<String, ImageBitmap>>(emptyMap(), ids, pr.entidades) {
         value = withContext(Dispatchers.IO) { ids.mapNotNull { id -> pr.entidad(id)?.imagen?.takeIf { it.isNotBlank() }?.let { img -> cargarMiniatura(a.repo.archivo(img), 160)?.asImageBitmap()?.let { id to it } } }.toMap() }
@@ -139,7 +139,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
             .pointerInput(posiciones, escala, desplazar) {
                 detectTapGestures { toque ->
                     val c = Offset(size.width / 2f, size.height / 2f)
-                    encajar(posiciones, size.width.toFloat(), size.height.toFloat()).entries.firstOrNull { (_, pos) -> ((c + desplazar + pos * escala) - toque).getDistance() < 24.dp.toPx() }?.let { abrir(it.key) }
+                    encajar(posiciones, size.width.toFloat(), size.height.toFloat()).mapValues { (_, pos) -> ((c + desplazar + pos * escala) - toque).getDistance() }.minByOrNull { it.value }?.takeIf { it.value < 24.dp.toPx() * escala.coerceIn(1f, 1.4f) }?.let { abrir(it.key) }
                 }
             },
     ) {
@@ -156,10 +156,18 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                 ocupado.add(Rect(pos, radio))
                 nombres[id]?.let { ocupado.add(Rect(pos + Offset(-it.size.width / 2f - m, radio + 3.dp.toPx()), Size(it.size.width + 2 * m, it.size.height.toFloat()))) }
             }
+            val porPar = aristas.distinct().groupBy { setOf(it.first, it.second) }
             val letreros = ArrayList<Triple<Offset, Offset, String>>()
-            aristas.forEach { (x, y, tipo) ->
-                val pa = sitios[x] ?: return@forEach
-                val pb = sitios[y] ?: return@forEach
+            aristas.distinct().forEach { (x, y, tipo) ->
+                val pa0 = sitios[x] ?: return@forEach
+                val pb0 = sitios[y] ?: return@forEach
+                // Dos vínculos entre las mismas fichas: líneas paralelas y un solo letrero con los dos nombres.
+                val hermanas = porPar.getValue(setOf(x, y))
+                val k = hermanas.indexOfFirst { it.first == x && it.second == y && it.third == tipo }
+                val (i0, f0) = if (x < y) pa0 to pb0 else pb0 to pa0
+                val lado = (f0 - i0).let { Offset(-it.y, it.x) / it.getDistance().coerceAtLeast(1f) } * ((k - (hermanas.size - 1) / 2f) * 6.dp.toPx())
+                val pa = pa0 + lado
+                val pb = pb0 + lado
                 val romance = tipo in VINCULOS_ROMANCE
                 val color = when { romance -> p.rojo; tipo in VINCULOS_FAMILIA -> p.verde; tipo.contains("Enemig") || tipo.contains("Rival") -> p.naranja; else -> p.borde }
                 drawLine(color, pa, pb, strokeWidth = 1.5.dp.toPx(), pathEffect = if (tipo.contains("Ex") || tipo.contains("no correspondido")) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null)
@@ -170,10 +178,10 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                     val punta = pb - d * (radio + if (d.y < -0.35f) 24.dp.toPx() else 3.dp.toPx()); val l = 9.dp.toPx(); val n = Offset(-d.y, d.x) * (l * 0.5f)
                     drawPath(Path().apply { moveTo(punta.x, punta.y); (punta - d * l + n).let { lineTo(it.x, it.y) }; (punta - d * l - n).let { lineTo(it.x, it.y) }; close() }, color)
                 }
-                letreros.add(Triple(pa, pb, tipo))
+                if (k == 0) letreros.add(Triple(pa0, pb0, hermanas.map { t(it.third) }.distinct().joinToString(" · ")))
             }
             for ((pa, pb, tipo) in letreros) {
-                val tx = medidor.measure(t(tipo), Tipo.diminuto.copy(color = p.texto2))
+                val tx = medidor.measure(tipo, Tipo.diminuto.copy(color = p.texto2))
                 val caja = listOf(0.5f, 0.4f, 0.6f, 0.32f, 0.68f).firstNotNullOfOrNull { k ->
                     val medio = pa + (pb - pa) * k
                     Rect(medio - Offset(tx.size.width / 2f + m, tx.size.height / 2f + m / 4), Size(tx.size.width + 2 * m, tx.size.height + m / 2)).takeIf { r -> ocupado.none { it.overlaps(r) } }

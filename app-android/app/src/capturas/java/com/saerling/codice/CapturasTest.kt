@@ -206,7 +206,7 @@ class CapturasTest {
         fun v(a: String, t: String, b: String) = com.saerling.codice.datos.Relacion("$a$t$b", a, b, t)
         app.repo.actualizar { pr -> pr.copy(portada = app.repo.guardarImagen(foto, "png"), entidades = pr.entidades.map { if (it.id == "kaelen") it.copy(imagen = app.repo.guardarImagen(foto, "png")) else it } + gente,
             ajustes = pr.ajustes.copy(fechaLimite = java.time.LocalDate.now().plusDays(90).toString(), descanso = listOf(7)),
-            relaciones = listOf(v("ilse", "Mentor de", "kaelen"), v("kaelen", "Rivales", "tobias"), v("zAbel", "Pareja", "zNora"), v("zAbel", "Padre o madre de", "zTomás"), v("zNora", "Padre o madre de", "zTomás"), v("zAbel", "Padre o madre de", "zAda"), v("zNora", "Padre o madre de", "zAda"),
+            relaciones = listOf(v("ilse", "Mentor de", "kaelen"), v("kaelen", "Rivales", "tobias"), v("tobias", "Amigos", "kaelen"), v("zAbel", "Pareja", "zNora"), v("zAbel", "Padre o madre de", "zTomás"), v("zNora", "Padre o madre de", "zTomás"), v("zAbel", "Padre o madre de", "zAda"), v("zNora", "Padre o madre de", "zAda"),
                 v("zTomás", "Pareja", "zLía"), v("zTomás", "Padre o madre de", "kaelen"), v("zLía", "Padre o madre de", "kaelen"), v("zTomás", "Adoptó a", "zBruno"), v("zAda", "Maestro de", "kaelen"))) }
         rule.mainClock.autoAdvance = false
         var actual by mutableStateOf<Ruta>(Ruta.Relaciones(1))
