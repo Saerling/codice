@@ -86,7 +86,7 @@ class Ventana(private val app: CodiceApp) {
     private fun soltar() { fijada = false; estado.placement = antes }
     fun fijar(si: Boolean) { if (si) { if (estado.placement != WindowPlacement.Fullscreen) alternarPantallaCompleta(); fijada = true } else if (fijada) soltar() }
 
-    fun salir() { abierta = false }
+    fun salir() { Cierre.paso("cerrar la ventana", 12) { guardarTodo(app) }; abierta = false }
 
     fun recordar() {
         p.setProperty("max", "${estado.placement == WindowPlacement.Maximized || (estado.placement == WindowPlacement.Fullscreen && antes == WindowPlacement.Maximized)}")
@@ -190,9 +190,11 @@ fun main(args: Array<String>) {
     // La ventana ya se cerró y el editor dejó su texto en el repositorio: se guarda y se sincroniza.
     v.recordar()
     guardarTodo(app)
+    Cierre.paso("sincronizar", 60)
     UnaSola.cerrando()
     if (app.preferencias.actual.carpetaSync.isNotBlank()) runBlocking { withTimeoutOrNull(20_000) { runCatching { Respaldos.sincronizar(app) } } }
     runBlocking { withTimeoutOrNull(20_000) { CopiaNube.siHaceFalta(app, 0) } }
+    Cierre.paso("apagar la Musa y salir", 6)
     app.motor.liberar()
     exitProcess(0)
 }
