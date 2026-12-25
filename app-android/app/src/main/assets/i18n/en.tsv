@@ -365,7 +365,6 @@ Parte (I, II…)	Part (I, II…)
 Parte a la que pertenece (vacío = ninguna)	Part it belongs to (empty = none)
 Pasado	Past
 Peligro	Danger
-Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.	Pinch to zoom, drag to move and tap a character to open their profile.
 Permite a Códice instalar apps y vuelve a tocar el botón.	Allow Códice to install apps and tap the button again.
 Personaje	Character
 Personajes	Characters
@@ -805,3 +804,4 @@ para escribir {} en un día	to write {} in one day
 A tu ritmo de ahora ({} al día) terminas el {}, un día antes.	At your current pace ({} a day) you finish on {}, one day early.
 A tu ritmo de ahora ({} al día) terminas el {}, un día después.	At your current pace ({} a day) you finish on {}, one day late.
 {} palabras en un día.	{} words in one day.
+Pellizca para acercar y leer todos los vínculos, arrastra para mover y toca un personaje para abrir su ficha.	Pinch to zoom in and read every link, drag to move and tap a character to open its entry.

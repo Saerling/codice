@@ -99,7 +99,7 @@ fun Paleta.conLuz(): Paleta {
     val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else 0.72f)
     val ctl = texto.copy(alpha = if (claro) 0.09f else 0.11f)
     val ext = l.extremos()
-    val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta)
+    val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta + ctl.compositeOver(solidoTarjeta))
     fun leer(c: Color) = base.legible(c)
     return base.copy(
         luz = l, luzViva = viva, tarjeta = t, control = ctl, solido = solidoTarjeta, vidrio = (if (claro) solidoTarjeta else lerp(solidoTarjeta, texto, 0.05f)).copy(alpha = 0.97f),

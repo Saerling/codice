@@ -2,7 +2,6 @@ package com.saerling.codice
 
 import com.saerling.codice.datos.NotaMargen
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
@@ -173,7 +172,9 @@ class CapturasTest {
     }
 
     /** Notas al margen, rayas, sinónimos y corrector dentro de la escena. */
-    @Test fun editorRevision() {
+    @Test fun editorRevision() = revision("1-dia", "veladia")
+    @Test fun editorRevisionNoche() = revision("1-noche", "velanoche")
+    private fun revision(pref: String, tema: String) {
         Muestra.llenar(app)
         app.repo.actualizar { it.copy(avisos = emptyList()) }
         val t = app.repo.texto("e32").replace("—dijo Ilse—. El", "- dijo Ilse-. El") + "\nLa runa se apagó de repente y el tayer quedó a oscuras."
@@ -184,17 +185,17 @@ class CapturasTest {
             NotaMargen("n3", "Cambiar el nombre de la runa", "patrón", t.indexOf("patrón"), 3, 3, hecha = true),
         )) }
         rule.mainClock.autoAdvance = false
-        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32")) } }
+        rule.setContent { TemaCodice(tema) { Principal(Ruta.Editor("e32")) } }
         fun toca(donde: String, mas: Int = 2) {
             rule.onNode(hasSetTextAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetSelection) { it(t.indexOf(donde) + mas, t.indexOf(donde) + mas, false) }
             avisa(); espera(20)
         }
         rule.onNode(hasSetTextAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
         espera(30)
-        toca("- dijo", 1); foto("1-dia-editorraya")
-        toca("tayer"); foto("1-dia-editorcorrector")
-        toca("apagó"); rule.onNodeWithText("Sinónimos").performClick(); avisa(); espera(6); foto("1-dia-editorsinonimos")
-        toca("hilo de luz"); rule.onAllNodesWithContentDescription("Nota al margen")[0].performClick(); avisa(); espera(8); foto("1-dia-editornotas")
+        toca("- dijo", 1); foto("$pref-editorraya")
+        toca("tayer"); foto("$pref-editorcorrector")
+        toca("apagó"); rule.onNodeWithText("Sinónimos").performClick(); avisa(); espera(6); foto("$pref-editorsinonimos")
+        toca("hilo de luz"); rule.onAllNodesWithContentDescription("Nota al margen")[0].performClick(); avisa(); espera(8); foto("$pref-editornotas")
     }
 
     /** Una familia de tres generaciones, la portada, la fecha límite y el reto a la medida. */
@@ -205,15 +206,15 @@ class CapturasTest {
         fun v(a: String, t: String, b: String) = com.saerling.codice.datos.Relacion("$a$t$b", a, b, t)
         app.repo.actualizar { pr -> pr.copy(portada = app.repo.guardarImagen(foto, "png"), entidades = pr.entidades.map { if (it.id == "kaelen") it.copy(imagen = app.repo.guardarImagen(foto, "png")) else it } + gente,
             ajustes = pr.ajustes.copy(fechaLimite = java.time.LocalDate.now().plusDays(90).toString(), descanso = listOf(7)),
-            relaciones = pr.relaciones + listOf(v("zAbel", "Pareja", "zNora"), v("zAbel", "Padre o madre de", "zTomás"), v("zNora", "Padre o madre de", "zTomás"), v("zAbel", "Padre o madre de", "zAda"), v("zNora", "Padre o madre de", "zAda"),
+            relaciones = listOf(v("ilse", "Mentor de", "kaelen"), v("kaelen", "Rivales", "tobias"), v("zAbel", "Pareja", "zNora"), v("zAbel", "Padre o madre de", "zTomás"), v("zNora", "Padre o madre de", "zTomás"), v("zAbel", "Padre o madre de", "zAda"), v("zNora", "Padre o madre de", "zAda"),
                 v("zTomás", "Pareja", "zLía"), v("zTomás", "Padre o madre de", "kaelen"), v("zLía", "Padre o madre de", "kaelen"), v("zTomás", "Adoptó a", "zBruno"), v("zAda", "Maestro de", "kaelen"))) }
         rule.mainClock.autoAdvance = false
         var actual by mutableStateOf<Ruta>(Ruta.Relaciones(1))
         rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
         espera(); foto("1-dia-arbolfamilia")
         fun ir(r: Ruta, n: String) { rule.runOnUiThread { actual = r; Snapshot.sendApplyNotifications() }; espera(); foto(n) }
-        ir(Ruta.Relaciones(0), "1-dia-mapafotos"); ir(Ruta.Ficha("kaelen"), "1-dia-fichavinculos"); ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty()), "1-dia-exportarportada"); ir(Ruta.Progreso, "1-dia-progresometa")
-        rule.onNodeWithText("Los días que descansas").performScrollTo(); avisa(); espera(5); foto("1-dia-progresofecha")
+        ir(Ruta.Relaciones(0), "1-dia-mapafotos"); ir(Ruta.Ficha("ilse"), "1-dia-fichavinculos"); ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty()), "1-dia-exportarportada"); ir(Ruta.Progreso, "1-dia-progresometa")
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 1300f) }; avisa(); espera(8); foto("1-dia-progresofecha")
         rule.onNodeWithText("Reto").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); avisa(); espera(5)
         rule.onNodeWithText("Uno a tu medida").performClick(); avisa(); espera(5); rule.onNode(isDialog()).captureRoboImage("build/capturas/1-dia-reto.png")
     }

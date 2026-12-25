@@ -91,11 +91,14 @@ fun PantallaRelaciones(nav: Navegador, modoInicial: Int) {
     }
 }
 
-/** Cuánto se abre el dibujo para llenar el cuadro sin que los puntos toquen el borde. */
-private fun encaje(pos: Map<String, Offset>, ancho: Float, alto: Float): Float {
-    val x = pos.values.maxOf { kotlin.math.abs(it.x) }.coerceAtLeast(1f)
-    val y = pos.values.maxOf { kotlin.math.abs(it.y) }.coerceAtLeast(1f)
-    return minOf(ancho * 0.36f / x, alto * 0.38f / y, 2.6f)
+/** Reparte el grafo por todo el lienzo: centrado, y cada eje a su medida, para que quepan los nombres y los letreros. */
+private fun encajar(pos: Map<String, Offset>, ancho: Float, alto: Float): Map<String, Offset> {
+    if (pos.isEmpty()) return pos
+    val x0 = pos.values.minOf { it.x }; val x1 = pos.values.maxOf { it.x }
+    val y0 = pos.values.minOf { it.y }; val y1 = pos.values.maxOf { it.y }
+    val fx = minOf(ancho * 0.76f / (x1 - x0).coerceAtLeast(1f), 2.6f)
+    val fy = minOf(alto * 0.78f / (y1 - y0).coerceAtLeast(1f), 2.6f)
+    return pos.mapValues { (_, o) -> Offset((o.x - (x0 + x1) / 2) * fx, (o.y - (y0 + y1) / 2) * fy) }
 }
 
 /** Grafo de fuerzas: cada ficha es un punto; arrastra con dos dedos para mover y acercar. */
@@ -136,36 +139,50 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
             .pointerInput(posiciones, escala, desplazar) {
                 detectTapGestures { toque ->
                     val c = Offset(size.width / 2f, size.height / 2f)
-                    posiciones.entries.firstOrNull { (_, pos) -> ((c + desplazar + pos * (escala * encaje(posiciones, size.width.toFloat(), size.height.toFloat()))) - toque).getDistance() < 24.dp.toPx() }?.let { abrir(it.key) }
+                    encajar(posiciones, size.width.toFloat(), size.height.toFloat()).entries.firstOrNull { (_, pos) -> ((c + desplazar + pos * escala) - toque).getDistance() < 24.dp.toPx() }?.let { abrir(it.key) }
                 }
             },
     ) {
         val centro = Offset(size.width / 2f, size.height / 2f) + desplazar
-        withTransform({ translate(centro.x, centro.y); scale(escala, escala, Offset.Zero) }) {
-            val abre = encaje(posiciones, size.width, size.height)
-            val radio = 22.dp.toPx()
-            aristas.forEachIndexed { i, (x, y, tipo) ->
-                val pa = (posiciones[x] ?: return@forEachIndexed) * abre
-                val pb = (posiciones[y] ?: return@forEachIndexed) * abre
+        // Al acercar se separan las fichas, pero la letra no crece: así van cabiendo más letreros.
+        withTransform({ translate(centro.x, centro.y) }) {
+            val sitios = encajar(posiciones, size.width, size.height).mapValues { it.value * escala }
+            val radio = 22.dp.toPx() * escala.coerceIn(0.7f, 1.4f)
+            val m = 6.dp.toPx()
+            val nombres = sitios.mapNotNull { (id, _) -> pr.entidad(id)?.let { id to medidor.measure(it.nombre, Tipo.pequeno.copy(color = p.texto, textAlign = TextAlign.Center)) } }.toMap()
+            // Lo que ya está ocupado: cada círculo y su nombre. Un letrero que lo tape no se dibuja.
+            val ocupado = ArrayList<Rect>()
+            sitios.forEach { (id, pos) ->
+                ocupado.add(Rect(pos, radio))
+                nombres[id]?.let { ocupado.add(Rect(pos + Offset(-it.size.width / 2f - m, radio + 3.dp.toPx()), Size(it.size.width + 2 * m, it.size.height.toFloat()))) }
+            }
+            val letreros = ArrayList<Triple<Offset, Offset, String>>()
+            aristas.forEach { (x, y, tipo) ->
+                val pa = sitios[x] ?: return@forEach
+                val pb = sitios[y] ?: return@forEach
                 val romance = tipo in VINCULOS_ROMANCE
                 val color = when { romance -> p.rojo; tipo in VINCULOS_FAMILIA -> p.verde; tipo.contains("Enemig") || tipo.contains("Rival") -> p.naranja; else -> p.borde }
                 drawLine(color, pa, pb, strokeWidth = 1.5.dp.toPx(), pathEffect = if (tipo.contains("Ex") || tipo.contains("no correspondido")) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null)
                 // La punta dice hacia quién va: «Maestro de» no es lo mismo de un lado que del otro.
                 if (vinculoConSentido(tipo)) {
                     val d = (pb - pa).let { it / it.getDistance().coerceAtLeast(1f) }
-                    val punta = pb - d * (radio + 3.dp.toPx()); val l = 9.dp.toPx(); val n = Offset(-d.y, d.x) * (l * 0.5f)
+                    // Si llega por debajo, la punta va antes del nombre, que la taparía.
+                    val punta = pb - d * (radio + if (d.y < -0.35f) 24.dp.toPx() else 3.dp.toPx()); val l = 9.dp.toPx(); val n = Offset(-d.y, d.x) * (l * 0.5f)
                     drawPath(Path().apply { moveTo(punta.x, punta.y); (punta - d * l + n).let { lineTo(it.x, it.y) }; (punta - d * l - n).let { lineTo(it.x, it.y) }; close() }, color)
                 }
-                // Los letreros van a distinta altura para no taparse, cada uno sobre su propia píldora.
-                val medio = pa + (pb - pa) * (if (i % 2 == 0) 0.42f else 0.6f)
-                val tx = medidor.measure(t(tipo), Tipo.diminuto.copy(color = p.texto2))
-                val esq = medio - Offset(tx.size.width / 2f, tx.size.height / 2f)
-                val m = 6.dp.toPx()
-                drawRoundRect(p.solido, esq - Offset(m, m / 4), Size(tx.size.width + 2 * m, tx.size.height + m / 2), CornerRadius(tx.size.height.toFloat()))
-                drawText(tx, topLeft = esq)
+                letreros.add(Triple(pa, pb, tipo))
             }
-            posiciones.forEach { (id, pos0) ->
-                val pos = pos0 * abre
+            for ((pa, pb, tipo) in letreros) {
+                val tx = medidor.measure(t(tipo), Tipo.diminuto.copy(color = p.texto2))
+                val caja = listOf(0.5f, 0.4f, 0.6f, 0.32f, 0.68f).firstNotNullOfOrNull { k ->
+                    val medio = pa + (pb - pa) * k
+                    Rect(medio - Offset(tx.size.width / 2f + m, tx.size.height / 2f + m / 4), Size(tx.size.width + 2 * m, tx.size.height + m / 2)).takeIf { r -> ocupado.none { it.overlaps(r) } }
+                } ?: continue
+                ocupado.add(caja)
+                drawRoundRect(p.solido, caja.topLeft, caja.size, CornerRadius(tx.size.height.toFloat()))
+                drawText(tx, topLeft = caja.topLeft + Offset(m, m / 4))
+            }
+            sitios.forEach { (id, pos) ->
                 val e = pr.entidad(id) ?: return@forEach
                 drawCircle(p.solido, radio, pos)
                 drawCircle((colores[id] ?: p.acento).copy(alpha = 0.35f), radio, pos)
@@ -180,15 +197,14 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                     val inicial = medidor.measure(e.nombre.take(1).uppercase(), Tipo.fuerte.copy(color = p.texto))
                     drawText(inicial, topLeft = pos - Offset(inicial.size.width / 2f, inicial.size.height / 2f))
                 }
-                val nombre = medidor.measure(e.nombre, Tipo.pequeno.copy(color = p.texto, textAlign = TextAlign.Center))
+                val nombre = nombres[id] ?: return@forEach
                 val bajo = pos + Offset(-nombre.size.width / 2f, radio + 3.dp.toPx())
-                val m = 6.dp.toPx()
                 drawRoundRect(p.solido, bajo - Offset(m, 0f), Size(nombre.size.width + 2 * m, nombre.size.height.toFloat()), CornerRadius(nombre.size.height.toFloat()))
                 drawText(nombre, topLeft = bajo)
             }
         }
     }
-    Text("Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.", style = Tipo.diminuto, color = nord.tenue, modifier = Modifier.padding(top = 8.dp))
+    Text("Pellizca para acercar y leer todos los vínculos, arrastra para mover y toca un personaje para abrir su ficha.", style = Tipo.diminuto, color = nord.tenue, modifier = Modifier.padding(top = 8.dp))
 }
 
 /** Disposición por fuerzas (Fruchterman-Reingold sencillo), estable para los mismos datos. */
