@@ -29,6 +29,8 @@ class EditorSeguroTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val app get() = rule.activity.application as CodiceApp
     private fun espera(n: Int = 10) = repeat(n) { rule.mainClock.advanceTimeBy(100); Thread.sleep(20) }
+    /** Lo que cambió un toque llega a la pantalla (las pruebas no dejan correr solo el hilo principal). */
+    private fun avisa() = rule.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
 
     private fun recorrido() {
         Muestra.llenar(app)
@@ -87,7 +89,7 @@ class EditorSeguroTest {
         espera()
         rule.runOnUiThread { Navegador.principal!!.raiz(Ruta.Manuscrito); Navegador.principal!!.ir(Ruta.Editor("e32")) }
         espera(20)
-        val campo = { rule.onNode(hasSetTextAction() and hasText("Párrafo número 80", substring = true)) }
+        val campo = { rule.onNode(hasSetTextAction() and hasText("Párrafo número 79", substring = true)) }
         campo().performTextInput("AQUÍ")
         espera(4)
         assertEquals(largo.replace("número 80 ", "AQUÍnúmero 80 "), textoDe(campo()))
@@ -104,10 +106,10 @@ class EditorSeguroTest {
         campo().performTextInput("!")
         espera(4)
         assertTrue("AQUÍ!número 80 " in textoDe(campo()))
-        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(4)
-        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(4)
+        rule.onNodeWithContentDescription("Deshacer").performClick(); avisa(); espera(4)
+        rule.onNodeWithContentDescription("Deshacer").performClick(); avisa(); espera(4)
         assertEquals(largo, textoDe(campo()))
-        rule.onNodeWithContentDescription("Rehacer").performClick(); espera(4)
+        rule.onNodeWithContentDescription("Rehacer").performClick(); avisa(); espera(4)
         assertTrue("AQUÍnúmero 80 " in textoDe(campo()))
     }
 
@@ -120,13 +122,13 @@ class EditorSeguroTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32", "Ilse")) } }
         espera()
-        rule.onNodeWithText("Reemplazar").performClick(); espera(4)
+        rule.onNodeWithText("Reemplazar").performClick(); avisa(); espera(4)
         rule.onNode(hasSetTextAction() and hasText("")).performTextInput("Berta")
         espera(4)
-        rule.onNodeWithText("Todo").performClick(); espera(14)
+        rule.onNodeWithText("Todo").performClick(); avisa(); espera(14)
         assertEquals(antes.replace("Ilse", "Berta"), r.texto("e32"))
         assertTrue(r.versiones("e32").any { it.nota == "antes de cambiar" })
-        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(14)
+        rule.onNodeWithContentDescription("Deshacer").performClick(); avisa(); espera(14)
         assertEquals(antes, r.texto("e32"))
     }
 

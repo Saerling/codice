@@ -40,7 +40,7 @@ jobs:
           mkdir -p app/build/capturas && cd app/build/capturas
           printf '# Capturas de Códice\n\nCompilación %s, commit %s.\n\n' "${{ github.run_number }}" "${GITHUB_SHA::7}" > README.md
           for f in *.webp *.png; do [ -f "$f" ] && printf '### %s\n\n<img src="%s" width="320">\n\n' "${f%.*}" "$f" >> README.md; done
-          grep -E "^e: |^w: .*error|FAILED|BUILD|What went wrong|Exception|Error:|at com.saerling" ../../../capturas.log | head -80 > registro.txt || true
+          grep -E "^e: |^w: .*error|FAILED|BUILD|What went wrong|Exception|Error:|at com.saerling|Reason|Failed to|expected:" ../../../capturas.log | head -80 > registro.txt || true
           git init -q -b capturas
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

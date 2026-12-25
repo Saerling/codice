@@ -79,8 +79,8 @@ internal fun BarraBuscar(
         }
         if (cambiando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Campo(nuevo, alNuevo, t("Cambiar por"), Modifier.weight(1f), icono = Iconos.pluma)
-            Boton("Cambiar", pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiar)
-            Boton("Todo", principal = true, pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiarTodo)
+            Boton(if (nuevo.isEmpty()) "Quitar" else "Cambiar", pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiar)
+            Boton("Todo", principal = nuevo.isNotEmpty(), pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiarTodo)
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(t("Reemplazar"), elegido(cambiando)) { cambiando = !cambiando }

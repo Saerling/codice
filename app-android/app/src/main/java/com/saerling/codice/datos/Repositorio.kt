@@ -110,7 +110,9 @@ class Repositorio(
     /** Cuántas escenas hay en disco y cuántas se pueden leer (para la pantalla de ayuda). */
     fun escenasLegibles(): Pair<Int, Int> {
         val todas = carpetaEscenas.listFiles { f -> f.extension == "md" }.orEmpty()
-        return todas.count { !almacen.leer(it).isNullOrBlank() } to todas.size
+        val textos = todas.map { almacen.leer(it) }
+        // Las vacías no cuentan: no hay nada que rescatar en ellas.
+        return textos.count { !it.isNullOrBlank() } to textos.count { it == null || it.isNotBlank() }
     }
 
     /** Rehace un proyecto ilegible con las escenas que sí se leen. El archivo dañado se queda aparte. */

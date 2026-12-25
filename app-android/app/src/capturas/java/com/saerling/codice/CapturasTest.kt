@@ -58,6 +58,8 @@ class CapturasTest {
     }
 
     private fun espera(n: Int = 12) = repeat(n) { rule.mainClock.advanceTimeBy(200); Thread.sleep(30) }
+    /** Lo que cambió un toque llega a la pantalla (las pruebas no dejan correr solo el hilo principal). */
+    private fun avisa() = rule.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
     private fun foto(nombre: String) = rule.onRoot().captureRoboImage("build/capturas/$nombre.png")
 
     private fun recorrer(pref: String, tema: String, cuales: (String) -> Boolean = { true }) {
@@ -132,8 +134,8 @@ class CapturasTest {
         var actual by mutableStateOf<Ruta>(Ruta.Manuscrito)
         rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
         espera()
-        rule.onNodeWithText("Tablero").performClick(); rule.runOnUiThread { Snapshot.sendApplyNotifications() }; espera(8); foto("1-dia-tablero")
-        rule.onNodeWithText("Escaleta").performClick(); rule.runOnUiThread { Snapshot.sendApplyNotifications() }; espera(8); foto("1-dia-escaleta")
+        rule.onNodeWithText("Tablero").performClick(); avisa(); espera(8); foto("1-dia-tablero")
+        rule.onNodeWithText("Escaleta").performClick(); avisa(); espera(8); foto("1-dia-escaleta")
         rule.runOnUiThread { actual = Ruta.LineaTiempo; Snapshot.sendApplyNotifications() }
         espera()
         rule.onNodeWithContentDescription("Nuevo evento").performClick()
@@ -158,12 +160,12 @@ class CapturasTest {
         var actual by mutableStateOf<Ruta>(Ruta.Editor("e32", "Ilse"))
         rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
         espera()
-        rule.onNodeWithContentDescription("Siguiente").performClick(); espera(5)
-        rule.onNodeWithText("Reemplazar").performClick(); espera(5); foto("1-dia-editorbuscar")
+        rule.onNodeWithContentDescription("Siguiente").performClick(); avisa(); espera(5)
+        rule.onNodeWithText("Reemplazar").performClick(); avisa(); espera(5); foto("1-dia-editorbuscar")
         rule.runOnUiThread { actual = Ruta.Editor("e32"); Snapshot.sendApplyNotifications() }
         espera()
-        rule.onNodeWithContentDescription("Ver una ficha").performClick(); espera(6); foto("1-dia-editorfichas")
-        rule.onAllNodesWithText("Ilse")[0].performClick(); espera(6); foto("1-dia-editorficha")
+        rule.onNodeWithContentDescription("Ver una ficha").performClick(); avisa(); espera(6); foto("1-dia-editorfichas")
+        rule.onAllNodesWithText("Ilse")[0].performClick(); avisa(); espera(6); foto("1-dia-editorficha")
     }
 
     @Test fun ilegible() {
