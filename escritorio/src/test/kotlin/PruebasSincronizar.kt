@@ -42,7 +42,7 @@ class PruebasSincronizar {
         val r = Respaldos.sincronizar(app)
         assertTrue(r, r.startsWith("Sincronizado."))
         assertTrue(f.length() > 1000)
-        assertTrue(dir.list()!!.any { ".dañado-" in it })
+        assertTrue(dir.list()!!.any { ".cortado-" in it })
         val escena = app.repo.actual.capitulos.first().escenas.first().id
         assertTrue(app.repo.texto(escena).length > 50)
         assertTrue(Repositorio(app.repo.base, app.alcance, Almacen()).texto(escena).length > 50)

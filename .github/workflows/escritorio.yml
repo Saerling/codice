@@ -23,6 +23,7 @@ jobs:
     container: registry.fedoraproject.org/fedora:45
     env:
       CODICE_BUILD: ${{ github.run_number }}
+      LC_ALL: C.UTF-8
       SOLO: ${{ contains(github.event.head_commit.message, '[solo pruebas]') && 'si' || '' }}
       MUSA: ${{ inputs.musa || contains(github.event.head_commit.message, '[musa]') }}
     steps:

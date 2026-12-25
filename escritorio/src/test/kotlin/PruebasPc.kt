@@ -66,11 +66,14 @@ class PruebasPc {
                 "recurso simple estatica" to { androidx.compose.ui.text.platform.Font("font/instrument_serif.ttf") },
                 "recurso peso" to { androidx.compose.ui.text.platform.Font("font/literata.ttf", normal, recto, peso) },
                 "recurso peso estatica" to { androidx.compose.ui.text.platform.Font("font/instrument_serif.ttf", normal, recto, peso) },
+                "id con barras" to { androidx.compose.ui.text.platform.Font("a|400|x", { b }, normal, recto, peso) },
+                "id con ruta" to { androidx.compose.ui.text.platform.Font("font/a.ttf", { b }, normal, recto, peso) },
                 "envoltura" to { androidx.compose.ui.text.font.Font(R.font.literata) },
             )
             casos.forEach { (n, f) ->
                 val e = runCatching { runBlocking { androidx.compose.ui.text.font.createFontFamilyResolver().preload(androidx.compose.ui.text.font.FontFamily(f())) } }.exceptionOrNull()
-                println("PRUEBA $n: ${e ?: "bien"} ← ${e?.cause} ${e?.stackTrace?.take(4)?.joinToString(" < ")}")
+                val o = androidx.compose.ui.text.font.createFontFamilyResolver().resolve(androidx.compose.ui.text.font.FontFamily(f())).value
+                println("PRUEBA $n: ${e ?: "bien"} → " + o.javaClass.declaredFields.joinToString { c -> c.isAccessible = true; val x = c.get(o); "${c.name}=" + ((x as? org.jetbrains.skia.Typeface)?.familyName ?: x) })
             }
         }
         (FUENTES.filter { it.recurso != null }.map { it.clave to it.familia } + ("Geist" to com.saerling.codice.ui.Geist) + ("Serif" to com.saerling.codice.ui.Serif)).forEach { (n, fam) ->

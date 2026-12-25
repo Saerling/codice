@@ -109,7 +109,7 @@ object Respaldos {
                     val tmp = abrir(remoto)
                     if (tmp == null) {
                         // Se aparta y se vuelve a escribir desde aquí; el otro equipo conserva lo suyo y lo volverá a dejar.
-                        remoto.renameTo("$id.codice.dañado-$ahora")
+                        remoto.renameTo("$id.codice.cortado-$ahora")
                         remoto = null
                     } else try { fusionar(id, tmp) } finally { tmp.deleteRecursively() }
                 }

@@ -53,6 +53,7 @@ jobs:
     timeout-minutes: 30
     env:
       CODICE_BUILD: ${{ github.run_number }}
+      LC_ALL: C.UTF-8
     defaults:
       run:
         shell: bash
