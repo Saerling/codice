@@ -100,6 +100,7 @@ Compilación aparte de Gradle (Compose Multiplatform para Linux, JDK 25) que usa
 
 - `src/main/kotlin/compat/`: lo justo de `android.*` para que el código compartido compile (Context, Uri, Bitmap, WorkManager…).
 - `src/main/kotlin/reemplazos/`: la versión de Linux de lo que en Android depende del sistema. `build.gradle.kts` excluye el archivo original: `CifradorKeystore` → llavero de GNOME, `formato/Pdf` → PDFBox, `MotorLocal` y `GestorModelo` → LiteRT-LM para la JVM, `Corrector` → Hunspell, `Actualizador` → `.rpm` con `dnf`, lápiz → lectura con la Musa, `ui/Plataforma.kt` → `PlataformaPc.kt`.
+- `ui/Pc.kt` (en `app-android`, solo actúa con `ES_PC` y la ventana desde 1064 dp): menú lateral, Mundo en columnas, panel «Margen» del editor, libro a dos páginas y «Buscar…» (Ctrl + K).
 - `src/main/kotlin/escritorio/`: la ventana, los atajos, los diálogos de archivos, los avisos y la regla de un solo Códice abierto a la vez.
 - `src/main/resources/escritorio/{es,en,pt}.tsv`: textos que cambian en el PC («toca» → «haz clic»).
 - `paquete/`: el `.rpm`. `pruebas/`: instala el paquete en un Fedora limpio y lo usa con teclado y ratón; las capturas quedan en la rama `capturas-escritorio`.
