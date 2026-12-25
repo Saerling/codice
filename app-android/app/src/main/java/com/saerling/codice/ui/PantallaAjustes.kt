@@ -61,6 +61,7 @@ fun PantallaAjustes(nav: Navegador) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Ajustes"), volver = { nav.atras() }, textoVolver = t("Escritorio"))
 
+        val tarjetas: @Composable () -> Unit = {
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Proyecto"), Modifier.padding(bottom = 8.dp))
             Campo(titulo, { titulo = it }, t("Título"), Modifier.fillMaxWidth())
@@ -140,6 +141,8 @@ fun PantallaAjustes(nav: Navegador) {
             "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA) · Diccionario del corrector: RLA-ES (MPL 1.1) con las palabras más comunes de wordfreq (CC BY-SA 4.0) · Sinónimos: OpenThesaurus-es (LGPL 2.1)",
             style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), traducir = false,
         )
+        }
+        if (enPc()) Columnas(2, Modifier.fillMaxWidth()) { tarjetas() } else tarjetas()
     }
 }
 

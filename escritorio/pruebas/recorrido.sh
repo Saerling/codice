@@ -42,7 +42,9 @@ abrir
 foto 02-inicio
 tecla ctrl+2; foto 03-manuscrito
 tecla ctrl+3; foto 04-mundo
-tecla ctrl+4; foto 05-musa
+tecla ctrl+5; foto 05-musa
+tecla ctrl+4; foto 05b-relaciones
+tecla ctrl+k; foto 05c-saltar; tecla Escape
 tecla ctrl+comma; foto 06-ajustes
 tecla Escape F1; foto 07-atajos
 tecla Escape ctrl+e; foto 08-editor 2

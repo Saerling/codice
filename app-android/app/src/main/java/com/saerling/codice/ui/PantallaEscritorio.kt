@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,10 +72,7 @@ private fun Escritorio(nav: Navegador) {
     val hora = java.time.LocalTime.now().hour
     val saludo = when (hora) { in 5..11 -> "Buenos días"; in 12..18 -> "Buenas tardes"; else -> "Buenas noches" }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    val cabecera: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(fecha, style = Tipo.pequeno, color = p.tenue, traducir = false)
@@ -84,7 +82,8 @@ private fun Escritorio(nav: Navegador) {
             Spacer(Modifier.width(8.dp))
             BotonIcono(Iconos.ajustes, t("Ajustes")) { nav.ir(Ruta.Ajustes) }
         }
-
+    }
+    val proyecto: @Composable () -> Unit = {
         // Proyecto actual
         Tarjeta(relleno = PaddingValues(12.dp), alPulsar = { nav.raiz(Ruta.Manuscrito) }) {
             Row(Modifier.height(IntrinsicSize.Min)) {
@@ -106,7 +105,8 @@ private fun Escritorio(nav: Navegador) {
                 }
             }
         }
-
+    }
+    val pista: @Composable () -> Unit = {
         // Pista adaptativa: cambia según cómo va el día.
         val hoyPalabras = pr.palabrasHoy()
         val meta = pr.ajustes.metaDiaria
@@ -125,7 +125,8 @@ private fun Escritorio(nav: Navegador) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             Text("${t("Palabra de hoy")}: «${palabraDelDia(ctx)}»", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.padding(horizontal = 2.dp))
         }
-
+    }
+    val continuar: @Composable () -> Unit = {
         // Continuar
         val ultima = pr.escena(pr.ultimaEscenaId) ?: pr.escenasOrdenadas().firstOrNull()?.third
         if (ultima != null) {
@@ -143,7 +144,8 @@ private fun Escritorio(nav: Navegador) {
                 Icon(Iconos.derecha, null, tint = p.sobreLleno, modifier = Modifier.size(20.dp))
             }
         }
-
+    }
+    val metaYRacha: @Composable () -> Unit = {
         // Meta de hoy y racha
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tarjeta(Modifier.fillMaxHeight(), alPulsar = { nav.ir(Ruta.Progreso) }) {
@@ -171,7 +173,8 @@ private fun Escritorio(nav: Navegador) {
                 Text("${miles(semana)} palabras esta semana", style = Tipo.diminuto, color = p.tenue)
             }
         }
-
+    }
+    val musa: @Composable () -> Unit = {
         if (!pr.ajustes.iaApagada) {
         // Lo que hizo la Musa
         val abiertos = pr.avisosAbiertos
@@ -193,6 +196,36 @@ private fun Escritorio(nav: Navegador) {
             FilaMusa(Iconos.lineas, p.verde, "$sinopsis sinopsis escritas por la Musa") { nav.raiz(Ruta.Manuscrito) }
         }
         }
+    }
+
+    if (enPc()) {
+        val ultima = pr.escena(pr.ultimaEscenaId) ?: pr.escenasOrdenadas().firstOrNull()?.third
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna(maximo = 1200.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            cabecera()
+            pista()
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1.5f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (ultima != null) Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 30.dp, vertical = 24.dp)) {
+                        Text("${t(etiquetaEscena(pr.codigo(ultima.id)))} · ${miles(ultima.palabras)} ${t("palabras")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                        TextoPropio(ultima.titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(vertical = 8.dp))
+                        val final = remember(ultima.id, pr.modificado) { a.repo.texto(ultima.id).takeLast(700).substringAfter('\n') }
+                        BloquesTexto(final, Tipo.prosa.copy(color = p.tinta), a.repo::archivo)
+                        Spacer(Modifier.height(12.dp))
+                        continuar()
+                    }
+                    proyecto()
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    metaYRacha()
+                    musa()
+                }
+            }
+        }
+    } else Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        cabecera(); proyecto(); pista(); continuar(); metaYRacha(); musa()
     }
 }
 

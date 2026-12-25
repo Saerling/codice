@@ -1,0 +1,342 @@
+package com.saerling.codice.ui
+
+/* La forma de escritorio (versión A de la muestra): menú lateral, columnas y libro a dos páginas.
+   Solo se usa en el PC (ES_PC) con la ventana ancha; en el celular y la tablet no cambia nada. */
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.saerling.codice.datos.Entidad
+import com.saerling.codice.datos.Proyecto
+import com.saerling.codice.datos.TipoEntidad
+import com.saerling.codice.formato.Bloque
+import com.saerling.codice.formato.Marcado
+import com.saerling.codice.util.Texto
+
+object Pc {
+    /** La ventana da para el menú lateral y las columnas. */
+    var ancho by mutableStateOf(false)
+    /** «Buscar o saltar a…» (Ctrl + K). */
+    var saltar by mutableStateOf(false)
+    /** El margen de la derecha está a la vista: la hoja no repite ahí los avisos de la Musa. */
+    var margen by mutableStateOf(false)
+}
+
+/** Pantalla principal de un PC ancho (no un panel lateral, que va sin título plegable). */
+@Composable
+fun enPc(): Boolean = Pc.ancho && LocalTitulo.current != null
+
+@Composable
+private fun FilaMenu(texto: String, icono: ImageVector?, activo: Boolean, atajo: String = "", propio: Boolean = false, alPulsar: () -> Unit) {
+    val p = nord
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (activo) p.lleno else Color.Transparent)
+            .clickable(onClick = alPulsar).padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icono != null) {
+            Icon(icono, null, tint = if (activo) p.sobreLleno else p.texto2, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(11.dp))
+        }
+        val color = if (activo) p.sobreLleno else p.texto
+        if (propio) TextoPropio(texto, style = Tipo.cuerpo, color = color, maxLines = 1, modifier = Modifier.weight(1f))
+        else Text(texto, style = Tipo.cuerpo, color = color, maxLines = 1, modifier = Modifier.weight(1f))
+        if (atajo.isNotEmpty()) Text(atajo, style = Tipo.diminuto, color = if (activo) p.sobreLleno else p.tenue, traducir = false)
+    }
+}
+
+private fun seguirEscribiendo(nav: Navegador, pr: Proyecto) {
+    val id = pr.ultimaEscenaId.takeIf { pr.escena(it) != null } ?: pr.escenasDe(pr.historia?.id.orEmpty()).firstOrNull()?.third?.id
+    if (id != null && (nav.actual as? Ruta.Editor)?.escenaId != id) nav.ir(Ruta.Editor(id))
+}
+
+@Composable
+fun MenuLateral(nav: Navegador) {
+    val a = app()
+    val p = nord
+    val pr by a.repo.proyecto.collectAsState()
+    val r = nav.actual
+    val ia = !pr.ajustes.iaApagada
+    val manuscrito = r == Ruta.Manuscrito || r is Ruta.Editor || r is Ruta.Buscar || r is Ruta.Versiones || r is Ruta.Exportar || r == Ruta.Papelera
+    val mundo = r == Ruta.Mundo || r is Ruta.ListaMundo || r is Ruta.Ficha || r == Ruta.LineaTiempo || r == Ruta.Estaturas || r == Ruta.Reparto || r == Ruta.Plantillas
+    Row(Modifier.width(224.dp).fillMaxHeight()) {
+        Column(Modifier.weight(1f).fillMaxHeight().background(p.tarjeta).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Biblioteca) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (pr.portada.isNotBlank()) ImagenArchivo(a.repo.archivo(pr.portada), Modifier.size(36.dp, 48.dp).clip(RoundedCornerShape(6.dp)), lado = 160)
+                else Portada("", Modifier.size(36.dp, 48.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    TextoPropio(pr.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 1)
+                    Text("${miles(pr.palabrasTotales)} ${t("palabras")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                }
+                Icon(Iconos.abajo, t("Proyectos"), tint = p.tenue, modifier = Modifier.size(14.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            FilaMenu("Inicio", Iconos.inicio, r == Ruta.Escritorio, "Ctrl 1") { nav.portada = false; nav.raiz(Ruta.Escritorio) }
+            FilaMenu("Manuscrito", Iconos.libro, manuscrito, "Ctrl 2") { nav.raiz(Ruta.Manuscrito) }
+            FilaMenu("Mundo", Iconos.mundo, mundo, "Ctrl 3") { nav.raiz(Ruta.Mundo) }
+            FilaMenu("Relaciones", Iconos.red, r is Ruta.Relaciones, "Ctrl 4") { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }
+            if (ia) FilaMenu("La Musa", Iconos.chispa, r == Ruta.Musa || r == Ruta.Modelo, "Ctrl 5") { nav.raiz(Ruta.Musa) }
+            FilaMenu("Leer", Iconos.tarjetas, r is Ruta.Lectura, "Ctrl 6") { nav.raiz(Ruta.Manuscrito); nav.ir(Ruta.Lectura(pr.historia?.id.orEmpty())) }
+            Spacer(Modifier.height(8.dp))
+            FilaMenu("Buscar o saltar a…", Iconos.buscar, false, "Ctrl K") { Pc.saltar = true }
+            Spacer(Modifier.weight(1f))
+            FilaMenu("Ajustes", Iconos.ajustes, r == Ruta.Ajustes || r == Ruta.Apariencia || r == Ruta.Respaldos) { nav.raiz(Ruta.Ajustes) }
+            Spacer(Modifier.height(6.dp))
+            Boton("Seguir escribiendo", Modifier.fillMaxWidth(), principal = true, icono = Iconos.pluma) { seguirEscribiendo(nav, pr) }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+    }
+}
+
+/** Mundo en columnas: los tipos de ficha a la izquierda y, con una ficha abierta, las de su tipo al lado. */
+@Composable
+fun ColumnasMundo(nav: Navegador, r: Ruta, contenido: @Composable () -> Unit) {
+    val a = app()
+    val p = nord
+    val pr by a.repo.proyecto.collectAsState()
+    val ficha = (r as? Ruta.Ficha)?.let { pr.entidad(it.entidadId) }
+    val lista = r as? Ruta.ListaMundo
+    val tipo = ficha?.tipo?.name ?: lista?.tipo.orEmpty()
+    val propio = ficha?.tipoPropio ?: lista?.tipoPropio.orEmpty()
+    val visibles = pr.entidades.filter { !it.propuesta }
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(180.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FilaMenu("Mundo", Iconos.atras, false) { nav.raiz(Ruta.Mundo) }
+            TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.forEach { tp ->
+                FilaMenu(tp.plural, iconoDe(tp), tipo == tp.name, "${visibles.count { it.tipo == tp }}") { nav.reemplazar(Ruta.ListaMundo(tp.name)) }
+            }
+            pr.tiposPropios.forEach { tp ->
+                FilaMenu(tp.plural, Iconos.plantilla, propio == tp.id, "${visibles.count { it.tipoPropio == tp.id }}", propio = true) { nav.reemplazar(Ruta.ListaMundo(TipoEntidad.PROPIO.name, tp.id)) }
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        if (ficha != null) {
+            Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                visibles.filter { it.tipo == ficha.tipo && it.tipoPropio == ficha.tipoPropio }.forEach { e ->
+                    val activo = e.id == ficha.id
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (activo) p.control else Color.Transparent)
+                            .clickable { if (!activo) nav.reemplazar(Ruta.Ficha(e.id)) }.padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MiniaturaFicha(pr, e, 32.dp)
+                        Spacer(Modifier.width(9.dp))
+                        Column(Modifier.weight(1f)) {
+                            TextoPropio(e.nombre, style = Tipo.fuerte, color = p.texto, maxLines = 1)
+                            TextoPropio(listOf(e.rol, e.categoria).filter { it.isNotBlank() }.joinToString(" · "), style = Tipo.diminuto, color = p.tenue, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        }
+        Box(Modifier.weight(1f).fillMaxHeight()) { key(r) { contenido() } }
+    }
+}
+
+/** Reparte los hijos en columnas, cada uno en la que vaya más corta. */
+@Composable
+fun Columnas(n: Int, modifier: Modifier = Modifier, espacio: Dp = 12.dp, contenido: @Composable () -> Unit) {
+    Layout(contenido, modifier) { hijos, c ->
+        val h = espacio.roundToPx()
+        val ancho = (c.maxWidth - h * (n - 1)) / n
+        val altos = IntArray(n)
+        val puestos = hijos.map { it.measure(Constraints(minWidth = ancho, maxWidth = ancho)) }.map { m ->
+            val i = altos.indices.minByOrNull { altos[it] }!!
+            val sitio = Triple(m, i * (ancho + h), altos[i])
+            altos[i] += m.height + h
+            sitio
+        }
+        layout(c.maxWidth, (altos.maxOrNull() ?: 0).coerceAtLeast(0)) { puestos.forEach { (m, x, y) -> m.place(x, y) } }
+    }
+}
+
+/** El panel «Margen» del editor: los avisos de la Musa sobre la escena y quién sale en ella. */
+@Composable
+fun PanelMargen(nav: Navegador, escenaId: String) {
+    val a = app()
+    val p = nord
+    val pr by a.repo.proyecto.collectAsState()
+    DisposableEffect(Unit) { Pc.margen = true; onDispose { Pc.margen = false } }
+    val avisos = if (pr.ajustes.iaApagada) emptyList() else pr.avisosAbiertos.filter { it.escenaId == escenaId }
+    val texto = remember(escenaId, pr.modificado) { Texto.normalizar(a.repo.texto(escenaId)) }
+    val salen = pr.personajes().filter { e -> e.nombres.any { it.isNotBlank() && texto.contains(Texto.normalizar(it)) } }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp)) {
+        if (avisos.isEmpty()) Text("Sin avisos en esta escena.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(6.dp))
+        avisos.forEach { av -> TarjetaAviso(av, irA = { cod -> pr.escenaPorCodigo(cod)?.let { nav.reemplazar(Ruta.Editor(it.id)) } }) }
+        if (salen.isNotEmpty()) {
+            Etiqueta("En esta escena", Modifier.padding(top = 14.dp, bottom = 4.dp))
+            salen.forEach { e ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Ficha(e.id)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MiniaturaFicha(pr, e, 30.dp)
+                    Spacer(Modifier.width(9.dp))
+                    TextoPropio(e.nombre, style = Tipo.fuerte, color = p.texto)
+                }
+            }
+        }
+    }
+}
+
+/** El panel de una ficha junto al mapa de relaciones. */
+@Composable
+fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto) {
+    val p = nord
+    Column(Modifier.width(260.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MiniaturaFicha(pr, e)
+            Spacer(Modifier.width(10.dp))
+            TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto)
+        }
+        if (e.descripcion.isNotBlank()) TextoPropio(e.descripcion, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.padding(vertical = 8.dp))
+        pr.relaciones.filter { it.a == e.id || it.b == e.id }.forEach { v ->
+            val otro = pr.entidad(if (v.a == e.id) v.b else v.a) ?: return@forEach
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(if (v.a == e.id) "${t(v.tipo)} →" else "← ${t(v.tipo)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Boton("Abrir ficha", Modifier.fillMaxWidth()) { nav.ir(Ruta.Ficha(e.id)) }
+    }
+}
+
+/** Ctrl + K: escribe y ve a una sección, una escena o una ficha. */
+@Composable
+fun SaltoRapido(nav: Navegador) {
+    val a = app()
+    val p = nord
+    val pr by a.repo.proyecto.collectAsState()
+    var q by remember { mutableStateOf("") }
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
+    val destinos = buildList<Pair<String, Ruta>> {
+        add(t("Inicio") to Ruta.Escritorio); add(t("Manuscrito") to Ruta.Manuscrito); add(t("Mundo") to Ruta.Mundo)
+        add(t("Cronología") to Ruta.LineaTiempo); add(t("Mapa de relaciones") to Ruta.Relaciones()); add(t("Ajustes") to Ruta.Ajustes)
+        pr.escenasOrdenadas().forEach { (cod, _, e) -> add("$cod · ${e.titulo}" to Ruta.Editor(e.id)) }
+        pr.entidades.filter { !it.propuesta }.forEach { add(it.nombre to Ruta.Ficha(it.id)) }
+    }
+    val n = Texto.normalizar(q)
+    val hallados = destinos.filter { Texto.normalizar(it.first).contains(n) }.take(12)
+    fun ir(r: Ruta) { Pc.saltar = false; nav.ir(r) }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable { Pc.saltar = false }, contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.padding(top = 90.dp).width(520.dp).clip(RoundedCornerShape(20.dp)).background(p.solido).clickable(enabled = false) {}.padding(14.dp)) {
+            Campo(q, { q = it }, "Buscar o saltar a…", Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) false
+                else if (e.key == Key.Enter || e.key == Key.NumPadEnter) { hallados.firstOrNull()?.let { ir(it.second) }; true }
+                else if (e.key == Key.Escape) { Pc.saltar = false; true }
+                else false
+            }, icono = Iconos.buscar, foco = foco)
+            Spacer(Modifier.height(8.dp))
+            hallados.forEach { (nombre, ruta) ->
+                TextoPropio(nombre, style = Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { ir(ruta) }.padding(horizontal = 10.dp, vertical = 8.dp))
+            }
+            if (q.isNotBlank()) Text("Buscar «$q» dentro del texto", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.fillMaxWidth().clickable { ir(Ruta.Buscar(q)) }.padding(10.dp))
+        }
+    }
+}
+
+/** Una hoja del libro abierto: el título si empieza capítulo y el tramo de texto que cabe. */
+private class Hoja(val titulo: String?, val texto: AnnotatedString, val escena: String)
+
+/** El libro a dos páginas. Se pasa con las flechas del teclado o los botones; [desde] es la escena a la que saltar. */
+@Composable
+fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
+    val a = app()
+    val p = nord
+    val prefs by a.preferencias.prefs.collectAsState()
+    val fuente = fuenteDe(prefs.fuente).familia
+    val estilo = Tipo.prosa.copy(fontFamily = fuente, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textAlign = TextAlign.Justify)
+    val sangria = if (prefs.sangria) TextIndent((prefs.tamano * 1.2f).sp) else TextIndent.None
+    val medidor = rememberTextMeasurer(cacheSize = 0)
+    BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).padding(horizontal = 40.dp, vertical = 24.dp)) {
+        val densidad = LocalDensity.current
+        val anchoHoja = (maxWidth - 48.dp) / 2
+        val anchoPx = with(densidad) { anchoHoja.roundToPx() }
+        val altoPx = with(densidad) { (maxHeight - 40.dp).roundToPx() }
+        val tituloPx = with(densidad) { 96.dp.roundToPx() }
+        val hojas = remember(pr.modificado, hid, anchoPx, altoPx, estilo, sangria) {
+            buildList {
+                pr.escenasDe(hid).groupBy { it.second.id }.values.forEach { escenas ->
+                    var titulo: String? = escenas.first().second.titulo
+                    escenas.forEach { (_, _, e) ->
+                        val texto = buildAnnotatedString {
+                            Marcado.bloques(a.repo.texto(e.id)).forEach { b ->
+                                when (b) {
+                                    is Bloque.Parrafo -> withStyle(ParagraphStyle(textIndent = sangria)) { append(tramosAnotados(b.tramos)) }
+                                    is Bloque.Titulo -> withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append(b.texto) }
+                                    Bloque.Corte -> withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append("*   *   *") }
+                                    Bloque.Vacio -> withStyle(ParagraphStyle()) { append(" ") }
+                                    is Bloque.Imagen -> withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append("[imagen]") }
+                                }
+                            }
+                        }
+                        if (texto.isEmpty()) return@forEach
+                        val t = medidor.measure(texto, estilo, constraints = Constraints(maxWidth = anchoPx))
+                        var linea = 0
+                        while (linea < t.lineCount) {
+                            val tope = t.getLineTop(linea) + altoPx - (if (titulo != null) tituloPx else 0)
+                            var fin = linea
+                            while (fin + 1 < t.lineCount && t.getLineBottom(fin + 1) <= tope) fin++
+                            add(Hoja(titulo, texto.subSequence(t.getLineStart(linea), t.getLineEnd(fin)), e.id))
+                            titulo = null
+                            linea = fin + 1
+                        }
+                    }
+                }
+            }
+        }
+        var par by remember { mutableIntStateOf(0) }
+        LaunchedEffect(salto, hojas.size) { val i = hojas.indexOfFirst { it.escena == desde }; par = (if (i < 0) 0 else i) / 2 }
+        val ultimo = ((hojas.size - 1) / 2).coerceAtLeast(0)
+        fun pasar(d: Int) { par = (par + d).coerceIn(0, ultimo) }
+        Column(Modifier.fillMaxSize().flechas({ pasar(-1) }, { pasar(1) })) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                for (k in 0..1) {
+                    Column(Modifier.width(anchoHoja).fillMaxHeight()) {
+                        val h = hojas.getOrNull(par.coerceAtMost(ultimo) * 2 + k)
+                        if (h != null) {
+                            h.titulo?.let { TextoPropio(it, style = Tipo.titulo.copy(fontFamily = fuente), color = p.texto, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(96.dp)) }
+                            Text(h.texto, style = estilo, overflow = TextOverflow.Clip)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(Iconos.atras, t("Atrás"), tint = p.texto, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable { pasar(-1) }.padding(7.dp))
+                Text("${par.coerceAtMost(ultimo) * 2 + 1} / ${hojas.size.coerceAtLeast(1)}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(horizontal = 14.dp))
+                Icon(Iconos.derecha, t("Siguiente"), tint = p.texto, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable { pasar(1) }.padding(7.dp))
+            }
+        }
+    }
+}

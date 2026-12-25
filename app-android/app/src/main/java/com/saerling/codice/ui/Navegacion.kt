@@ -229,18 +229,29 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
-        val tablet = ancho >= 840.dp
+        val pc = ES_PC && ancho >= 1000.dp
+        SideEffect { Pc.ancho = pc }
+        val menu = pc && !EditorAbierto.enFoco
+        val util = if (menu) ancho - 224.dp else ancho
+        val tablet = util >= 840.dp
         FondoLuz()
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+        Row(Modifier.fillMaxSize()) {
+        if (menu) MenuLateral(nav)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
         CompositionLocalProvider(LocalTitulo provides titulo) {
             AnimatedContent(
-                nav.actual to nav.pila.size, Modifier.fillMaxSize().statusBarsPadding(), label = "pantalla", contentKey = { if (tablet && it.first is Ruta.Editor) "tres" else it.first },
+                nav.actual to nav.pila.size, Modifier.fillMaxSize().statusBarsPadding(), label = "pantalla", contentKey = { if (tablet && it.first is Ruta.Editor) "tres" else if (pc && (it.first is Ruta.ListaMundo || it.first is Ruta.Ficha)) "columnas" else it.first },
                 transitionSpec = {
                     // Entrar crece un poco; volver encoge. Entre pestañas solo cambia el contenido.
                     val d = targetState.second.compareTo(initialState.second)
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
-            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = ancho >= 1100.dp) else Pantalla(nav, r) }
+            ) { (r, _) ->
+                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = util >= if (pc) 1000.dp else 1100.dp)
+                else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
+                else Pantalla(nav, r)
+            }
         }
         AnimatedVisibility(
             titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
@@ -251,7 +262,10 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                 Text(titulo.texto, style = Tipo.pestana, color = p.texto, maxLines = 1)
             }
         }
-        if (nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
+        }
+        }
+        if (Pc.saltar) SaltoRapido(nav)
+        if (!pc && nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
             Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))
         }
     }
@@ -295,26 +309,27 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
     val p = nord
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
-    var panel by rememberSaveable { mutableStateOf(0) }
+    var panel by rememberSaveable { mutableStateOf(if (ES_PC) 3 else 0) }
     val izquierda = remember { Navegador(Ruta.Manuscrito) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
     val alAbrir: (Ruta) -> Boolean = { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false }
     val derecha = rememberSaveable(saver = Saver<Navegador, String>({ it.guardar() }, { s -> Navegador(Ruta.Mundo, alAbrir).also { it.recuperar(s, a.repo.actual) } })) { Navegador(Ruta.Mundo, alAbrir) }
     CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
         if (conIndice && !EditorAbierto.enFoco) {
-            Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
+            Box(Modifier.width(if (ES_PC) 250.dp else 300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        if (!EditorAbierto.enFoco) Column(Modifier.width(340.dp).fillMaxHeight()) {
+        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 290.dp else 340.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Mundo", elegido(panel == 0), Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
-                Chip("Cronología", elegido(panel == 1), Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
-                if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
+                if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
+                Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
+                Chip("Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
+                if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = derecha.pila.size > 1) { derecha.atras() }
-                Pantalla(derecha, derecha.actual)
+                if (panel == 3) PanelMargen(nav, ruta.escenaId) else Pantalla(derecha, derecha.actual)
             }
         }
     } }

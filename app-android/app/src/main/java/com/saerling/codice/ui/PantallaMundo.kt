@@ -117,7 +117,7 @@ fun PantallaMundo(nav: Navegador) {
         data class Cat(val nombre: String, val icono: ImageVector, val ruta: Ruta, val n: Int)
         val categorias = TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.map { tp -> Cat(tp.plural, iconoDe(tp), Ruta.ListaMundo(tp.name), visibles.count { it.tipo == tp }) } +
             pr.tiposPropios.map { tp -> Cat(tp.plural, Iconos.plantilla, Ruta.ListaMundo(TipoEntidad.PROPIO.name, tp.id), visibles.count { it.tipoPropio == tp.id }) }
-        val porFila = if (LocalTitulo.current == null) 2 else 3 // en el panel angosto de la tablet, de a dos
+        val porFila = if (LocalTitulo.current == null) 2 else if (Pc.ancho) 5 else 3 // en el panel angosto de la tablet, de a dos
         categorias.chunked(porFila).forEach { fila ->
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fila.forEach { c ->

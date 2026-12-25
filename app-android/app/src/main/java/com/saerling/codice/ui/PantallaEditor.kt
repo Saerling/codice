@@ -523,7 +523,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                     if (tarea != null && ia) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Orbe(14.dp, pensando = true); Spacer(Modifier.width(8.dp)); Text("$tarea…", style = Tipo.pequeno, color = p.tenue)
                     }
-                    if (avisos.isNotEmpty() && !foco) {
+                    if (avisos.isNotEmpty() && !foco && !Pc.margen) {
                         Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { verAvisos = !verAvisos }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(6.dp))
@@ -779,7 +779,7 @@ private fun OpcionHoja(icono: ImageVector, color: Color, titulo: String, detalle
 }
 
 @Composable
-private fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
+internal fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
     val a = app()
     val p = nord
     val color = when (av.tipo) {

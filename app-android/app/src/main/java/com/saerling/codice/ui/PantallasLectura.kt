@@ -95,8 +95,18 @@ fun PantallaLectura(nav: Navegador, historiaId: String, escenaId: String, modoIn
         Box(Modifier.fillMaxWidth().columna(16.dp)) { Segmentado(listOf(t("Libro"), t("Tarjetas"), t("Novela visual"), t("Página")), modo) { modo = it } }
         Spacer(Modifier.height(8.dp))
         if (escenas.isEmpty()) { Vacio("Esta historia todavía no tiene escenas."); return@Column }
+        var desde by remember { mutableStateOf(escenaId) }
+        var salto by remember { mutableIntStateOf(0) }
         when (modo) {
-            0 -> VistaLibro(pr, hid, inicio)
+            0 -> if (enPc()) Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.width(210.dp).verticalScroll(rememberScrollState())) {
+                    Etiqueta(t("Índice"), Modifier.padding(bottom = 6.dp))
+                    escenas.forEach { (cod, _, e) ->
+                        TextoPropio("$cod · ${e.titulo}", style = Tipo.pequeno, color = if (e.id == desde) p.acento else p.texto, maxLines = 2, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { desde = e.id; salto++ }.padding(8.dp))
+                    }
+                }
+                Box(Modifier.weight(1f)) { LibroAbierto(pr, hid, desde, salto) }
+            } else VistaLibro(pr, hid, inicio)
             1 -> VistaTarjetas(pr, hid, inicio, abrir = { nav.ir(Ruta.Editor(it)) })
             2 -> NovelaVisual(pr, hid, inicio)
             else -> VistaPagina(pr, hid)

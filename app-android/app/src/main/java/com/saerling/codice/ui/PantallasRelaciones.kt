@@ -79,12 +79,17 @@ fun PantallaRelaciones(nav: Navegador, modoInicial: Int) {
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
     var modo by remember { mutableStateOf(modoInicial) }
-    Column(Modifier.fillMaxSize().columna(maximo = 1200.dp).padding(bottom = 100.dp)) {
+    val pc = enPc()
+    var elegida by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().columna(maximo = 1200.dp).padding(bottom = if (pc) 12.dp else 100.dp)) {
         Encabezado(listOf(t("Mapa de relaciones"), t("Árbol familiar"), t("Romance"))[modo], volver = { nav.atras() }, textoVolver = t("Mundo"))
         Segmentado(listOf(t("Mapa"), t("Árbol"), t("Romance")), modo) { modo = it }
         Spacer(Modifier.height(10.dp))
         when (modo) {
-            0 -> MapaRelaciones(pr, pr.relaciones.map { Triple(it.a, it.b, it.tipo) }) { nav.ir(Ruta.Ficha(it)) }
+            0 -> if (pc) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) { MapaRelaciones(pr, pr.relaciones.map { Triple(it.a, it.b, it.tipo) }, Modifier.weight(1f)) { elegida = it } }
+                pr.entidad(elegida)?.let { PanelRelacion(nav, it, pr) }
+            } else MapaRelaciones(pr, pr.relaciones.map { Triple(it.a, it.b, it.tipo) }) { nav.ir(Ruta.Ficha(it)) }
             1 -> ArbolFamiliar(pr) { nav.ir(Ruta.Ficha(it)) }
             else -> Romance(pr) { nav.ir(Ruta.Ficha(it)) }
         }
@@ -103,7 +108,7 @@ private fun encajar(pos: Map<String, Offset>, ancho: Float, alto: Float): Map<St
 
 /** Grafo de fuerzas: cada ficha es un punto; arrastra con dos dedos para mover y acercar. */
 @Composable
-private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, String>>, abrir: (String) -> Unit) {
+private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, String>>, lienzo: Modifier = Modifier.height(560.dp), abrir: (String) -> Unit) {
     val p = nord
     val ids = aristas.flatMap { listOf(it.first, it.second) }.distinct().filter { pr.entidad(it) != null }
     if (ids.isEmpty()) { Vacio("Todavía no hay relaciones. Añádelas desde la ficha de cada personaje."); return }
@@ -118,7 +123,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     }
     val colores = remember(pr.entidades, p) { pr.entidades.associate { it.id to colorDe(it, p) } }
     Canvas(
-        Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
+        Modifier.fillMaxWidth().then(lienzo).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
             .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ -> escala = (escala * zoom).coerceIn(0.4f, 3f); desplazar += pan } }
             // La rueda del ratón acerca hacia donde apunta.
             .pointerInput(Unit) {

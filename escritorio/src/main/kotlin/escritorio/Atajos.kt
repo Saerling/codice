@@ -33,6 +33,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.CodiceApp
 import com.saerling.codice.ui.Navegador
+import com.saerling.codice.ui.Pc
 import com.saerling.codice.ui.Ruta
 import com.saerling.codice.ui.Text
 import com.saerling.codice.ui.Tipo
@@ -46,7 +47,8 @@ object Atras {
 }
 
 val ATAJOS = listOf(
-    "Ctrl + 1 … 4" to "Inicio, Manuscrito, Mundo, Musa",
+    "Ctrl + 1 … 6" to "Inicio, Manuscrito, Mundo, Relaciones, Musa, Leer",
+    "Ctrl + K" to "Buscar o saltar a…",
     "Ctrl + E" to "Seguir escribiendo",
     "Ctrl + F" to "Buscar y reemplazar en la escena",
     "Ctrl + Z  ·  Ctrl + Mayús + Z" to "Deshacer y rehacer",
@@ -72,6 +74,7 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
         // La letra que Java manda aparte después de un atajo (Ctrl + «+» escribía un «+» en la hoja).
         if (e.type == KeyEventType.Unknown && e.isCtrlPressed && !e.isAltPressed) return true
         if (e.type != KeyEventType.KeyDown) return false
+        if (Pc.saltar && e.key == Key.Escape) { Pc.saltar = false; return true }
         if (v.ayuda) { if (e.key == Key.Escape || e.key == Key.F1) v.ayuda = false; return true }
         when (e.key) {
             Key.F1 -> { v.ayuda = true; return true }
@@ -91,7 +94,10 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
             Key.One -> nav.raiz(Ruta.Escritorio)
             Key.Two -> nav.raiz(Ruta.Manuscrito)
             Key.Three -> nav.raiz(Ruta.Mundo)
-            Key.Four -> if (app.repo.actual.ajustes.iaApagada) return false else nav.raiz(Ruta.Musa)
+            Key.Four -> { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }
+            Key.Five -> if (app.repo.actual.ajustes.iaApagada) return false else nav.raiz(Ruta.Musa)
+            Key.Six -> { nav.raiz(Ruta.Manuscrito); nav.ir(Ruta.Lectura(app.repo.actual.historia?.id.orEmpty())) }
+            Key.K -> Pc.saltar = true
             Key.E -> if (e.isShiftPressed) nav.ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty())) else seguir(nav)
             Key.L -> nav.ir(Ruta.Lectura(app.repo.actual.historia?.id.orEmpty()))
             Key.Comma -> if (nav.actual != Ruta.Ajustes) nav.ir(Ruta.Ajustes)

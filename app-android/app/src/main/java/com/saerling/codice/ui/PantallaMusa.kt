@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,7 +65,23 @@ fun PantallaMusa(nav: Navegador) {
         return
     }
 
-    Column(Modifier.fillMaxSize().imePadding().padding(bottom = 92.dp)) {
+    val pc = enPc()
+    val sugerencias = listOf(
+        "¿Qué sabe Kaelen del Miasma hasta ahora?",
+        "¿Es creíble viajar 300 km a caballo en dos días?",
+        "¿Qué hilos dejé abiertos en la Parte I?",
+        "¿A qué temperatura funde el hierro?",
+    )
+    Row(Modifier.fillMaxSize()) {
+    if (pc) {
+        Column(Modifier.width(230.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp)) {
+            Etiqueta("Prueba a preguntar", Modifier.padding(bottom = 8.dp))
+            sugerencias.forEach { s ->
+                Text(s, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(p.tarjeta).clickable { pregunta = s }.padding(11.dp))
+            }
+        }
+    }
+    Column(Modifier.weight(1f).fillMaxHeight().imePadding().padding(bottom = if (pc) 10.dp else 92.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).columna()) {
             Row(Modifier.padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Orbe(48.dp, pensando = tarea != null, despierto = estado is EstadoMotor.Listo)
@@ -93,14 +110,8 @@ fun PantallaMusa(nav: Navegador) {
             )
             FilaInterruptor("Consultar Wikipedia", "Para datos de ciencia, historia o geografía", Iconos.mundo, pr.ajustes.internet) { v -> a.repo.ajustes { it.copy(internet = v) } }
 
-            if (chat.isEmpty()) {
+            if (chat.isEmpty() && !pc) {
                 Etiqueta("Prueba a preguntar", Modifier.padding(top = 14.dp, bottom = 8.dp))
-                val sugerencias = listOf(
-                    "¿Qué sabe Kaelen del Miasma hasta ahora?",
-                    "¿Es creíble viajar 300 km a caballo en dos días?",
-                    "¿Qué hilos dejé abiertos en la Parte I?",
-                    "¿A qué temperatura funde el hierro?",
-                )
                 sugerencias.forEach { s ->
                     Text(
                         s, style = Tipo.cuerpo, color = p.texto2,
@@ -137,6 +148,23 @@ fun PantallaMusa(nav: Navegador) {
             ) { Icon(Iconos.enviar, "Enviar", tint = if (pregunta.isBlank() || tarea != null) p.tenue else p.sobreLleno, modifier = Modifier.size(18.dp)) }
         }
     }
+    val citas = chat.lastOrNull { !it.deAutor }?.citas.orEmpty()
+    if (pc && citas.isNotEmpty()) {
+        Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp)) {
+            Etiqueta("De dónde salió", Modifier.padding(bottom = 8.dp))
+            citas.forEach { c ->
+                val escena = pr.escenaPorCodigo(c.substringBefore(' ').trim('[', ']'))
+                Tarjeta(Modifier.fillMaxWidth().padding(bottom = 8.dp), alPulsar = escena?.let { e -> { nav.ir(Ruta.Editor(e.id)) } }) {
+                    Text(c, style = Tipo.diminuto, color = p.acento, traducir = false)
+                    if (escena != null) {
+                        TextoPropio(escena.titulo, style = Tipo.fuerte, color = p.texto)
+                        TextoPropio(a.repo.texto(escena.id).take(160), style = Tipo.pequeno, color = p.tenue, maxLines = 4)
+                    }
+                }
+            }
+        }
+    }
+    }
 }
 
 @Composable
@@ -144,7 +172,7 @@ private fun Burbuja(m: MensajeChat) {
     val p = nord
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalAlignment = if (m.deAutor) Alignment.End else Alignment.Start) {
         Column(
-            Modifier.widthIn(max = 300.dp)
+            Modifier.widthIn(max = if (ES_PC) 560.dp else 300.dp)
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = if (m.deAutor) 16.dp else 6.dp, bottomEnd = if (m.deAutor) 6.dp else 16.dp))
                 .background(if (m.deAutor) p.lleno else p.tarjeta)
                 .padding(horizontal = 13.dp, vertical = 10.dp),
