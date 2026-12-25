@@ -68,7 +68,7 @@ class Ventana(private val app: CodiceApp) {
 
     val estado = WindowState(
         placement = if (p.getProperty("max") == "true") WindowPlacement.Maximized else WindowPlacement.Floating,
-        position = if (p.containsKey("x")) WindowPosition(num("x", 0f).dp, num("y", 0f).dp) else WindowPosition.PlatformDefault,
+        position = if (p.containsKey("x") && Escala.seVe(num("x", 0f), num("y", 0f))) WindowPosition(num("x", 0f).dp, num("y", 0f).dp) else WindowPosition.PlatformDefault,
         size = DpSize(num("ancho", 1280f).coerceAtLeast(420f).dp, num("alto", 820f).coerceAtLeast(560f).dp),
     )
     var escala by mutableFloatStateOf(num("zoom", 1f).coerceIn(0.6f, 2.5f))
@@ -118,6 +118,7 @@ fun main(args: Array<String>) {
     // codice --ir=mundo abre (o lleva la ventana ya abierta a) una sección; lo usan las acciones del ícono.
     val ir = args.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')
     if (!UnaSola.tomar(pedidos, ir)) return
+    Escala.aplicar()
     abrirClave()
 
     val app = CodiceApp()

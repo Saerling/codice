@@ -124,4 +124,11 @@ class PruebasPc {
         }
         return trazosAPng(trazos)
     }
+
+    @Test fun escalaDelSistema() {
+        val e = com.saerling.codice.escritorio.Escala
+        assertEquals(2, e.deRecursos("Xcursor.size:\t48\nXft.dpi:\t192\nXft.hinting:\t1\n"))
+        assertEquals(1, e.deRecursos("Xft.dpi:\t96\n"))
+        assertEquals(1, e.deRecursos("Xcursor.size:\t24\n"))
+    }
 }
