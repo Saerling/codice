@@ -64,7 +64,7 @@ fun PantallaRelaciones(nav: Navegador, modoInicial: Int) {
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
     var modo by remember { mutableStateOf(modoInicial) }
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = 100.dp)) {
+    Column(Modifier.fillMaxSize().columna(maximo = 1200.dp).padding(bottom = 100.dp)) {
         Encabezado(listOf(t("Mapa de relaciones"), t("Árbol familiar"), t("Romance"))[modo], volver = { nav.atras() }, textoVolver = t("Mundo"))
         Segmentado(listOf(t("Mapa"), t("Árbol"), t("Romance")), modo) { modo = it }
         Spacer(Modifier.height(10.dp))
@@ -266,7 +266,7 @@ fun PantallaEstaturas(nav: Navegador) {
     var elegidos by remember { mutableStateOf(con.take(6).map { it.id }.toSet()) }
     var pies by remember { mutableStateOf(false) }
     val medidor = rememberTextMeasurer()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Comparar estaturas"), volver = { nav.atras() }, textoVolver = t("Mundo")) {
             Chip(if (pies) "ft" else "cm", TonoChip.ACENTO) { pies = !pies }
         }
@@ -319,7 +319,7 @@ fun PantallaPlantillas(nav: Navegador) {
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
     var nueva by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Plantillas de fichas"), volver = { nav.atras() }, textoVolver = t("Mundo")) {
             BotonIcono(Iconos.mas, t("Nueva plantilla")) { nueva = true }
         }

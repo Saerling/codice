@@ -61,7 +61,9 @@ kotlin {
     sourceSets.test {
         // Las mismas pruebas de la app Android corren también aquí (menos las que necesitan Android).
         kotlin.srcDir(android.resolve("test/java"))
-        kotlin.exclude("**/CapturasTest.kt", "**/Muestra.kt")
+        // El proyecto inventado de las capturas del teléfono, para que las del PC se puedan comparar.
+        kotlin.srcDir(android.resolve("capturas/java"))
+        kotlin.exclude("**/CapturasTest.kt", "**/EditorSeguroTest.kt")
     }
 }
 
@@ -78,6 +80,14 @@ tasks.test {
     maxHeapSize = "3g"
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     testLogging { showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
+// El proyecto de ejemplo con el que se toman las capturas (pruebas/capturas.sh).
+tasks.register<JavaExec>("muestra") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.saerling.codice.HacerMuestraKt"
+    environment("CODICE_DATOS", layout.buildDirectory.dir("muestra").get().asFile.path)
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 sourceSets.main { resources.srcDir(android.resolve("main/assets")) }

@@ -1,11 +1,13 @@
 package com.saerling.codice.escritorio
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.FilenameFilter
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** Carpetas del usuario según la norma de Linux (XDG). CODICE_DATOS permite usar otra, por ejemplo para pruebas. */
@@ -24,6 +26,27 @@ object Sistema {
     fun abrir(destino: String) {
         if (listOf("https://", "http://", "mailto:", "file:").none { destino.startsWith(it, true) }) return
         thread(isDaemon = true) { runCatching { ProcessBuilder("xdg-open", destino).inheritIO().start().waitFor() } }
+    }
+}
+
+/** Si Fedora está en modo oscuro (Configuración › Apariencia), en vivo. Compose no lo averigua en Linux. */
+object ModoOscuro {
+    val activo = MutableStateFlow(false)
+    private fun entender(s: String) { if ("prefer-" in s || "default" in s) activo.value = "prefer-dark" in s }
+    fun vigilar() {
+        if (!Sistema.existe("gsettings")) return
+        val clave = arrayOf("org.gnome.desktop.interface", "color-scheme")
+        runCatching {
+            val p = ProcessBuilder("gsettings", "get", *clave).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            if (p.waitFor(3, TimeUnit.SECONDS)) entender(p.inputStream.bufferedReader().readText()) else p.destroy()
+        }
+        thread(isDaemon = true, name = "modo-oscuro") {
+            runCatching {
+                val p = ProcessBuilder("gsettings", "monitor", *clave).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+                Runtime.getRuntime().addShutdownHook(Thread { p.destroy() })
+                p.inputStream.bufferedReader().forEachLine { entender(it) }
+            }
+        }
     }
 }
 

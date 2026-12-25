@@ -52,7 +52,7 @@ fun PantallaLineaTiempo(nav: Navegador) {
     var editando by remember { mutableStateOf<Evento?>(null) }
     val eventos = pr.eventos.sortedBy { it.orden }.filter { filtro == null || filtro in it.entidades }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Cronología"), volver = { nav.atras() }, textoVolver = t("Mundo")) {
             BotonIcono(Iconos.mas, t("Nuevo evento")) { editando = Evento(Texto.nuevoId(), "", orden = -1.0) }
         }

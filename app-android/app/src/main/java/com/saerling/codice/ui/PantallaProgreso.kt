@@ -40,7 +40,7 @@ fun PantallaProgreso(nav: Navegador) {
     val corriendo = sprint != null
     val restante = sprint?.restante ?: 0
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado("Progreso", volver = { nav.atras() }, textoVolver = "Escritorio")
 
         Tarjeta(Modifier.fillMaxWidth()) {

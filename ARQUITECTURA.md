@@ -93,3 +93,21 @@ app-android/app/src/main/java/com/saerling/codice/
   util/                 Json.kt, Texto.kt
 app-android/app/src/test/   16 pruebas (JSON, estilo, herramientas, repositorio, Musa con modelo simulado)
 ```
+
+## Escritorio (`escritorio/`)
+
+Compilación aparte de Gradle (Compose Multiplatform para Linux, JDK 25) que usa **los mismos archivos** de `app-android/app/src/main/java`. No hay copia del código: un cambio en una pantalla llega a los dos lados.
+
+- `src/main/kotlin/compat/`: lo justo de `android.*` para que el código compartido compile (Context, Uri, Bitmap, WorkManager…).
+- `src/main/kotlin/reemplazos/`: la versión de Linux de lo que en Android depende del sistema. `build.gradle.kts` excluye el archivo original: `CifradorKeystore` → llavero de GNOME, `formato/Pdf` → PDFBox, `MotorLocal` y `GestorModelo` → LiteRT-LM para la JVM, `Corrector` → Hunspell, `Actualizador` → `.rpm` con `dnf`, lápiz → lectura con la Musa, `ui/Plataforma.kt` → `PlataformaPc.kt`.
+- `src/main/kotlin/escritorio/`: la ventana, los atajos, los diálogos de archivos, los avisos y la regla de un solo Códice abierto a la vez.
+- `src/main/resources/escritorio/{es,en,pt}.tsv`: textos que cambian en el PC («toca» → «haz clic»).
+- `paquete/`: el `.rpm`. `pruebas/`: instala el paquete en un Fedora limpio y lo usa con teclado y ratón; las capturas quedan en la rama `capturas-escritorio`.
+
+Las fuentes se piden con `fuente(…)` (en `Plataforma.kt`), nunca con `Font(recurso, …)`: en el PC esa función de Compose no carga nada y no avisa.
+
+Reutilizar el corrector en Android: `CorrectorHunspell.kt` llama al programa `hunspell` de Fedora, que en Android no existe. Lo que sí sirve tal cual es el orden fonético de las sugerencias (b/v, c/s/z, ll/y, h muda, tildes), que es Kotlin puro. El diccionario es el paquete `hunspell-es` (`es_*.dic` y `es_*.aff`, del proyecto RLA-ES; revisar su licencia antes de incluirlo en el APK) y haría falta Hunspell compilado para ARM o un lector propio de esos archivos.
+
+Un archivo nuevo en `app-android` que use APIs de Android que no estén en `compat/` rompe la compilación del PC (no la del APK): se agrega el imitador o se excluye el archivo y se escribe su versión en `reemplazos/`.
+
+Marcas en el mensaje del commit: `[sin publicar]` no crea Release, `[escritorio]` corre la prueba en Fedora, `[solo pruebas]` se salta el paquete y el recorrido, `[musa]` prueba con el modelo real.

@@ -11,3 +11,19 @@ Categories=Office;WordProcessor;
 Keywords=novela;escribir;escritor;fanfic;libro;manuscrito;
 MimeType=application/x-codice;
 StartupWMClass=com-saerling-codice-escritorio-PrincipalKt
+Actions=escribir;mundo;leer;
+
+[Desktop Action escribir]
+Name=Seguir escribiendo
+Name[en]=Keep writing
+Exec=codice --ir=escribir
+
+[Desktop Action mundo]
+Name=Mi mundo
+Name[en]=My world
+Exec=codice --ir=mundo
+
+[Desktop Action leer]
+Name=Leer la historia
+Name[en]=Read the story
+Exec=codice --ir=leer

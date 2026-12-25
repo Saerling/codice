@@ -54,7 +54,7 @@ fun PantallaAjustes(nav: Navegador) {
     var muletillas by remember { mutableStateOf(pr.ajustes.muletillas.joinToString(", ")) }
     val nivel = if (pr.ajustes.iaApagada) 0 else if (pr.ajustes.modoTaller) 2 else 1
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Ajustes"), volver = { nav.atras() }, textoVolver = t("Escritorio"))
 
         Tarjeta(Modifier.fillMaxWidth()) {
@@ -144,7 +144,7 @@ fun PantallaApariencia(nav: Navegador) {
     val p = nord
     val prefs by a.preferencias.prefs.collectAsState()
     fun cambiar(f: (com.saerling.codice.datos.Prefs) -> com.saerling.codice.datos.Prefs) = a.preferencias.cambiar(f)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Apariencia"), volver = { nav.atras() })
         // Vista previa
         Tarjeta(Modifier.fillMaxWidth()) {

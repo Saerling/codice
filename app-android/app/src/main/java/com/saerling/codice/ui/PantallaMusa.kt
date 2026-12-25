@@ -65,7 +65,7 @@ fun PantallaMusa(nav: Navegador) {
     }
 
     Column(Modifier.fillMaxSize().imePadding().padding(bottom = 92.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(scroll).columna()) {
             Row(Modifier.padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Orbe(48.dp, pensando = tarea != null, despierto = estado is EstadoMotor.Listo)
                 Spacer(Modifier.width(12.dp))
@@ -121,7 +121,7 @@ fun PantallaMusa(nav: Navegador) {
             if (chat.isNotEmpty()) Text("Nueva conversación", style = Tipo.pequeno, color = p.acento, modifier = Modifier.padding(vertical = 8.dp).clickable { a.musa.limpiarChat() })
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
+            Modifier.fillMaxWidth().columna(16.dp).padding(vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
                 .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -176,7 +176,7 @@ fun PantallaModelo(nav: Navegador) {
         if (uri != null) alcance.launch { a.modelos.importar(uri) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado("Modelo", volver = { nav.atras() }, textoVolver = "Musa")
         Text(
             "La Musa corre en tu celular con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.",

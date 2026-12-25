@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class, androidx.compose.ui.InternalComposeUiApi::class)
 
 package com.saerling.codice.escritorio
 
@@ -114,7 +114,9 @@ class Ventana(private val app: CodiceApp) {
 
 fun main(args: Array<String>) {
     val pedidos = args.map { a -> if (a.startsWith("file:")) Uri.parse(a).archivo else File(a) }.filter { it.isFile }.map { it.absoluteFile }
-    if (!UnaSola.tomar(pedidos)) return
+    // codice --ir=mundo abre (o lleva la ventana ya abierta a) una sección; lo usan las acciones del ícono.
+    val ir = args.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')
+    if (!UnaSola.tomar(pedidos, ir)) return
     abrirClave()
 
     val app = CodiceApp()
@@ -123,10 +125,12 @@ fun main(args: Array<String>) {
     // Si el sistema cierra la sesión, lo escrito queda en el disco.
     Runtime.getRuntime().addShutdownHook(Thread { runCatching { guardarTodo(app) } })
 
+    ModoOscuro.vigilar()
     val v = Ventana(app)
     val atajos = Atajos(app, v)
     val icono = BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(app.assets.open("codice.png").readBytes()).toComposeImageBitmap())
     UnaSola.alPedir = { archivos -> v.abrir(archivos) }
+    UnaSola.alIr = { atajos.irA(it) }
     v.abrir(pedidos)
 
     application(exitProcessOnExit = false) {
@@ -142,7 +146,9 @@ fun main(args: Array<String>) {
         ) {
             DisposableEffect(window) {
                 window.minimumSize = Dimension(420, 560)
-                UnaSola.alFrente = { window.toFront(); window.requestFocus() }
+                if (ir != null) java.awt.EventQueue.invokeLater { atajos.irA(ir) }
+                // El foco vuelve a la pieza que lo tenía: si se lo queda la ventana, las teclas no llegan a la app.
+                UnaSola.alFrente = { v.estado.isMinimized = false; window.toFront(); (window.mostRecentFocusOwner ?: window).requestFocus() }
                 val foco = object : WindowFocusListener {
                     override fun windowGainedFocus(e: WindowEvent?) = sincronizarSiToca(app, 10)
                     override fun windowLostFocus(e: WindowEvent?) { guardarTodo(app); sincronizarSiToca(app, 2) }
@@ -162,7 +168,8 @@ fun main(args: Array<String>) {
                 }
             } }
             val base = LocalDensity.current
-            CompositionLocalProvider(LocalContext provides actividad, LocalDensity provides Density(base.density * v.escala, base.fontScale)) {
+            val oscuro by ModoOscuro.activo.collectAsState()
+            CompositionLocalProvider(androidx.compose.ui.LocalSystemTheme provides (if (oscuro) androidx.compose.ui.SystemTheme.Dark else androidx.compose.ui.SystemTheme.Light), LocalContext provides actividad, LocalDensity provides Density(base.density * v.escala, base.fontScale)) {
                 Box(
                     Modifier.fillMaxSize()
                         .onPointerEvent(PointerEventType.Press) { if (it.button == PointerButton.Back) Atras.ir() }

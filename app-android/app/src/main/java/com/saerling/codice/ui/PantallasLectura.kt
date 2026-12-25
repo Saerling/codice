@@ -92,7 +92,7 @@ fun PantallaLectura(nav: Navegador, historiaId: String, escenaId: String, modoIn
             Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
             TextoPropio(pr.historias.firstOrNull { it.id == hid }?.titulo ?: pr.titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f), maxLines = 1)
         }
-        Box(Modifier.padding(horizontal = 16.dp)) { Segmentado(listOf(t("Libro"), t("Tarjetas"), t("Novela visual"), t("Página")), modo) { modo = it } }
+        Box(Modifier.fillMaxWidth().columna(16.dp)) { Segmentado(listOf(t("Libro"), t("Tarjetas"), t("Novela visual"), t("Página")), modo) { modo = it } }
         Spacer(Modifier.height(8.dp))
         if (escenas.isEmpty()) { Vacio("Esta historia todavía no tiene escenas."); return@Column }
         when (modo) {
@@ -132,7 +132,7 @@ fun BloquesTexto(md: String, estilo: androidx.compose.ui.text.TextStyle, archivo
     val p = nord
     Marcado.bloques(md).forEach { b ->
         when (b) {
-            is Bloque.Parrafo -> Text(tramosAnotados(b.tramos), style = estilo)
+            is Bloque.Parrafo -> Text(tramosAnotados(b.tramos), style = estilo, modifier = Modifier.fillMaxWidth())
             Bloque.Corte -> TextoPropio("*   *   *", style = estilo.copy(textIndent = TextIndent.None), color = p.tenue, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
             Bloque.Vacio -> Spacer(Modifier.height((estilo.lineHeight.value).dp))
             is Bloque.Titulo -> TextoPropio(b.texto, style = estilo.copy(fontWeight = FontWeight.Bold, textIndent = TextIndent.None), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
@@ -316,7 +316,7 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Exportar"), volver = { nav.atras() })
         if (pr.historias.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             pr.historias.forEach { h -> Chip(h.titulo, elegido(h.id == hid)) { hid = h.id } }

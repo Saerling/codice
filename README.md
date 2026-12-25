@@ -10,6 +10,7 @@ App Android para escribir novela, fanfic y AU con todo el mundo al lado: varios 
 codice/
 ├── .github/workflows/build.yml   compila el APK en GitHub Actions
 ├── app-android/                  el proyecto Android completo (Kotlin + Compose)
+├── escritorio/                   la misma app para Fedora (ventana, teclado y ratón; paquete .rpm)
 ├── entrenamiento/                pipeline para entrenar la Musa (Kaggle/Colab)
 ├── diseno/                       mockup HTML y capturas
 ├── FUNCIONES.md                  todas las funciones y qué hace la Musa en cada una
@@ -29,6 +30,25 @@ El APK se firma con `app-android/firma/codice.jks` (clave fija), así cada versi
 Versiones: AGP 9.2.1 (Kotlin integrado 2.3.10), Gradle 9.4.1, JDK 17, Compose BOM 2025.08.00, LiteRT-LM 0.18.1, minSdk 29.
 
 Compilado y probado también fuera de Actions (Android SDK 36, Gradle 9.4.1): 29 pruebas unitarias en verde. El APK es solo para ARM de 64 bits (A57 y tablet Huawei), unos 65 MB.
+
+## En el PC (Fedora)
+
+Es la misma app, con las mismas pantallas y los mismos proyectos (`.codice`), en una ventana con teclado y ratón.
+
+1. Descarga el archivo `.rpm` desde [Releases](https://github.com/Saerling/codice/releases) y ábrelo con doble clic, o instálalo en la terminal: `sudo dnf install ./codice-*.x86_64.rpm`
+2. Abre **Códice** desde tus aplicaciones. Con **F1** ves todos los atajos.
+3. Las siguientes versiones se instalan desde *Ajustes › Actualizaciones*; Fedora te pide tu contraseña.
+
+Para llevar un proyecto de un equipo a otro: *Exportar › Respaldo .codice* y ábrelo con doble clic, o usa la misma carpeta de sincronización en los dos.
+
+| En el celular | En el PC |
+|---|---|
+| Clave guardada en el sistema seguro de Android | Clave guardada en el llavero de GNOME |
+| Corrector del teclado y del sistema | Hunspell en español |
+| Escritura a mano reconocida por Google | La lee la Musa (necesita el modelo; no ofrece otras lecturas) |
+| Fijar la pantalla | Pantalla completa siempre al frente |
+| Revisiones y respaldos en segundo plano | Mientras Códice está abierto |
+| Compartir con otra app | Copia el texto, o guarda el archivo |
 
 ## Usar la Musa
 

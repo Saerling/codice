@@ -67,6 +67,8 @@ val ATAJOS = listOf(
 /** Atajos que valen en toda la ventana. Los del editor están en ui/Teclado.kt. */
 class Atajos(private val app: CodiceApp, private val v: Ventana) {
     fun tecla(e: KeyEvent): Boolean {
+        // La letra que Java manda aparte después de un atajo (Ctrl + «+» escribía un «+» en la hoja).
+        if (e.type == KeyEventType.Unknown && e.isCtrlPressed && !e.isAltPressed) return true
         if (e.type != KeyEventType.KeyDown) return false
         if (v.ayuda) { if (e.key == Key.Escape || e.key == Key.F1) v.ayuda = false; return true }
         when (e.key) {
@@ -88,11 +90,7 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
             Key.Two -> nav.raiz(Ruta.Manuscrito)
             Key.Three -> nav.raiz(Ruta.Mundo)
             Key.Four -> if (app.repo.actual.ajustes.iaApagada) return false else nav.raiz(Ruta.Musa)
-            Key.E -> if (e.isShiftPressed) nav.ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty())) else {
-                val r = app.repo.actual
-                val id = r.ultimaEscenaId.takeIf { r.escena(it) != null } ?: r.escenasDe(r.historia?.id.orEmpty()).firstOrNull()?.third?.id ?: return true
-                if ((nav.actual as? Ruta.Editor)?.escenaId != id) nav.ir(Ruta.Editor(id))
-            }
+            Key.E -> if (e.isShiftPressed) nav.ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty())) else seguir(nav)
             Key.L -> nav.ir(Ruta.Lectura(app.repo.actual.historia?.id.orEmpty()))
             Key.Comma -> if (nav.actual != Ruta.Ajustes) nav.ir(Ruta.Ajustes)
             Key.O -> v.elegirYAbrir()
@@ -101,6 +99,35 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
             else -> return false
         }
         return true
+    }
+
+    private fun seguir(nav: Navegador) {
+        val r = app.repo.actual
+        val id = r.ultimaEscenaId.takeIf { r.escena(it) != null } ?: r.escenasDe(r.historia?.id.orEmpty()).firstOrNull()?.third?.id ?: return
+        if ((nav.actual as? Ruta.Editor)?.escenaId != id) nav.ir(Ruta.Editor(id))
+    }
+
+    /** `codice --ir=…`: las acciones del ícono de la app (clic derecho) y quien quiera su propio atajo en Fedora. */
+    fun irA(donde: String) {
+        val nav = Navegador.principal?.takeIf { app.preferencias.actual.bienvenidaVista } ?: return
+        val hid = app.repo.actual.historia?.id.orEmpty()
+        when (donde) {
+            "inicio" -> { nav.portada = false; nav.raiz(Ruta.Escritorio) }
+            "escribir" -> seguir(nav)
+            "manuscrito" -> nav.raiz(Ruta.Manuscrito)
+            "mundo" -> nav.raiz(Ruta.Mundo)
+            "relaciones" -> nav.ir(Ruta.Relaciones())
+            "arbol" -> nav.ir(Ruta.Relaciones(1))
+            "cronologia" -> nav.ir(Ruta.LineaTiempo)
+            "musa" -> if (!app.repo.actual.ajustes.iaApagada) nav.raiz(Ruta.Musa)
+            "leer" -> nav.ir(Ruta.Lectura(hid))
+            "exportar" -> nav.ir(Ruta.Exportar(hid))
+            "progreso" -> nav.ir(Ruta.Progreso)
+            "ajustes" -> nav.ir(Ruta.Ajustes)
+            "apariencia" -> nav.ir(Ruta.Apariencia)
+            "proyectos" -> nav.ir(Ruta.Biblioteca)
+            else -> if (donde.startsWith("ficha:") && app.repo.actual.entidades.any { it.id == donde.substringAfter(':') }) nav.ir(Ruta.Ficha(donde.substringAfter(':')))
+        }
     }
 }
 

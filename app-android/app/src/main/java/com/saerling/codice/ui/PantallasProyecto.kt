@@ -78,7 +78,7 @@ fun PantallaBiblioteca(nav: Navegador) {
     }
     val portada = rememberElegirImagen { b -> a.repo.actualizar { it.copy(portada = a.repo.guardarImagen(b)) } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Proyectos"), volver = { nav.atras() }, textoVolver = t("Escritorio")) {
             BotonIcono(Iconos.importar, t("Restaurar respaldo")) { restaurar() }
             BotonIcono(Iconos.mas, t("Proyecto nuevo")) { nuevo = true }
@@ -209,7 +209,7 @@ fun PantallaPapelera(nav: Navegador) {
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
     var vaciar by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Papelera"), volver = { nav.atras() }) {
             if (pr.papelera.isNotEmpty()) Boton(t("Vaciar"), pequeno = true) { vaciar = true }
         }
@@ -245,7 +245,7 @@ fun PantallaVersiones(nav: Navegador, escenaId: String) {
     val versiones = remember(refrescar) { a.repo.versiones(escenaId) }
     var elegida by remember { mutableStateOf<Long?>(null) }
     var nota by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 60.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 60.dp)) {
         Encabezado(t("Versiones"), volver = { nav.atras() })
         TextoPropio(pr.escena(escenaId)?.titulo.orEmpty(), style = Tipo.pequeno, color = p.tenue)
         Spacer(Modifier.height(8.dp))
@@ -364,7 +364,7 @@ fun PantallaRespaldos(nav: Navegador) {
         alcance.launch { a.avisar(Respaldos.sincronizar(a)) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Respaldos y sincronización"), volver = { nav.atras() })
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Respaldo con un toque"), Modifier.padding(bottom = 6.dp))

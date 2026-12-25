@@ -16,13 +16,14 @@ object UnaSola {
     private var candado: FileLock? = null
     @Volatile var alPedir: (List<File>) -> Unit = {}
     @Volatile var alFrente: () -> Unit = {}
+    @Volatile var alIr: (String) -> Unit = {}
 
     @Volatile private var cerrarBuzon: () -> Unit = {}
 
     /** Deja de atender: el próximo Códice esperará a que este termine en vez de darse por abierto. */
     fun cerrando() = cerrarBuzon()
 
-    fun tomar(archivos: List<File>): Boolean {
+    fun tomar(archivos: List<File>, ir: String? = null): Boolean {
         val dir = System.getenv("XDG_RUNTIME_DIR")?.let { File(it) }?.takeIf { it.canWrite() } ?: Rutas.cache
         val buzon = File(dir, "codice-${Rutas.datos.path.hashCode()}.sock")
         val canal = RandomAccessFile(File(Rutas.datos, "abierto.lock"), "rw").channel
@@ -31,7 +32,7 @@ object UnaSola {
             candado = canal.tryLock()
             if (candado != null) break
             val entregado = runCatching {
-                SocketChannel.open(UnixDomainSocketAddress.of(buzon.path)).use { s -> s.write(ByteBuffer.wrap((archivos.joinToString("\n") { it.path } + "\n").toByteArray())) }
+                SocketChannel.open(UnixDomainSocketAddress.of(buzon.path)).use { s -> s.write(ByteBuffer.wrap((listOfNotNull(ir?.let { "--ir=$it" }) + archivos.map { it.path }).joinToString("\n", postfix = "\n").toByteArray())) }
             }.isSuccess
             if (entregado) return false
             Thread.sleep(500)
@@ -47,8 +48,10 @@ object UnaSola {
                 cerrarBuzon = { runCatching { srv.close() }; buzon.delete() }
                 buzon.deleteOnExit()
                 while (true) srv.accept().use { s ->
-                    val rutas = Channels.newInputStream(s).bufferedReader().readLines().filter { it.isNotBlank() }.map { File(it) }.filter { it.isFile }
-                    java.awt.EventQueue.invokeLater { alFrente(); alPedir(rutas) }
+                    val lineas = Channels.newInputStream(s).bufferedReader().readLines().filter { it.isNotBlank() }
+                    val ir = lineas.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')
+                    val rutas = lineas.filterNot { it.startsWith("--") }.map { File(it) }.filter { it.isFile }
+                    java.awt.EventQueue.invokeLater { alFrente(); ir?.let(alIr); alPedir(rutas) }
                 }
             }
         }

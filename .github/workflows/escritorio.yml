@@ -25,6 +25,7 @@ jobs:
       CODICE_BUILD: ${{ github.run_number }}
       LC_ALL: C.UTF-8
       SOLO: ${{ contains(github.event.head_commit.message, '[solo pruebas]') && 'si' || '' }}
+      VER: ${{ contains(github.event.head_commit.message, '[ver]') && 'si' || '' }}
       MUSA: ${{ inputs.musa || contains(github.event.head_commit.message, '[musa]') }}
     steps:
       - name: Herramientas
@@ -44,8 +45,10 @@ jobs:
           python3 paquete/fuentes-pdf.py ../app-android/app/src/main/res/font build/fuentes-pdf
           gradle createDistributable testClasses --stacktrace > build/capturas/compilar.log 2>&1 || { echo "falló la compilación" > build/capturas/fallo.txt; grep -E "^e: |FAILED|went wrong|Could not|error:" -A3 build/capturas/compilar.log | head -150; }
           tail -5 build/capturas/compilar.log
+          gradle muestra >> build/capturas/compilar.log 2>&1 || { echo "no salió el proyecto de muestra"; tail -30 build/capturas/compilar.log; }
+          [ -n "$VER" ] && exit 0
           gradle test --stacktrace > build/capturas/pruebas.log 2>&1 || { echo "fallaron las pruebas" > build/capturas/pruebas-mal.txt; grep -E "FAILED|MUSA|Error:|expected" -A3 build/capturas/pruebas.log | head -150; }
-          grep -E "MUSA|PRUEBA|tests completed|BUILD" build/capturas/pruebas.log || true
+          grep -E "MUSA|Fuentes:|tests completed|BUILD" build/capturas/pruebas.log || true
       - name: Paquete RPM
         shell: bash
         working-directory: escritorio

@@ -89,7 +89,7 @@ fun PantallaMundo(nav: Navegador) {
     var nuevoTipo by remember { mutableStateOf(false) }
     val visibles = pr.entidades.filter { !it.propuesta }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado("Mundo") {
             BotonIcono(Iconos.mas, t("Nueva ficha")) {
                 val e = nuevaFicha(pr, TipoEntidad.PERSONAJE)
@@ -240,7 +240,7 @@ fun PantallaListaMundo(nav: Navegador, tipoNombre: String, tipoPropio: String) {
     val ids = todas.map { it.id }.toSet()
     val raices = if (anidable) todas.filter { it.padreId.isBlank() || it.padreId !in ids } else todas
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(propio?.plural ?: tipo.plural, volver = { nav.atras() }, textoVolver = t("Mundo")) {
             if (propio != null) MenuPuntos(listOf(("!" + t("Eliminar este tipo")) to { a.repo.eliminarTipoPropio(propio.id); nav.atras() }))
             BotonIcono(Iconos.mas, t("Nueva")) {
@@ -302,7 +302,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
     val hechos = pr.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }
     val personaje = e.tipo == TipoEntidad.PERSONAJE
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, null, tint = p.tenue, modifier = Modifier.size(16.dp))
