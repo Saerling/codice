@@ -407,7 +407,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                         visualTransformation = transformacion,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.onPlaced { yCampo[0] = it.positionInParent().y }.fillMaxWidth().padding(bottom = 40.dp).focusRequester(cursor0).onFocusChanged { conFoco = it.isFocused }.onPreviewKeyEvent { e ->
-                            atajoEditor(e, { x, y -> poner(envolver(valor, x, y), suelto = true) }, { foco = !foco }, { volverA(historial.deshacer()) }, { volverA(historial.rehacer()) }, { abrirBusqueda() }) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarAhora(); a.avisarYa("Guardado.") }
+                            atajoEditor(e, { x, y -> poner(envolver(valor, x, y), suelto = true) }, { foco = !foco }, { volverA(historial.deshacer()) }, { volverA(historial.rehacer()) }, { abrirBusqueda() }, { fin, sel -> val x = if (fin) valor.text.length else 0; valor = valor.copy(selection = TextRange(if (sel) valor.selection.start else x, x)); mostrar(x, siempre = true) }) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarAhora(); a.avisarYa("Guardado.") }
                         },
                         decorationBox = { campo ->
                             Box {

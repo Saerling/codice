@@ -105,6 +105,7 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                         val ev = awaitPointerEvent()
                         if (ev.type != PointerEventType.Scroll) continue
                         val c = ev.changes.first()
+                        if (c.scrollDelta.y == 0f) continue
                         val antes = escala
                         escala = (escala * if (c.scrollDelta.y < 0) 1.12f else 1 / 1.12f).coerceIn(0.4f, 3f)
                         val punto = c.position - Offset(size.width / 2f, size.height / 2f)

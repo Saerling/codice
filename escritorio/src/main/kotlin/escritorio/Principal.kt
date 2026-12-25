@@ -129,7 +129,6 @@ fun main(args: Array<String>) {
     val v = Ventana(app)
     val atajos = Atajos(app, v)
     val icono = BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(app.assets.open("codice.png").readBytes()).toComposeImageBitmap())
-    UnaSola.alIr = { atajos.irA(it) }
     v.abrir(pedidos)
     UnaSola.atender { archivos -> v.abrir(archivos) }
 
@@ -147,6 +146,7 @@ fun main(args: Array<String>) {
             DisposableEffect(window) {
                 window.minimumSize = Dimension(420, 560)
                 if (ir != null) java.awt.EventQueue.invokeLater { atajos.irA(ir) }
+                UnaSola.alIr { atajos.irA(it) }
                 // El foco vuelve a la pieza que lo tenía: si se lo queda la ventana, las teclas no llegan a la app.
                 UnaSola.alFrente = { v.estado.isMinimized = false; window.toFront(); (window.mostRecentFocusOwner ?: window).requestFocus() }
                 val foco = object : WindowFocusListener {

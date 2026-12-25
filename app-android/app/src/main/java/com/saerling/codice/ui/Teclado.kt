@@ -36,8 +36,8 @@ fun Modifier.flechas(atras: () -> Unit, adelante: () -> Unit): Modifier {
     }.focusable()
 }
 
-/** Atajos del editor: Ctrl+Z deshacer, Ctrl+Mayús+Z o Ctrl+Y rehacer, Ctrl+F buscar, Ctrl+B negrita, Ctrl+I cursiva, Ctrl+Mayús+- raya de diálogo, Ctrl+Mayús+F foco, Ctrl+S guardar. */
-fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Unit, deshacer: () -> Unit, rehacer: () -> Unit, buscar: () -> Unit, guardar: () -> Unit): Boolean {
+/** Atajos del editor: Ctrl+Z deshacer, Ctrl+Mayús+Z o Ctrl+Y rehacer, Ctrl+F buscar, Ctrl+B negrita, Ctrl+I cursiva, Ctrl+Mayús+- raya de diálogo, Ctrl+Mayús+F foco, Ctrl+S guardar, Ctrl+Inicio y Ctrl+Fin a los extremos. */
+fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Unit, deshacer: () -> Unit, rehacer: () -> Unit, buscar: () -> Unit, extremo: (fin: Boolean, seleccionar: Boolean) -> Unit, guardar: () -> Unit): Boolean {
     if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed || e.isAltPressed) return false
     when {
         e.key == Key.B && !e.isShiftPressed -> envolver("**", "**")
@@ -48,6 +48,9 @@ fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Uni
         e.key == Key.Z && !e.isShiftPressed -> deshacer()
         e.key == Key.Z || e.key == Key.Y -> rehacer()
         e.key == Key.S && !e.isShiftPressed -> guardar()
+        // Compose no trae estos dos en Linux.
+        e.key == Key.MoveHome -> extremo(false, e.isShiftPressed)
+        e.key == Key.MoveEnd -> extremo(true, e.isShiftPressed)
         else -> return false
     }
     return true

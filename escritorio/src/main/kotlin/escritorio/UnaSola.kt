@@ -15,13 +15,16 @@ import kotlin.concurrent.thread
 object UnaSola {
     private var candado: FileLock? = null
     private var alPedir: ((List<File>) -> Unit)? = null
+    private var alIr: ((String) -> Unit)? = null
+    private var irEnEspera: String? = null
     private val enEspera = ArrayList<File>()
+
+    fun alIr(hacer: (String) -> Unit) { alIr = hacer; irEnEspera?.let { irEnEspera = null; java.awt.EventQueue.invokeLater { hacer(it) } } }
 
     /** Lo que se pidió abrir mientras la app arrancaba (o pedía la clave) no se pierde: espera hasta aquí. */
     fun atender(abrir: (List<File>) -> Unit) { val antes = synchronized(enEspera) { alPedir = abrir; enEspera.toList().also { enEspera.clear() } }; abrir(antes) }
     private fun pedir(rutas: List<File>) { val f = synchronized(enEspera) { alPedir ?: run { enEspera.addAll(rutas); null } }; f?.invoke(rutas) }
     @Volatile var alFrente: () -> Unit = {}
-    @Volatile var alIr: (String) -> Unit = {}
 
     @Volatile private var cerrarBuzon: () -> Unit = {}
 
@@ -56,7 +59,7 @@ object UnaSola {
                     val lineas = Channels.newInputStream(s).bufferedReader().readLines().filter { it.isNotBlank() }
                     val ir = lineas.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')
                     val rutas = lineas.filterNot { it.startsWith("--") }.map { File(it) }.filter { it.isFile }
-                    java.awt.EventQueue.invokeLater { alFrente(); ir?.let(alIr); pedir(rutas) }
+                    java.awt.EventQueue.invokeLater { alFrente(); ir?.let { r -> alIr?.invoke(r) ?: run { irEnEspera = r } }; pedir(rutas) }
                 }
             }
         }

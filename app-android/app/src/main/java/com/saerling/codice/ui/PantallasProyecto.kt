@@ -66,8 +66,7 @@ fun PantallaBiblioteca(nav: Navegador) {
     var renombrarHistoria by remember { mutableStateOf<String?>(null) }
     val crearRespaldo = rememberCrearArchivo("application/zip") { uri ->
         alcance.launch(Dispatchers.IO) {
-            a.contentResolver.openOutputStream(uri)?.use { a.biblioteca.exportarRespaldo(respaldoDe, it) }
-            a.avisar("Respaldo guardado.")
+            a.avisar(runCatching { a.contentResolver.openOutputStream(uri)?.use { a.biblioteca.exportarRespaldo(respaldoDe, it) }; "Respaldo guardado." }.getOrElse { "No se pudo guardar el respaldo: ${it.message}" })
         }
     }
     val restaurar = rememberAbrirArchivo { uri ->
@@ -346,7 +345,9 @@ fun PantallaRespaldos(nav: Navegador) {
     val prefs by a.preferencias.prefs.collectAsState()
     var trabajando by remember { mutableStateOf(false) }
     val crear = rememberCrearArchivo("application/zip") { uri ->
-        alcance.launch(Dispatchers.IO) { a.contentResolver.openOutputStream(uri)?.use { a.biblioteca.exportarRespaldo(salida = it) }; a.avisar("Respaldo guardado.") }
+        alcance.launch(Dispatchers.IO) {
+            a.avisar(runCatching { a.contentResolver.openOutputStream(uri)?.use { a.biblioteca.exportarRespaldo(salida = it) }; "Respaldo guardado." }.getOrElse { "No se pudo guardar el respaldo: ${it.message}" })
+        }
     }
     val restaurar = rememberAbrirArchivo { uri ->
         alcance.launch(Dispatchers.IO) {

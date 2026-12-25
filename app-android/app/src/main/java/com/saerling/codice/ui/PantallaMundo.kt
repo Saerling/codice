@@ -299,12 +299,14 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
 
     // Se guarda al dejar de escribir y, sin esperar, al salir de la ficha o de la app. Si la borraste, no vuelve.
     val repo = remember { a.repo }
+    val enRepo = remember(entidadId) { mutableStateOf(original) }
     val guardar = remember(entidadId) {
-        var enRepo = original
-        val f: () -> Unit = { if (e != enRepo && repo.actual.entidad(entidadId) != null) { enRepo = e; repo.guardarEntidad(e) } }
+        val f: () -> Unit = { if (e != enRepo.value && repo.actual.entidad(entidadId) != null) { enRepo.value = e; repo.guardarEntidad(e) } }
         f
     }
     LaunchedEffect(e) { if (e != original) { delay(450); guardar() } }
+    // Lo que llega de fuera (sincronizar, un hecho de la Musa) se ve aquí; si no, la próxima letra lo pisaría.
+    LaunchedEffect(original) { if (e == enRepo.value || e == original) { enRepo.value = original; e = original } }
     DisposableEffect(guardar) { EditorAbierto.pendientes.add(guardar); onDispose { EditorAbierto.pendientes.remove(guardar); guardar() } }
     val foto = rememberElegirImagen { b -> e = e.copy(imagen = a.repo.guardarImagen(b)) }
     val galeria = rememberElegirImagen { b -> e = e.copy(galeria = e.galeria + a.repo.guardarImagen(b)) }
@@ -556,9 +558,9 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
     }
     hechoAFicha?.let { hid ->
         DialogoElegir(t("¿En qué sección?"), (e.secciones.map { it.titulo } + "Datos").distinct(), { it }, { hechoAFicha = null }) { sec ->
-            a.repo.guardarEntidad(e)
+            guardar()
             a.repo.hechoAFicha(hid, sec, "")
-            e = a.repo.actual.entidad(e.id) ?: e
+            a.repo.actual.entidad(e.id)?.let { enRepo.value = it; e = it }
             hechoAFicha = null
         }
     }

@@ -60,9 +60,16 @@ object Respaldos {
             for (r in app.biblioteca.lista().filter { !it.ilegible }) {
                 val prefijo = "Codice - ${nombreArchivo(r.titulo)} - "
                 val nombre = "$prefijo${LocalDate.now()}.codice"
-                dir.findFile(nombre)?.delete()
-                val f = dir.createFile(BINARIO, nombre) ?: continue
-                app.contentResolver.openOutputStream(f.uri)?.use { app.biblioteca.exportarRespaldo(r.id, it) }
+                // Primero aparte: si algo falla, el respaldo que ya había hoy sigue ahí, y los demás proyectos también se respaldan.
+                val tmp = File(app.cacheDir, "respaldo.codice")
+                val bien = runCatching {
+                    tmp.outputStream().use { app.biblioteca.exportarRespaldo(r.id, it) }
+                    dir.findFile(nombre)?.delete()
+                    val f = dir.createFile(BINARIO, nombre) ?: error("no se pudo escribir")
+                    (app.contentResolver.openOutputStream(f.uri) ?: error("no se pudo escribir")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                }.isSuccess
+                tmp.delete()
+                if (!bien) continue
                 n++
                 dir.listFiles().filter { it.name?.startsWith(prefijo) == true }.sortedByDescending { it.name }.drop(7).forEach { it.delete() }
             }

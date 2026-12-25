@@ -177,7 +177,13 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             zip.closeEntry()
             dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") && it.name != Repositorio.ANTERIOR }.forEach { f ->
                 val rel = f.relativeTo(dir).invariantSeparatorsPath
-                val datos = if (f.extension == "json" || f.extension == "md") almacen.leerBytes(f) ?: return@forEach else f.readBytes()
+                val esTexto = f.extension == "json" || f.extension == "md"
+                val datos = if (esTexto) almacen.leerBytes(f) else f.readBytes()
+                if (datos == null) {
+                    // Un respaldo incompleto no avisa y tapa al bueno: mejor no hacerlo.
+                    if (rel == "proyecto.json" || rel.startsWith("escenas/")) error("hay textos que no se pueden leer con la clave de este equipo")
+                    return@forEach
+                }
                 zip.putNextEntry(ZipEntry(rel))
                 zip.write(datos)
                 zip.closeEntry()
