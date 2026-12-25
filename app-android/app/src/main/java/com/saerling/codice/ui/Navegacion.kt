@@ -320,11 +320,11 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 280.dp else 340.dp).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 300.dp else 340.dp).fillMaxHeight()) {
+            Row(Modifier.fillMaxWidth().padding(if (ES_PC) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(if (ES_PC) 3.dp else 6.dp)) {
                 if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
                 Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
-                Chip("Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
+                Chip(if (ES_PC) "Tiempo" else "Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
                 if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             Box(Modifier.weight(1f)) {
