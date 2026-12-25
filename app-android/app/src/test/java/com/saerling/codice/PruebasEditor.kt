@@ -313,6 +313,30 @@ class PruebasEditor {
         assertEquals("borrada después de la copia: vuelve con su texto", t1, r2.texto(ids[1]))
     }
 
+    @Test fun recuperarNoPisaLaCopiaBuenaConLoDanado() {
+        val r = Repositorio(carpeta(), alcance); r.guardarAhora(); Repositorio(r.base, alcance)
+        val copia = File(r.base, Repositorio.ANTERIOR)
+        copia.setLastModified(System.currentTimeMillis() - 5 * 3600_000L)
+        danar(r.base, copia = false)
+        assertTrue(Repositorio(r.base, alcance).recuperado)
+        assertNotNull("la copia sigue sana", Repositorio.leerProyecto(copia, Almacen()))
+    }
+
+    @Test fun unCapituloDeLaPapeleraNoDuplicaLasEscenasRecuperadas() {
+        val r = Repositorio(carpeta(), alcance)
+        val cap = r.actual.capitulos.first { c -> c.escenas.any { r.texto(it.id).isNotBlank() } }
+        r.eliminarCapitulo(cap.id); r.guardarAhora(); Repositorio(r.base, alcance)
+        val el = r.actual.papelera.last { it.tipo == "capitulo" }
+        r.restaurar(el.id); r.guardarAhora()
+        danar(r.base, copia = false)
+        val r2 = Repositorio(r.base, alcance)
+        assertTrue(r2.recuperado)
+        r2.actual.papelera.firstOrNull { it.id == el.id }?.let { r2.restaurar(it.id) }
+        val ids = r2.actual.capitulos.flatMap { it.escenas }.map { it.id }
+        assertEquals("ninguna dos veces", ids.distinct(), ids)
+        assertTrue(ids.containsAll(cap.escenas.filter { r2.texto(it.id).isNotBlank() }.map { it.id }))
+    }
+
     @Test fun unJsonVacioNoPisaLaCopia() {
         val r = Repositorio(carpeta(), alcance); r.guardarAhora(); Repositorio(r.base, alcance)
         for (malo in listOf("{}", "{\"titulo\":\"x\"}", "[]", "")) {

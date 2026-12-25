@@ -75,7 +75,13 @@ object Respaldos {
                         check(CopiaNube.largo(app, f.uri) == tmp.length()) { "quedó incompleto" }
                     } catch (e: Exception) { f.delete(); throw e }
                     dir.findFile(nombre)?.delete()
-                    check(f.renameTo(nombre)) { "no se pudo cambiar el nombre" }
+                    if (!f.renameTo(nombre)) {
+                        // Hay carpetas que no dejan cambiar nombres: se escribe otra vez con el bueno, y solo entonces sobra el apartado.
+                        val g = dir.createFile(BINARIO, nombre) ?: error("no se pudo escribir")
+                        (app.contentResolver.openOutputStream(g.uri) ?: error("no se pudo escribir")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                        check(CopiaNube.largo(app, g.uri) == tmp.length()) { "quedó incompleto" }
+                        f.delete()
+                    }
                 }.isSuccess
                 tmp.delete()
                 if (!bien) { fallidos += r.titulo; continue }

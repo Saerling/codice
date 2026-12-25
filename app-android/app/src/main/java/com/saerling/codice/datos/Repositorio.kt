@@ -95,6 +95,8 @@ class Repositorio(
     private fun renovarCopia() {
         runCatching {
             if (anterior.exists() && anterior.length() == archivo.length() && anterior.lastModified() >= archivo.lastModified()) return
+            // Lo que hay puede ser justo lo dañado: eso no pisa la copia buena.
+            if (leerDe(archivo) == null) return
             val tmp = File(base, "$ANTERIOR.tmp")
             archivo.copyTo(tmp, overwrite = true)
             if (!tmp.renameTo(anterior)) { tmp.copyTo(anterior, overwrite = true); tmp.delete() }
@@ -131,7 +133,7 @@ class Repositorio(
         if (sueltas.isEmpty()) return p
         val h = p.historia?.id.orEmpty()
         val ids = sueltas.map { it.id }.toSet()
-        return p.copy(papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in ids }, capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Escenas recuperadas", historiaId = h, escenas = sueltas), ultimaEscenaId = p.ultimaEscenaId.ifBlank { sueltas.last().id })
+        return p.copy(papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in ids }.map { sinEscenas(it, ids) }, capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Escenas recuperadas", historiaId = h, escenas = sueltas), ultimaEscenaId = p.ultimaEscenaId.ifBlank { sueltas.last().id })
     }
 
     /** Cuántas escenas hay en disco y cuántas se pueden leer (para la pantalla de ayuda). */
@@ -672,6 +674,16 @@ class Repositorio(
     fun vaciarPapelera() {
         actual.papelera.forEach { el -> idsDeEscenas(el).forEach { File(carpetaPapelera, "$it.md").delete() } }
         actualizar { it.copy(papelera = emptyList()) }
+    }
+
+    /** El capítulo o la historia de la papelera, sin las escenas que ya volvieron: si no, al restaurarlo saldrían dos veces. */
+    private fun sinEscenas(el: ElementoPapelera, ids: Set<String>): ElementoPapelera {
+        fun cap(c: Map<String, Any?>) = c + ("escenas" to c.objetos("escenas").filterNot { it.texto("id") in ids })
+        return when (el.tipo) {
+            "capitulo" -> el.copy(datos = cap(el.datos))
+            "historia" -> el.copy(datos = el.datos + ("capitulos" to el.datos.objetos("capitulos").map { cap(it) }))
+            else -> el
+        }
     }
 
     private fun idsDeEscenas(el: ElementoPapelera): List<String> = when (el.tipo) {
