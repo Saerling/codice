@@ -85,7 +85,7 @@ Extra que se vuelve argumento de venta: **registro de autoría**. Como nada entr
 - **[v1]** Exportar a EPUB, PDF, DOCX y Markdown.
 - **[v1]** Maquetación: formato estándar de manuscrito, encabezados, numeración, inicio de capítulo, portada (como la pantalla de opciones de Cosmia).
 - **[v1]** Proyecto portable: un archivo `.codice` (zip con Markdown + JSON) que se puede respaldar o abrir en otro dispositivo.
-- **[v2]** Certificado de autoría en la exportación.
+- **[hecho]** Certificado de autoría en la exportación: cuenta lo importado y lo pegado, y dice lo que no puede saber.
 
 ## 8. Comunidad y lectura **[v2]**
 
