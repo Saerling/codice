@@ -57,7 +57,9 @@ object Respaldos {
         cerrojo.withLock {
             val dir = carpeta(app, app.preferencias.actual.carpetaRespaldo) ?: return@withLock 0
             var n = 0
-            for (r in app.biblioteca.lista().filter { !it.ilegible }) {
+            val (danados, sanos) = app.biblioteca.lista().partition { it.ilegible }
+            val fallidos = danados.map { it.titulo }.toMutableList()
+            for (r in sanos) {
                 val prefijo = "Codice - ${nombreArchivo(r.titulo)} - "
                 val nombre = "$prefijo${LocalDate.now()}.codice"
                 // Primero aparte: si algo falla, el respaldo que ya había hoy sigue ahí, y los demás proyectos también se respaldan.
@@ -69,10 +71,11 @@ object Respaldos {
                     (app.contentResolver.openOutputStream(f.uri) ?: error("no se pudo escribir")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
                 }.isSuccess
                 tmp.delete()
-                if (!bien) continue
+                if (!bien) { fallidos += r.titulo; continue }
                 n++
                 dir.listFiles().filter { it.name?.startsWith(prefijo) == true }.sortedByDescending { it.name }.drop(7).forEach { it.delete() }
             }
+            if (fallidos.isNotEmpty()) app.avisar("Sin respaldo nuevo, porque tienen textos que no se pueden leer o no hubo espacio: ${fallidos.joinToString()}. Los respaldos anteriores siguen ahí.")
             n
         }
     }

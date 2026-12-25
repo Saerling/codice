@@ -12,14 +12,12 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: escritorio
-
 jobs:
   fedora:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[escritorio]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency: { group: escritorio }
     container: registry.fedoraproject.org/fedora:45
     env:
       CODICE_BUILD: ${{ github.run_number }}
