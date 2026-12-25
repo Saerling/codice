@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -97,6 +98,21 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     Canvas(
         Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
             .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ -> escala = (escala * zoom).coerceIn(0.4f, 3f); desplazar += pan } }
+            // La rueda del ratón acerca hacia donde apunta.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        if (ev.type != PointerEventType.Scroll) continue
+                        val c = ev.changes.first()
+                        val antes = escala
+                        escala = (escala * if (c.scrollDelta.y < 0) 1.12f else 1 / 1.12f).coerceIn(0.4f, 3f)
+                        val punto = c.position - Offset(size.width / 2f, size.height / 2f)
+                        desplazar = punto - (punto - desplazar) * (escala / antes)
+                        c.consume()
+                    }
+                }
+            }
             .pointerInput(posiciones, escala, desplazar) {
                 detectTapGestures { toque ->
                     val c = Offset(size.width / 2f, size.height / 2f)

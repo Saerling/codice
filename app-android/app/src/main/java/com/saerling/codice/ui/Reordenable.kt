@@ -1,5 +1,6 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -73,22 +76,22 @@ fun <T> ListaReordenable(
                 else -> 0f
             }
             val asa = Modifier.pointerInput(k) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        arrastrado = lista.indexOfFirst { clave(it) == k }
-                        desplazamiento = 0f
-                        vibrar.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    onDragEnd = {
-                        val d = destino()
-                        val o = arrastrado
-                        arrastrado = -1
-                        desplazamiento = 0f
-                        if (o >= 0 && d >= 0 && d != o) mover(o, d)
-                    },
-                    onDragCancel = { arrastrado = -1; desplazamiento = 0f },
-                    onDrag = { c, delta -> c.consume(); desplazamiento += delta.y },
-                )
+                val alEmpezar: (Offset) -> Unit = {
+                    arrastrado = lista.indexOfFirst { clave(it) == k }
+                    desplazamiento = 0f
+                    vibrar.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                val alSoltar = {
+                    val d = destino()
+                    val o = arrastrado
+                    arrastrado = -1
+                    desplazamiento = 0f
+                    if (o >= 0 && d >= 0 && d != o) mover(o, d)
+                }
+                val alCancelar = { arrastrado = -1; desplazamiento = 0f }
+                val alMover: (PointerInputChange, Offset) -> Unit = { c, delta -> c.consume(); desplazamiento += delta.y }
+                // Con el ratón se arrastra de una vez; con el dedo hay que mantener, para no estorbar al deslizar.
+                if (ES_PC) detectDragGestures(alEmpezar, alSoltar, alCancelar, alMover) else detectDragGesturesAfterLongPress(alEmpezar, alSoltar, alCancelar, alMover)
             }
             Column(
                 Modifier
