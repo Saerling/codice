@@ -26,6 +26,7 @@ class Almacen(@Volatile var cifrador: Cifrador? = null, private val lector: () -
     fun escribir(f: File, texto: String) = escribirBytes(f, texto.toByteArray(Charsets.UTF_8))
 
     /** Escritura atómica: primero a un temporal y luego se renombra. */
+    @Synchronized
     fun escribirBytes(f: File, datos: ByteArray) {
         f.parentFile?.mkdirs()
         val c = cifrador
@@ -45,8 +46,8 @@ class Almacen(@Volatile var cifrador: Cifrador? = null, private val lector: () -
     fun recifrar(carpeta: File): Int {
         var ilegibles = 0
         carpeta.walkTopDown().filter { it.isFile && (it.extension == "json" || it.extension == "md") }.forEach { f ->
-            val datos = leerBytes(f)
-            if (datos == null) ilegibles++ else escribirBytes(f, datos)
+            // Leer y escribir de una vez: si no, lo que se guarde entre medias volvería a lo viejo.
+            synchronized(this) { val datos = leerBytes(f); if (datos == null) ilegibles++ else escribirBytes(f, datos) }
         }
         return ilegibles
     }

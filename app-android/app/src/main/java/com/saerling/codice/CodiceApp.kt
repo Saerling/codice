@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -63,15 +65,17 @@ open class CodiceApp : Application() {
         TrabajoRespaldo.programar(this, preferencias.actual.respaldoAuto || preferencias.actual.carpetaSync.isNotBlank())
     }
 
+    private val cambioCifrado = Mutex()
+
     /** Activa o quita el cifrado y reescribe todos los proyectos con el modo nuevo. */
     fun cambiarCifrado(activo: Boolean) {
-        alcance.launch(Dispatchers.IO) {
+        alcance.launch(Dispatchers.IO) { cambioCifrado.withLock {
             repo.guardarAhora()
             almacen.cifrador = if (activo) CifradorKeystore() else null
             preferencias.cambiar { it.copy(cifrado = activo) }
             val ilegibles = listOf(biblioteca.carpeta, biblioteca.carpetaPapelera).sumOf { almacen.recifrar(it) }
             avisar(if (ilegibles > 0) "Quedaron $ilegibles archivos sin convertir; no se tocaron." else if (activo) "Tus textos ahora se guardan cifrados." else "Cifrado desactivado.")
-        }
+        } }
     }
 
     /** Carga el modelo si hace falta. Devuelve false si no hay ningún .litertlm. */

@@ -16,3 +16,6 @@ fun mapaLuz(): ImageBitmap = mapa
 /** En Linux no hay barra de estado que teñir. */
 @Composable
 fun BarrasDelSistema(claro: Boolean) = Unit
+
+/** Hay teclado y ratón siempre: el editor toma el cursor al abrirse y al hacer clic en la hoja. */
+const val ES_PC = true

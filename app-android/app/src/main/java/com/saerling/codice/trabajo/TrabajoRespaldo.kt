@@ -42,6 +42,9 @@ class TrabajoRespaldo(ctx: Context, params: WorkerParameters) : CoroutineWorker(
 }
 
 object Respaldos {
+    /** Con «application/zip» Android le añade .zip al nombre, y entonces nadie vuelve a encontrar el .codice. */
+    private const val BINARIO = "application/octet-stream"
+
     private val cerrojo = Mutex()
 
     private fun carpeta(ctx: Context, uri: String): DocumentFile? =
@@ -58,7 +61,7 @@ object Respaldos {
                 val prefijo = "Codice - ${nombreArchivo(r.titulo)} - "
                 val nombre = "$prefijo${LocalDate.now()}.codice"
                 dir.findFile(nombre)?.delete()
-                val f = dir.createFile("application/zip", nombre) ?: continue
+                val f = dir.createFile(BINARIO, nombre) ?: continue
                 app.contentResolver.openOutputStream(f.uri)?.use { app.biblioteca.exportarRespaldo(r.id, it) }
                 n++
                 dir.listFiles().filter { it.name?.startsWith(prefijo) == true }.sortedByDescending { it.name }.drop(7).forEach { it.delete() }
@@ -85,9 +88,9 @@ object Respaldos {
             val fallos = ArrayList<String>()
 
             /** Une el .codice con el proyecto [id] del equipo. */
-            fun fusionar(id: String, tmp: File) {
+            fun fusionar(id: String, tmp: File, desde: Long = ultima) {
                 val local = if (bib.repo.base.name == id) bib.repo else Repositorio(File(bib.carpeta, id), app.alcance, bib.almacen)
-                val r = Sincronizador.fusionar(local, Repositorio(tmp, app.alcance, Almacen()), ultima)
+                val r = Sincronizador.fusionar(local, Repositorio(tmp, app.alcance, Almacen()), desde)
                 traidas += r.escenasDelOtro; conflictos += r.conflictos
                 local.guardarAhora()
             }
@@ -114,8 +117,8 @@ object Respaldos {
                     salida.outputStream().use { bib.exportarRespaldo(id, it) }
                     // Si no cambió nada no se reescribe: así Syncthing o Drive no ven cambios de mentira.
                     if (remoto != null && contenido(salida.inputStream()) == app.contentResolver.openInputStream(remoto.uri)?.let { contenido(it) }) continue
-                    val destino = remoto ?: dir.createFile("application/zip", "$id.codice") ?: error("no se pudo escribir en la carpeta")
-                    app.contentResolver.openOutputStream(destino.uri, "wt")?.use { o -> salida.inputStream().use { it.copyTo(o) } }
+                    val destino = remoto ?: dir.createFile(BINARIO, "$id.codice") ?: error("no se pudo escribir en la carpeta")
+                    (app.contentResolver.openOutputStream(destino.uri, "wt") ?: error("no se pudo escribir en la carpeta")).use { o -> salida.inputStream().use { it.copyTo(o) } }
                 } finally { salida.delete() }
             } catch (e: Exception) {
                 fallos.add("${bib.lista().firstOrNull { it.id == id }?.titulo ?: id} (${e.message ?: "error"})")
@@ -129,7 +132,7 @@ object Respaldos {
                     val id = Repositorio(tmp, app.alcance, Almacen()).actual.id.takeIf { Biblioteca.idValido(it) } ?: return@forEach
                     if (File(bib.carpeta, "$id/proyecto.json").exists()) {
                         // Copia en conflicto (Syncthing) o respaldo viejo: se une una vez y se aparta, sin borrarla.
-                        fusionar(id, tmp)
+                        fusionar(id, tmp, desde = 0)
                         f.renameTo("${f.name}.unido")
                     } else {
                         app.contentResolver.openInputStream(f.uri)?.use { bib.importarRespaldo(it, abrirlo = false) }

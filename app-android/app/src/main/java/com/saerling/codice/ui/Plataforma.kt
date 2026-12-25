@@ -24,3 +24,6 @@ fun BarrasDelSistema(claro: Boolean) {
         WindowCompat.getInsetsController(actividad.window, vista).apply { isAppearanceLightStatusBars = claro; isAppearanceLightNavigationBars = claro }
     }
 }
+
+/** En el PC el editor toma el teclado al abrirse; aquí no, para no sacar el teclado sin que lo pidas. */
+const val ES_PC = false

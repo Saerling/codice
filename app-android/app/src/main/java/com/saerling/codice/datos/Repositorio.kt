@@ -106,13 +106,22 @@ class Repositorio(
 
     fun texto(escenaId: String): String = almacen.leer(File(carpetaEscenas, "$escenaId.md")) ?: ""
 
-    fun escribirTextoCrudo(escenaId: String, texto: String) = almacen.escribir(File(carpetaEscenas, "$escenaId.md"), texto)
+    /** false si el archivo de la escena falta o no se puede leer (distinto de una escena vacía). */
+    fun tieneTexto(escenaId: String): Boolean = almacen.leer(File(carpetaEscenas, "$escenaId.md")) != null
+
+    fun escribirTextoCrudo(escenaId: String, texto: String) = File(carpetaEscenas, "$escenaId.md").let { apartarSiIlegible(it); almacen.escribir(it, texto) }
+
+    /** Un texto que existe pero no se puede descifrar ahora no se pisa: se guarda aparte por si la clave vuelve. */
+    private fun apartarSiIlegible(f: File) {
+        if (f.exists() && almacen.leer(f) == null) f.copyTo(File(f.parentFile, "${f.name}.ilegible-${System.currentTimeMillis()}"), overwrite = true)
+    }
 
     /** Guarda el texto y suma al día de hoy las palabras nuevas (solo las netas positivas). */
     fun guardarTexto(escenaId: String, texto: String, hoy: LocalDate = LocalDate.now()) {
         val f = File(carpetaEscenas, "$escenaId.md")
         val anterior = almacen.leer(f) ?: ""
         if (anterior == texto) return
+        apartarSiIlegible(f)
         versionAutomatica(escenaId, anterior)
         almacen.escribir(f, texto)
         val nuevas = Texto.contarPalabras(texto)

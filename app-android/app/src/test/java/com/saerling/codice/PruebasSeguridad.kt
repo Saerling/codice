@@ -84,4 +84,42 @@ class PruebasSeguridad {
         val versiones = File(a.base, "versiones/$id").listFiles().orEmpty().map { it.readText() }
         assertTrue(versiones.toString(), "Lo que escribí en el celular." in versiones)
     }
+
+    @Test fun sincronizarSiempreDejaLoDeAquiEnVersiones() {
+        val a = Repositorio(carpeta(), alcance); a.guardarAhora()
+        val zip = carpeta(); a.base.copyRecursively(zip, overwrite = true)
+        val b = Repositorio(zip, alcance)
+        val id = a.actual.capitulos.first().escenas.first().id
+        a.guardarTexto(id, "Lo de aquí, ya sincronizado una vez."); Thread.sleep(5)
+        val ultima = System.currentTimeMillis(); Thread.sleep(5)
+        b.guardarTexto(id, "Lo del otro, que no había recibido lo de aquí.")
+        Sincronizador.fusionar(a, b, ultima)
+        assertTrue("Lo de aquí, ya sincronizado una vez." in File(a.base, "versiones/$id").listFiles().orEmpty().map { it.readText() })
+    }
+
+    @Test fun siAlOtroLeFaltaElArchivoNoSeVaciaLaEscena() {
+        val a = Repositorio(carpeta(), alcance); a.guardarAhora()
+        val zip = carpeta(); a.base.copyRecursively(zip, overwrite = true)
+        val b = Repositorio(zip, alcance)
+        val id = a.actual.capitulos.first().escenas.first().id
+        val texto = a.texto(id); Thread.sleep(5)
+        b.guardarTexto(id, "cambio"); File(b.base, "escenas/$id.md").delete()
+        Sincronizador.fusionar(a, b, 0)
+        assertEquals(texto, a.texto(id))
+    }
+
+    @Test fun loIlegibleSeApartaAntesDeEscribirEncima() {
+        val dir = carpeta()
+        val r = Repositorio(dir, alcance, Almacen(Xor)); r.guardarAhora()
+        val id = r.actual.capitulos.first().escenas.first().id
+        val texto = r.texto(id)
+        val sinClave = Almacen()
+        val f = File(dir, "escenas/$id.md")
+        val cifrado = f.readBytes()
+        Repositorio(dir, alcance, sinClave) // abre sin clave: el proyecto no se puede leer
+        f.writeBytes(cifrado)
+        Repositorio(dir, alcance, sinClave).guardarTexto(id, "encima")
+        val aparte = File(dir, "escenas").listFiles().orEmpty().first { ".ilegible-" in it.name }
+        File(dir, "copia.md").let { aparte.copyTo(it); assertEquals(texto, Almacen(Xor).leer(it)) }
+    }
 }

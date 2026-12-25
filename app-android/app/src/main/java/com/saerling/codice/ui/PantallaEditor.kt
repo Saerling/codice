@@ -51,6 +51,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -148,6 +152,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String) {
     val insertarImagen = rememberElegirImagen { bytes -> valor = insertar(valor, "\n![](${a.repo.guardarImagen(bytes)})\n") }
 
     LaunchedEffect(escenaId) { a.repo.abrirEscena(escenaId) }
+    val cursor0 = remember { FocusRequester() }
+    if (ES_PC) LaunchedEffect(Unit) { delay(250); runCatching { cursor0.requestFocus() } }
     LaunchedEffect(valor.text, analizador) {
         delay(250)
         analisis = withContext(Dispatchers.Default) { analizador.analizar(valor.text) }
@@ -226,7 +232,9 @@ private fun EditorEscena(nav: Navegador, escenaId: String) {
                 Box(Modifier.fillMaxWidth((pr.palabrasHoy().toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).background(p.acento))
             }
 
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Con ratón, un clic en cualquier parte vacía de la hoja sigue escribiendo al final.
+            val hoja = if (ES_PC) Modifier.pointerInput(Unit) { detectTapGestures { valor = valor.copy(selection = TextRange(valor.text.length)); runCatching { cursor0.requestFocus() } } } else Modifier
+            Column(Modifier.weight(1f).fillMaxWidth().then(hoja).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = prefs.anchoTexto.dp).fillMaxWidth()) {
                     if (tarea != null && ia) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Orbe(14.dp, pensando = true); Spacer(Modifier.width(8.dp)); Text("$tarea…", style = Tipo.pequeno, color = p.tenue)
@@ -250,7 +258,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String) {
                         cursorBrush = SolidColor(p.acento),
                         visualTransformation = transformacion,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp).onPreviewKeyEvent { e ->
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp).focusRequester(cursor0).onPreviewKeyEvent { e ->
                             atajoEditor(e, { x, y -> valor = envolver(valor, x, y) }, { foco = !foco }) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarAhora(); a.avisarYa("Guardado.") }
                         },
                         decorationBox = { campo ->

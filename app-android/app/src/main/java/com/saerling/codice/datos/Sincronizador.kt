@@ -55,12 +55,17 @@ object Sincronizador {
                 val ea = escenasA[e.id]
                 val eb = escenasB[e.id]
                 when {
-                    ea == null && eb != null -> { local.escribirTextoCrudo(e.id, remoto.texto(e.id)); delOtro++; eb }
+                    ea == null && eb != null -> { if (remoto.tieneTexto(e.id)) local.escribirTextoCrudo(e.id, remoto.texto(e.id)); delOtro++; eb }
+                    // Al otro lado falta el archivo de la escena: no es que esté vacía, así que se queda la de aquí.
+                    ea != null && eb != null && !remoto.tieneTexto(e.id) -> ea.copy(dialogos = eb.dialogos + ea.dialogos)
                     ea != null && eb != null && eb.modificada > ea.modificada -> {
                         val tl = local.texto(e.id)
                         val tr = remoto.texto(e.id)
                         if (tl != tr) {
-                            if (ea.modificada > ultimaSync) { local.guardarVersion(e.id, "conflicto de sincronizacion", tl); conflictos++ }
+                            // Lo de aquí siempre queda en Versiones; es conflicto si además se escribió después de la última vez.
+                            val conflicto = ea.modificada > ultimaSync
+                            local.guardarVersion(e.id, if (conflicto) "conflicto de sincronizacion" else "antes de sincronizar", tl)
+                            if (conflicto) conflictos++
                             local.escribirTextoCrudo(e.id, tr)
                             delOtro++
                         }

@@ -32,6 +32,10 @@ jobs:
       - name: Pruebas unitarias (analizador, calculadora, JSON…)
         run: gradle testDebugUnitTest --stacktrace
 
+      # El editor de verdad, en ancho de teléfono y de tablet: pasar de una escena a otra no cruza ni borra textos.
+      - name: Prueba del editor
+        run: gradle testDebugUnitTest -Pcapturas --tests '*EditorSeguroTest*' --stacktrace
+
       - name: Compilar APK firmado
         run: |
           gradle assembleRelease --stacktrace
