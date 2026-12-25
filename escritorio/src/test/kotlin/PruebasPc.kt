@@ -135,8 +135,8 @@ class PruebasPc {
     /** Un cierre colgado se guarda y termina; uno que avanza a tiempo no se corta. */
     @Test fun cierreColgado() {
         val f = File.createTempFile("cierre", ".txt").apply { delete() }
-        val java = File(System.getProperty("java.home"), "bin/java").path
-        val p = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "com.saerling.codice.CierreColgado", f.path)
+        val ejecutable = File(System.getProperty("java.home"), "bin/java").path
+        val p = ProcessBuilder(ejecutable, "-cp", System.getProperty("java.class.path"), "com.saerling.codice.CierreColgado", f.path)
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         assertTrue("sigue colgado", p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS).also { if (!it) p.destroyForcibly() })
         assertEquals(0, p.exitValue())
