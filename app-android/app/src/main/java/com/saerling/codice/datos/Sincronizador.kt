@@ -16,6 +16,17 @@ object Sincronizador {
     data class Resultado(val escenasDelOtro: Int, val conflictos: Int, val fichasDelOtro: Int)
 
     fun fusionar(local: Repositorio, remoto: Repositorio, ultimaSync: Long): Resultado {
+        var total = Resultado(0, 0, 0)
+        // Si escribes mientras se fusiona, se repite sobre lo nuevo: lo tuyo no se pierde.
+        repeat(5) { i ->
+            val (r, listo) = intentar(local, remoto, ultimaSync, forzar = i == 4)
+            total = Resultado(total.escenasDelOtro + r.escenasDelOtro, total.conflictos + r.conflictos, maxOf(total.fichasDelOtro, r.fichasDelOtro))
+            if (listo) return total
+        }
+        return total
+    }
+
+    private fun intentar(local: Repositorio, remoto: Repositorio, ultimaSync: Long, forzar: Boolean): Pair<Resultado, Boolean> {
         val a = local.actual
         val b = remoto.actual
         val base = if (b.modificado > a.modificado) b else a
@@ -100,8 +111,8 @@ object Sincronizador {
             historiaActual = a.historiaActual,
             modificado = maxOf(a.modificado, b.modificado),
         )
-        local.reemplazar(fusion)
-        return Resultado(delOtro, conflictos, fichasOtro)
+        val listo = if (forzar) { local.reemplazar(fusion); true } else local.reemplazarSi(a, fusion)
+        return Resultado(delOtro, conflictos, fichasOtro) to listo
     }
 
     private fun idsBorrados(el: ElementoPapelera): List<String> {

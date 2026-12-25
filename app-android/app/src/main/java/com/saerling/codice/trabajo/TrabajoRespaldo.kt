@@ -76,36 +76,81 @@ object Respaldos {
         cerrojo.withLock {
             val dir = carpeta(app, app.preferencias.actual.carpetaSync) ?: return@withLock "Elige primero la carpeta de sincronización."
             val ultima = app.preferencias.actual.ultimaSync
+            // La hora de empezar: lo que escribas mientras sincroniza cuenta como nuevo la próxima vez.
+            val ahora = System.currentTimeMillis()
             val bib = app.biblioteca
+            withContext(Dispatchers.Main) { com.saerling.codice.ui.EditorAbierto.guardar?.invoke() }
             bib.repo.guardarAhora()
             var traidas = 0; var conflictos = 0; var nuevos = 0
-            val locales = bib.lista().map { it.id }.toSet()
-            for (id in locales) {
-                val remoto = dir.findFile("$id.codice")
+            val fallos = ArrayList<String>()
+
+            /** Une el .codice con el proyecto [id] del equipo. */
+            fun fusionar(id: String, tmp: File) {
+                val local = if (bib.repo.base.name == id) bib.repo else Repositorio(File(bib.carpeta, id), app.alcance, bib.almacen)
+                val r = Sincronizador.fusionar(local, Repositorio(tmp, app.alcance, Almacen()), ultima)
+                traidas += r.escenasDelOtro; conflictos += r.conflictos
+                local.guardarAhora()
+            }
+
+            /** Lo abre en una carpeta temporal; null si está dañado o a medio copiar. */
+            fun abrir(f: DocumentFile): File? {
+                val tmp = File(app.cacheDir, "sync_${System.nanoTime()}")
+                val bien = runCatching { app.contentResolver.openInputStream(f.uri)?.use { Biblioteca.descomprimir(it, tmp, Almacen()) } }.isSuccess && File(tmp, "proyecto.json").exists()
+                return if (bien) tmp else { tmp.deleteRecursively(); null }
+            }
+
+            for (id in bib.lista().map { it.id }) try {
+                var remoto = dir.findFile("$id.codice")
+                val salida = File(app.cacheDir, "salida_$id.codice")
                 if (remoto != null) {
-                    val tmp = File(app.cacheDir, "sync_$id").apply { deleteRecursively() }
-                    app.contentResolver.openInputStream(remoto.uri)?.use { Biblioteca.descomprimir(it, tmp, Almacen()) }
-                    if (File(tmp, "proyecto.json").exists()) {
-                        val local = if (bib.repo.base.name == id) bib.repo else Repositorio(File(bib.carpeta, id), app.alcance, bib.almacen)
-                        val r = Sincronizador.fusionar(local, Repositorio(tmp, app.alcance, Almacen()), ultima)
-                        traidas += r.escenasDelOtro; conflictos += r.conflictos
-                        local.guardarAhora()
-                    }
-                    tmp.deleteRecursively()
+                    val tmp = abrir(remoto)
+                    if (tmp == null) {
+                        // Se aparta y se vuelve a escribir desde aquí; el otro equipo conserva lo suyo y lo volverá a dejar.
+                        remoto.renameTo("$id.codice.dañado-$ahora")
+                        remoto = null
+                    } else try { fusionar(id, tmp) } finally { tmp.deleteRecursively() }
                 }
-                val destino = remoto ?: dir.createFile("application/zip", "$id.codice") ?: continue
-                app.contentResolver.openOutputStream(destino.uri, "wt")?.use { bib.exportarRespaldo(id, it) }
+                try {
+                    salida.outputStream().use { bib.exportarRespaldo(id, it) }
+                    // Si no cambió nada no se reescribe: así Syncthing o Drive no ven cambios de mentira.
+                    if (remoto != null && contenido(salida.inputStream()) == app.contentResolver.openInputStream(remoto.uri)?.let { contenido(it) }) continue
+                    val destino = remoto ?: dir.createFile("application/zip", "$id.codice") ?: error("no se pudo escribir en la carpeta")
+                    app.contentResolver.openOutputStream(destino.uri, "wt")?.use { o -> salida.inputStream().use { it.copyTo(o) } }
+                } finally { salida.delete() }
+            } catch (e: Exception) {
+                fallos.add("${bib.lista().firstOrNull { it.id == id }?.titulo ?: id} (${e.message ?: "error"})")
             }
-            dir.listFiles().filter { it.name?.endsWith(".codice") == true && it.name?.removeSuffix(".codice") !in locales && it.name?.startsWith("Codice - ") == false }.forEach { f ->
-                runCatching { app.contentResolver.openInputStream(f.uri)?.use { bib.importarRespaldo(it, abrirlo = false) }; nuevos++ }
+
+            // Lo que hay en la carpeta y no es de un proyecto de este equipo: proyectos nuevos, respaldos o copias en conflicto.
+            val locales = bib.lista().map { it.id }.toSet()
+            dir.listFiles().filter { f -> f.name.let { it != null && it.endsWith(".codice") && it.removeSuffix(".codice") !in locales && !it.startsWith("Codice - ") } }.forEach { f ->
+                val tmp = abrir(f) ?: return@forEach
+                try {
+                    val id = Repositorio(tmp, app.alcance, Almacen()).actual.id.takeIf { Biblioteca.idValido(it) } ?: return@forEach
+                    if (File(bib.carpeta, "$id/proyecto.json").exists()) {
+                        // Copia en conflicto (Syncthing) o respaldo viejo: se une una vez y se aparta, sin borrarla.
+                        fusionar(id, tmp)
+                        f.renameTo("${f.name}.unido")
+                    } else {
+                        app.contentResolver.openInputStream(f.uri)?.use { bib.importarRespaldo(it, abrirlo = false) }
+                        nuevos++
+                    }
+                } catch (e: Exception) {
+                    fallos.add("${f.name} (${e.message ?: "error"})")
+                } finally { tmp.deleteRecursively() }
             }
-            app.preferencias.cambiar { it.copy(ultimaSync = System.currentTimeMillis()) }
+            if (fallos.isEmpty()) app.preferencias.cambiar { it.copy(ultimaSync = ahora) }
             buildString {
-                append("Sincronizado.")
+                append(if (fallos.isEmpty()) "Sincronizado." else "No se pudo sincronizar: ${fallos.joinToString()}.")
                 if (traidas > 0) append(" $traidas escenas actualizadas.")
                 if (nuevos > 0) append(" $nuevos proyectos nuevos.")
                 if (conflictos > 0) append(" $conflictos conflictos guardados como versión.")
             }
         }
+    }
+
+    /** Nombre y suma de cada archivo del .codice (las fechas del ZIP cambian siempre). */
+    private fun contenido(s: java.io.InputStream): Map<String, Long> = java.util.zip.ZipInputStream(s).use { z ->
+        generateSequence { z.nextEntry }.associate { e -> e.name to java.util.zip.CRC32().apply { update(z.readBytes()) }.value }
     }
 }

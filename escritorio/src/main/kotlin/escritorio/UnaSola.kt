@@ -17,20 +17,34 @@ object UnaSola {
     @Volatile var alPedir: (List<File>) -> Unit = {}
     @Volatile var alFrente: () -> Unit = {}
 
+    @Volatile private var cerrarBuzon: () -> Unit = {}
+
+    /** Deja de atender: el próximo Códice esperará a que este termine en vez de darse por abierto. */
+    fun cerrando() = cerrarBuzon()
+
     fun tomar(archivos: List<File>): Boolean {
         val dir = System.getenv("XDG_RUNTIME_DIR")?.let { File(it) }?.takeIf { it.canWrite() } ?: Rutas.cache
         val buzon = File(dir, "codice-${Rutas.datos.path.hashCode()}.sock")
-        candado = RandomAccessFile(File(Rutas.datos, "abierto.lock"), "rw").channel.tryLock()
-        if (candado == null) {
-            runCatching {
+        val canal = RandomAccessFile(File(Rutas.datos, "abierto.lock"), "rw").channel
+        // Si el otro Códice está cerrándose (terminando de sincronizar), ya no atiende: se espera a que suelte el candado.
+        for (i in 0 until 60) {
+            candado = canal.tryLock()
+            if (candado != null) break
+            val entregado = runCatching {
                 SocketChannel.open(UnixDomainSocketAddress.of(buzon.path)).use { s -> s.write(ByteBuffer.wrap((archivos.joinToString("\n") { it.path } + "\n").toByteArray())) }
-            }
+            }.isSuccess
+            if (entregado) return false
+            Thread.sleep(500)
+        }
+        if (candado == null) {
+            javax.swing.JOptionPane.showMessageDialog(null, "Códice ya está abierto y no responde. Ciérralo y vuelve a intentarlo.", "Códice", javax.swing.JOptionPane.WARNING_MESSAGE)
             return false
         }
         thread(isDaemon = true, name = "buzon") {
             runCatching {
                 buzon.delete()
                 val srv = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(buzon.path))
+                cerrarBuzon = { runCatching { srv.close() }; buzon.delete() }
                 buzon.deleteOnExit()
                 while (true) srv.accept().use { s ->
                     val rutas = Channels.newInputStream(s).bufferedReader().readLines().filter { it.isNotBlank() }.map { File(it) }.filter { it.isFile }

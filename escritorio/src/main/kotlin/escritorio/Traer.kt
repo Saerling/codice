@@ -14,6 +14,7 @@ import java.io.File
 object Traer {
     fun proyecto(app: CodiceApp, f: File): String {
         val bib = app.biblioteca
+        com.saerling.codice.ui.EditorAbierto.guardar?.invoke()
         bib.repo.guardarAhora()
         val tmp = File(app.cacheDir, "abrir_${System.nanoTime()}")
         try {
@@ -21,7 +22,7 @@ object Traer {
             require(File(tmp, "proyecto.json").exists()) { "no es un proyecto de Códice" }
             val remoto = Repositorio(tmp, app.alcance, Almacen())
             val id = remoto.actual.id
-            if (id.isBlank() || !File(bib.carpeta, "$id/proyecto.json").exists()) {
+            if (!Biblioteca.idValido(id) || !File(bib.carpeta, "$id/proyecto.json").exists()) {
                 f.inputStream().use { bib.importarRespaldo(it) }
                 return "Proyecto abierto."
             }

@@ -32,7 +32,7 @@ data class ResumenProyecto(
 class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, val almacen: Almacen) {
 
     val carpeta = File(raiz, "proyectos")
-    private val carpetaPapelera = File(raiz, "papelera_proyectos")
+    val carpetaPapelera = File(raiz, "papelera_proyectos")
     private val archivoUltimo = File(raiz, "ultimo_proyecto.txt")
 
     private val _actual = MutableStateFlow(abrirInicial())
@@ -65,7 +65,7 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     private fun idDe(dir: File): String? {
         val txt = almacen.leer(File(dir, "proyecto.json")) ?: return null
         @Suppress("UNCHECKED_CAST")
-        return ((Json.parse(txt) as? Map<String, Any?>)?.get("id") as? String)?.takeIf { it.isNotBlank() }
+        return ((Json.parse(txt) as? Map<String, Any?>)?.get("id") as? String)?.takeIf { idValido(it) }
     }
 
     fun lista(): List<ResumenProyecto> =
@@ -173,11 +173,13 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         val tmp = File(raiz, "importando_${System.currentTimeMillis()}")
         descomprimir(entrada, tmp, almacen)
         require(File(tmp, "proyecto.json").exists()) { "El archivo no es un respaldo de Códice." }
-        var id = idDe(tmp) ?: Texto.nuevoId()
-        if (File(carpeta, id).exists()) {
+        val suyo = idDe(tmp)
+        var id = suyo ?: Texto.nuevoId()
+        val repetido = File(carpeta, id).exists()
+        if (repetido || suyo == null) {
             id = Texto.nuevoId()
             val r = Repositorio(tmp, alcance, almacen)
-            r.reemplazar(r.actual.copy(id = id, titulo = r.actual.titulo + " (restaurado)"))
+            r.reemplazar(r.actual.copy(id = id, titulo = r.actual.titulo + if (repetido) " (restaurado)" else ""))
         }
         tmp.renameTo(File(carpeta, id))
         if (abrirlo) abrir(id) else _version.value++
@@ -237,6 +239,9 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     }
 
     companion object {
+        /** El id es el nombre de una carpeta: uno con «/» o «..» en un .codice ajeno escribiría fuera de la app. */
+        fun idValido(id: String) = Regex("[A-Za-z0-9_-]{1,64}").matches(id)
+
         /** Abre un .codice en una carpeta; los .json y .md se guardan con el almacén dado. */
         fun descomprimir(entrada: InputStream, destinoDir: File, almacen: Almacen) {
             destinoDir.mkdirs()

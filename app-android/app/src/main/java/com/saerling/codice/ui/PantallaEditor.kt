@@ -44,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -94,7 +95,20 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun PantallaEditor(nav: Navegador, escenaId: String) {
+    // Cada escena, su propio editor: si se reutilizara, al pasar de una a otra se guardaría el texto de la nueva en la anterior.
+    key(escenaId) { EditorEscena(nav, escenaId) }
+}
+
+/** El editor abierto, para guardar lo último que se tecleó antes de salir, sincronizar o perder la ventana. */
+object EditorAbierto {
+    @Volatile var guardar: (() -> Unit)? = null
+}
+
+@Composable
+private fun EditorEscena(nav: Navegador, escenaId: String) {
     val a = app()
+    // El proyecto con el que se abrió: si se cambia de proyecto, lo pendiente se guarda en el suyo.
+    val repo = remember { a.repo }
     val p = nord
     val ctx = LocalContext.current
     val pr by a.repo.proyecto.collectAsState()
@@ -105,7 +119,7 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     if (escena == null) { Vacio("Esta escena ya no existe."); return }
     val ia = !pr.ajustes.iaApagada
 
-    var valor by remember(escenaId) { mutableStateOf(TextFieldValue(a.repo.texto(escenaId))) }
+    var valor by remember(escenaId) { mutableStateOf(TextFieldValue(repo.texto(escenaId))) }
     val analizador = remember(pr.ajustes.muletillas) { AnalizadorEstilo(pr.ajustes.muletillas) }
     var analisis by remember { mutableStateOf(Analisis.VACIO) }
     var foco by remember { mutableStateOf(false) }
@@ -149,19 +163,23 @@ fun PantallaEditor(nav: Navegador, escenaId: String) {
     }
     LaunchedEffect(valor.text) {
         delay(900)
-        a.repo.guardarTexto(escenaId, valor.text)
+        repo.guardarTexto(escenaId, valor.text)
         enDisco[0] = valor.text
     }
     LaunchedEffect(pr.modificado, escena.modificada) {
-        val disco = a.repo.texto(escenaId)
+        val disco = repo.texto(escenaId)
         if (disco == enDisco[0]) return@LaunchedEffect
         if (disco != valor.text) {
             if (valor.text == enDisco[0]) valor = TextFieldValue(disco, TextRange(valor.selection.start.coerceAtMost(disco.length)))
-            else a.repo.guardarVersion(escenaId, "conflicto de sincronizacion", disco)
+            else repo.guardarVersion(escenaId, "conflicto de sincronizacion", disco)
         }
         enDisco[0] = disco
     }
-    DisposableEffect(escenaId) { onDispose { if (textoActual != enDisco[0]) a.repo.guardarTexto(escenaId, textoActual); corrector.cerrar() } }
+    DisposableEffect(escenaId) {
+        val guardar = { val t = textoActual; if (t != enDisco[0]) { repo.guardarTexto(escenaId, t); enDisco[0] = t } }
+        EditorAbierto.guardar = guardar
+        onDispose { guardar(); if (EditorAbierto.guardar === guardar) EditorAbierto.guardar = null; corrector.cerrar() }
+    }
 
     val avisos = if (ia) pr.avisosAbiertos.filter { it.escenaId == escenaId } else emptyList()
     val rangosAviso = remember(avisos, valor.text) { rangosDeAvisos(avisos, pr.hechos.filter { it.escenaId == escenaId }.map { it.texto to it.cita }, valor.text) }

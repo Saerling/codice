@@ -76,6 +76,9 @@ class Repositorio(
         guardarPronto()
     }
 
+    /** Reemplaza el proyecto solo si sigue siendo [antes]; si alguien lo cambió entre medias, no toca nada. */
+    fun reemplazarSi(antes: Proyecto, p: Proyecto): Boolean = _proyecto.compareAndSet(antes, p).also { if (it) guardarAhora() }
+
     /** Reemplaza el proyecto entero (sincronización, restaurar). */
     fun reemplazar(p: Proyecto) {
         _proyecto.value = p

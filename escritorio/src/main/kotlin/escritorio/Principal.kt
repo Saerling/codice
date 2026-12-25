@@ -46,6 +46,7 @@ import com.saerling.codice.ui.Acciones
 import com.saerling.codice.ui.AppRaiz
 import com.saerling.codice.ui.TemaCodice
 import com.saerling.codice.util.Idioma
+import com.saerling.codice.util.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -120,7 +121,7 @@ fun main(args: Array<String>) {
     Idioma.extra = { idioma -> runCatching { app.assets.open("escritorio/$idioma.tsv").bufferedReader().readLines() }.getOrDefault(emptyList()) }
     app.onCreate()
     // Si el sistema cierra la sesión, lo escrito queda en el disco.
-    Runtime.getRuntime().addShutdownHook(Thread { runCatching { app.repo.guardarAhora() } })
+    Runtime.getRuntime().addShutdownHook(Thread { runCatching { guardarTodo(app) } })
 
     val v = Ventana(app)
     val atajos = Atajos(app, v)
@@ -144,7 +145,7 @@ fun main(args: Array<String>) {
                 UnaSola.alFrente = { window.toFront(); window.requestFocus() }
                 val foco = object : WindowFocusListener {
                     override fun windowGainedFocus(e: WindowEvent?) = sincronizarSiToca(app, 10)
-                    override fun windowLostFocus(e: WindowEvent?) { app.repo.guardarAhora(); sincronizarSiToca(app, 2) }
+                    override fun windowLostFocus(e: WindowEvent?) { guardarTodo(app); sincronizarSiToca(app, 2) }
                 }
                 window.addWindowFocusListener(foco)
                 onDispose { window.removeWindowFocusListener(foco) }
@@ -179,7 +180,8 @@ fun main(args: Array<String>) {
 
     // La ventana ya se cerró y el editor dejó su texto en el repositorio: se guarda y se sincroniza.
     v.recordar()
-    app.repo.guardarAhora()
+    guardarTodo(app)
+    UnaSola.cerrando()
     if (app.preferencias.actual.carpetaSync.isNotBlank()) runBlocking { withTimeoutOrNull(20_000) { runCatching { Respaldos.sincronizar(app) } } }
     app.motor.liberar()
     exitProcess(0)
@@ -190,18 +192,34 @@ private fun androidx.compose.ui.input.key.KeyEvent.esEscape() =
 
 private fun sincronizarSiToca(app: CodiceApp, minutos: Int) {
     val pr = app.preferencias.actual
-    if (pr.carpetaSync.isNotBlank() && System.currentTimeMillis() - pr.ultimaSync > minutos * 60_000L) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
+    if (pr.carpetaSync.isNotBlank() && System.currentTimeMillis() - pr.ultimaSync > minutos * 60_000L) app.alcance.launch {
+        val r = runCatching { Respaldos.sincronizar(app) }.getOrElse { "No se pudo sincronizar: ${it.message}" }
+        if (r.startsWith("No se pudo")) app.avisar(r)
+    }
 }
 
-/** Sin la clave no se abre nada: empezar sin ella dejaría los textos cifrados fuera de alcance. */
+/** Lo último tecleado y el proyecto, al disco. */
+private fun guardarTodo(app: CodiceApp) { com.saerling.codice.ui.EditorAbierto.guardar?.invoke(); app.repo.guardarAhora() }
+
+/**
+ * Con el cifrado activado (o si queda algo cifrado) hace falta la clave antes de abrir nada: empezar sin ella
+ * dejaría los textos fuera de alcance. Con todo en claro, un llavero estropeado no impide entrar.
+ */
 private fun abrirClave() {
+    @Suppress("UNCHECKED_CAST")
+    val prefs = runCatching { Json.parse(File(Rutas.datos, "preferencias.json").readText()) as Map<String, Any?> }.getOrNull()
+    if (prefs != null && prefs["cifrado"] == false && !CifradorKeystore.hayCifrados()) return
     while (true) {
         try { CifradorKeystore.obtener(); return } catch (e: Exception) {
             val r = JOptionPane.showOptionDialog(
-                null, "Tus textos están cifrados y no pude leer la clave.\n${e.message}\n\nAbre tu llavero («Contraseñas y claves») y vuelve a intentarlo.",
-                "Códice", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, arrayOf("Reintentar", "Salir"), "Reintentar",
+                null, "Tus textos están cifrados y no pude leer la clave.\n${e.message}\n\nAbre tu llavero («Contraseñas y claves») y vuelve a intentarlo.\nSi borraste el llavero, esos textos ya no se pueden leer: puedes apartarlos y\nempezar de nuevo, y luego restaurar un respaldo .codice o sincronizar.",
+                "Códice", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, arrayOf("Reintentar", "Apartar y empezar de nuevo", "Salir"), "Reintentar",
             )
-            if (r != 0) exitProcess(1)
+            when (r) {
+                0 -> {}
+                1 -> if (JOptionPane.showConfirmDialog(null, "Los proyectos de este equipo pasarán a la carpeta «ilegibles» (no se borran). ¿Seguir?", "Códice", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) CifradorKeystore.apartarIlegibles()
+                else -> exitProcess(1)
+            }
         }
     }
 }

@@ -53,9 +53,25 @@ class CifradorKeystore : Cifrador {
             return k
         }
 
+        private val carpetas get() = listOf("proyectos", "papelera_proyectos", "proyecto").map { File(Rutas.datos, it) }
+
+        /** ¿Hay algún texto cifrado en este equipo? */
+        fun hayCifrados(): Boolean = carpetas.any { c ->
+            c.walkTopDown().any { f -> f.isFile && (f.extension == "json" || f.extension == "md") && f.length() > 4 && f.inputStream().use { it.readNBytes(4) }.contentEquals(Almacen.MAGIA) }
+        }
+
+        /** Aparta lo que no se puede leer (sin borrarlo) para poder empezar con una clave nueva. */
+        fun apartarIlegibles() {
+            val destino = File(Rutas.datos, "ilegibles/${System.currentTimeMillis()}").apply { mkdirs() }
+            carpetas.filter { it.exists() }.forEach { it.renameTo(File(destino, it.name)) }
+            listOf(donde, archivoClave).filter { it.exists() }.forEach { it.renameTo(File(destino, it.name)) }
+        }
+
         private fun crear(): ByteArray {
             // Si ya había una clave en el llavero (se borró la carpeta de datos, por ejemplo), se reutiliza.
             leerLlavero()?.let { donde.writeText("llavero"); return it }
+            // Con textos cifrados y sin su clave, crear otra (o pisar la del llavero) los perdería para siempre.
+            if (hayCifrados()) throw LlaveroCerrado("No encuentro la clave en tu llavero.")
             val nueva = ByteArray(32).also { SecureRandom().nextBytes(it) }
             if (guardarLlavero(nueva) && leerLlavero()?.contentEquals(nueva) == true) {
                 donde.writeText("llavero")

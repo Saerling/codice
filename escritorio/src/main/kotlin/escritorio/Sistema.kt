@@ -52,7 +52,11 @@ object Dialogos {
         val f = (if (Sistema.existe("zenity")) zenity("--file-selection", "--save", "--filename=${inicial.path}") else java(FileDialog.SAVE, limpio, false) { true }).firstOrNull()
         val ext = limpio.substringAfterLast('.', "")
         // Si se borra la extensión al escribir el nombre, se vuelve a poner.
-        f?.let { if (it.extension.isEmpty() && ext.isNotEmpty()) File(it.path + "." + ext) else it }?.also { Rutas.recordarCarpeta(it.absoluteFile.parentFile) }
+        val final = f?.let { if (it.extension.isEmpty() && ext.isNotEmpty()) File(it.path + "." + ext) else it } ?: return@withContext null
+        // El diálogo solo preguntó por el nombre sin extensión.
+        if (final != f && final.exists() && !preguntar("Ya existe «${final.name}». ¿Reemplazarlo?")) return@withContext guardar(nombre)
+        Rutas.recordarCarpeta(final.absoluteFile.parentFile)
+        final
     }
 
     suspend fun carpeta(): File? = withContext(Dispatchers.IO) {
@@ -66,6 +70,10 @@ object Dialogos {
             elegida
         }
     }
+
+    private fun preguntar(texto: String): Boolean =
+        if (Sistema.existe("zenity")) runCatching { ProcessBuilder("zenity", "--question", "--title=Códice", "--no-markup", "--text=$texto").start().waitFor() == 0 }.getOrDefault(false)
+        else javax.swing.JOptionPane.showConfirmDialog(null, texto, "Códice", javax.swing.JOptionPane.YES_NO_OPTION) == javax.swing.JOptionPane.YES_OPTION
 
     private fun zenity(vararg args: String): List<File> = runCatching {
         val p = ProcessBuilder("zenity", "--title=Códice", *args).redirectError(ProcessBuilder.Redirect.DISCARD).start()

@@ -11,8 +11,10 @@ interface Cifrador {
 /**
  * Lee y escribe los textos del proyecto. Si hay cifrador, guarda "CDX1" + datos cifrados;
  * al leer reconoce los dos formatos, así los proyectos viejos (en claro) se abren igual.
+ *
+ * [lector] descifra lo que siga cifrado cuando el cifrado está apagado: apagarlo nunca deja textos ilegibles.
  */
-class Almacen(@Volatile var cifrador: Cifrador? = null) {
+class Almacen(@Volatile var cifrador: Cifrador? = null, private val lector: () -> Cifrador? = { null }) {
 
     fun leer(f: File): String? {
         if (!f.exists()) return null
@@ -39,17 +41,19 @@ class Almacen(@Volatile var cifrador: Cifrador? = null) {
 
     fun estaCifrado(f: File): Boolean = f.exists() && f.length() >= 4 && f.inputStream().use { s -> ByteArray(4).also { s.read(it) } }.contentEquals(MAGIA)
 
-    /** Reescribe una carpeta entera con el cifrado actual (al activarlo o quitarlo). */
-    fun recifrar(carpeta: File) {
+    /** Reescribe una carpeta entera con el cifrado actual (al activarlo o quitarlo). Devuelve cuántos archivos no pudo leer. */
+    fun recifrar(carpeta: File): Int {
+        var ilegibles = 0
         carpeta.walkTopDown().filter { it.isFile && (it.extension == "json" || it.extension == "md") }.forEach { f ->
-            val datos = leerBytes(f) ?: return@forEach
-            escribirBytes(f, datos)
+            val datos = leerBytes(f)
+            if (datos == null) ilegibles++ else escribirBytes(f, datos)
         }
+        return ilegibles
     }
 
     private fun descifrarSiHace(b: ByteArray): ByteArray? {
         if (b.size >= 4 && b.copyOfRange(0, 4).contentEquals(MAGIA)) {
-            val c = cifrador ?: return null
+            val c = cifrador ?: lector() ?: return null
             return runCatching { c.descifrar(b.copyOfRange(4, b.size)) }.getOrNull()
         }
         return b

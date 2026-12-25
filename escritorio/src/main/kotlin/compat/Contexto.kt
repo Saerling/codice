@@ -57,7 +57,26 @@ class AssetManager {
 
 class ContentResolver {
     fun openInputStream(uri: Uri): InputStream? = uri.archivo.inputStream()
-    fun openOutputStream(uri: Uri, modo: String = "w"): OutputStream? = uri.archivo.apply { absoluteFile.parentFile?.mkdirs() }.outputStream()
+    /** Se escribe aparte y se cambia de nombre al terminar: un corte a la mitad nunca deja el archivo a medias. */
+    fun openOutputStream(uri: Uri, modo: String = "w"): OutputStream? {
+        val destino = uri.archivo.absoluteFile
+        destino.parentFile?.mkdirs()
+        val parcial = File(destino.parentFile, ".${destino.name}.parte")
+        return object : java.io.FilterOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(parcial))) {
+            private var fallo = false
+            private var cerrado = false
+            override fun write(b: Int) = intentar { out.write(b) }
+            override fun write(b: ByteArray, ini: Int, n: Int) = intentar { out.write(b, ini, n) }
+            private fun intentar(f: () -> Unit) = try { f() } catch (e: java.io.IOException) { fallo = true; throw e }
+            override fun close() {
+                if (cerrado) return
+                cerrado = true
+                intentar { out.flush(); out.close() }
+                if (fallo) parcial.delete()
+                else java.nio.file.Files.move(parcial.toPath(), destino.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
     fun takePersistableUriPermission(uri: Uri, permisos: Int) {}
     /** En el PC los nombres salen de la ruta (ver Uri.lastPathSegment). */
     fun query(uri: Uri, columnas: Array<String>?, filtro: String?, args: Array<String>?, orden: String?): Cursor? = null

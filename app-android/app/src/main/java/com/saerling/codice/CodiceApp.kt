@@ -47,11 +47,14 @@ open class CodiceApp : Application() {
     lateinit var musa: Musa
         private set
 
+    /** La clave, aunque el cifrado esté apagado: puede quedar algo cifrado de antes. */
+    private val llave by lazy { runCatching { CifradorKeystore() }.getOrNull() }
+
     override fun onCreate() {
         super.onCreate()
         preferencias = Preferencias(File(filesDir, "preferencias.json"))
         Idioma.cargar(this, preferencias.actual.idioma)
-        almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore() }.getOrNull() else null)
+        almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore() }.getOrNull() else null) { llave }
         biblioteca = Biblioteca(filesDir, alcance, almacen)
         motor = MotorLocal(this)
         modelos = GestorModelo(this, alcance)
@@ -65,9 +68,9 @@ open class CodiceApp : Application() {
         alcance.launch(Dispatchers.IO) {
             repo.guardarAhora()
             almacen.cifrador = if (activo) CifradorKeystore() else null
-            biblioteca.carpeta.listFiles()?.forEach { almacen.recifrar(it) }
             preferencias.cambiar { it.copy(cifrado = activo) }
-            avisar(if (activo) "Tus textos ahora se guardan cifrados." else "Cifrado desactivado.")
+            val ilegibles = listOf(biblioteca.carpeta, biblioteca.carpetaPapelera).sumOf { almacen.recifrar(it) }
+            avisar(if (ilegibles > 0) "Quedaron $ilegibles archivos sin convertir; no se tocaron." else if (activo) "Tus textos ahora se guardan cifrados." else "Cifrado desactivado.")
         }
     }
 

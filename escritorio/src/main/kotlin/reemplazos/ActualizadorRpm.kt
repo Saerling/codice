@@ -81,7 +81,7 @@ object Actualizador {
                 }
             }
             val real = huella.digest().joinToString("") { "%02x".format(it) }
-            if (v.huella.isNotBlank() && v.huella != real) { destino.delete(); error("el archivo llegó dañado; vuelve a intentarlo") }
+            if (v.huella != real) { destino.delete(); error("el archivo llegó dañado; vuelve a intentarlo") }
             destino
         } finally {
             c.disconnect()
