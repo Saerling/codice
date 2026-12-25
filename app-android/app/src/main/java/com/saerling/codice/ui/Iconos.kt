@@ -80,6 +80,8 @@ object Iconos {
     val pagina = icono("pagina", "M6 3.5h12v17H6z", "M9 8h6M9 11h6M9 14h4", "M11 18h2")
     val version = icono("version", "M4 12a8 8 0 1 0 2.4-5.7", "M4 4.5v3.5h3.5", "M12 8v4.5l3 1.5")
     val mano = icono("mano", "M4 18c3-1 4-5 6-9s4-5 5-4-1 4-3 7-2 6 1 6 5-3 7-5")
+    val pausa = icono("pausa", "M9 6v12", "M15 6v12")
+    val reproducir = icono("reproducir", "M8 5.5l10 6.5-10 6.5z")
     val corrector = icono("corrector", "M4 15l3.5-9 3.5 9M5.3 12h4.4", "M13.5 13.5l2.5 2.5 4.5-5")
     val paleta = icono("paleta", "M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 1.5-2.2-.6-1.4.3-2.8 1.8-2.8H18a2.5 2.5 0 0 0 2.5-2.5c0-5.5-3.8-9.5-8.5-9.5z", c(7.8f, 11f, 1.1f), c(10.5f, 7.5f, 1.1f), c(15f, 7.8f, 1.1f))
     val copiar = icono("copiar", "M8.5 8.5h11v11h-11z", "M15.5 8.5v-4h-11v11h4")

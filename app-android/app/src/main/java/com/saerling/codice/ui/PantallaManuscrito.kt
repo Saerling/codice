@@ -221,6 +221,8 @@ private fun FilaEscena(pr: Proyecto, e: Escena, asa: Modifier, alAbrir: () -> Un
     val angosta = LocalTitulo.current == null
     val datos: @Composable () -> Unit = {
         if (avisos > 0) { Chip("$avisos", TonoChip.ROJO); Spacer(Modifier.width(6.dp)) }
+        val notas = e.notasAbiertas.size
+        if (notas > 0) { Chip("$notas", TonoChip.ACENTO, Iconos.nota); Spacer(Modifier.width(6.dp)) }
         if (e.palabras > 0) { Text(miles(e.palabras), style = Tipo.diminuto, color = p.tenue); Spacer(Modifier.width(6.dp)) }
         ChipEstado(e.estado) { a.repo.editarEscena(e.id) { it.copy(estado = it.estado.siguiente()) } }
     }

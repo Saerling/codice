@@ -28,6 +28,27 @@ object Texto {
     }
 
     /** Recorta un texto largo para un prompt sin cortar palabras. */
+    /**
+     * Un texto largo en partes que caben en la memoria de la Musa, cortadas entre párrafos. Cada una repite el final de la
+     * anterior, para que no pierda el hilo.
+     */
+    fun partes(texto: String, maximo: Int = 9000, repite: Int = 500): List<String> {
+        if (texto.length <= maximo) return listOf(texto)
+        val res = ArrayList<String>()
+        var ini = 0
+        while (true) {
+            if (texto.length - ini <= maximo) { res.add(texto.substring(ini)); return res }
+            val tope = ini + maximo
+            // Mejor entre párrafos; si no hay, entre frases o palabras. Nunca tan pronto que la parte quede en nada.
+            fun corte(s: String) = texto.lastIndexOf(s, tope - s.length).takeIf { it > ini + maximo / 2 }?.let { it + s.length }
+            val fin = corte("\n") ?: corte(". ") ?: corte(" ") ?: tope
+            res.add(texto.substring(ini, fin))
+            var sigue = texto.indexOf('\n', fin - repite) + 1
+            if (sigue !in (fin - repite)..(fin - 1)) sigue = fin
+            ini = sigue
+        }
+    }
+
     fun recortar(s: String, maxCaracteres: Int): String {
         if (s.length <= maxCaracteres) return s
         val corte = s.lastIndexOf(' ', maxCaracteres).takeIf { it > maxCaracteres / 2 } ?: maxCaracteres

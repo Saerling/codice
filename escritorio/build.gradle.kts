@@ -57,6 +57,7 @@ kotlin {
             "com/saerling/codice/ui/Plataforma.kt",
             "com/saerling/codice/util/Actualizador.kt",
             "com/saerling/codice/util/Corrector.kt",
+            "com/saerling/codice/util/Voz.kt",
         )
     }
     sourceSets.test {

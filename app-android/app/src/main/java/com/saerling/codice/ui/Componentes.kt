@@ -125,7 +125,7 @@ enum class TonoChip { NEUTRO, ACENTO, ELEGIDO, VERDE, AMARILLO, ROJO, NARANJA, M
 fun elegido(si: Boolean) = if (si) TonoChip.ELEGIDO else TonoChip.NEUTRO
 
 @Composable
-fun Chip(texto: String, tono: TonoChip = TonoChip.NEUTRO, icono: ImageVector? = null, alPulsar: (() -> Unit)? = null) {
+fun Chip(texto: String, tono: TonoChip = TonoChip.NEUTRO, icono: ImageVector? = null, traducir: Boolean = true, alPulsar: (() -> Unit)? = null) {
     val p = nord
     val color = when (tono) {
         TonoChip.NEUTRO -> p.texto2
@@ -150,7 +150,7 @@ fun Chip(texto: String, tono: TonoChip = TonoChip.NEUTRO, icono: ImageVector? = 
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icono != null) Icon(icono, null, tint = color, modifier = Modifier.size(15.dp))
-        Text(texto, style = Tipo.diminuto, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(texto, traducir = traducir, style = Tipo.diminuto, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -431,7 +431,7 @@ fun Segmentado(opciones: List<String>, elegido: Int, alElegir: (Int) -> Unit) {
 @Composable
 fun DialogoTexto(titulo: String, inicial: String, alCerrar: () -> Unit, marcador: String = "Escribe aquí", varias: Boolean = false, alGuardar: (String) -> Unit) {
     val p = nord
-    var t by remember { mutableStateOf(inicial) }
+    var t by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(inicial) }
     AlertDialog(
         onDismissRequest = alCerrar,
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),

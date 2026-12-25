@@ -10,9 +10,10 @@ data class Error(val inicio: Int, val fin: Int, val palabra: String, val sugeren
  * Corrector ortográfico en español con el diccionario que trae la app, sin conexión y sin depender del teclado.
  * Ignora los nombres de tu mundo y tu diccionario personal, así tus personajes no salen como errores.
  */
-class Corrector(private val ctx: Context) {
+class Corrector(contexto: Context) {
+    private val ctx = contexto.applicationContext
     private fun diccionario(): Ortografia? = dic ?: synchronized(vistas) {
-        dic ?: runCatching { Ortografia(ctx.applicationContext.assets.open("es.dic")) }.getOrNull().also { dic = it }
+        dic ?: runCatching { Ortografia(ctx.assets.open("es.dic")) }.getOrNull().also { dic = it }
     }
 
     val disponible: Boolean get() = diccionario() != null
@@ -26,11 +27,18 @@ class Corrector(private val ctx: Context) {
 
     suspend fun sugerencias(e: Error): List<String> = withContext(Dispatchers.Default) { sugeridas.getOrPut(e.palabra) { diccionario()?.sugerir(e.palabra).orEmpty() } }
 
+    /** Sinónimos de una palabra, un grupo por sentido. */
+    suspend fun sinonimos(palabra: String): List<List<String>> = withContext(Dispatchers.Default) {
+        val s = sin ?: synchronized(sugeridas) { sin ?: runCatching { Sinonimos(ctx.assets.open("sinonimos.txt")) { w -> diccionario()?.conoce(w) ?: true } }.getOrNull().also { sin = it } }
+        s?.de(palabra).orEmpty()
+    }
+
     fun cerrar() = Unit
 
     private companion object {
         // Uno para toda la app: cargarlo cuesta unas centésimas y ocupa menos de 1 MB.
         @Volatile var dic: Ortografia? = null
+        @Volatile var sin: Sinonimos? = null
         val vistas = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
         val sugeridas = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
     }

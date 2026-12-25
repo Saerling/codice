@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         val app = application as CodiceApp
         com.saerling.codice.ui.EditorAbierto.guardarTodo()
+        com.saerling.codice.ui.EditorAbierto.callar?.invoke()
         app.repo.guardarAhora()
         if (app.preferencias.actual.carpetaSync.isNotBlank()) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
         // La copia en tu Drive, si cambiaste algo y la última tiene más de una hora.

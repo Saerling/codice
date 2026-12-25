@@ -18,8 +18,7 @@ data class Error(val inicio: Int, val fin: Int, val palabra: String, val sugeren
  * Corrector ortográfico en español con Hunspell y el diccionario del sistema (el de LibreOffice y Firefox),
  * sin conexión. Ignora los nombres de tu mundo y tu diccionario personal.
  */
-@Suppress("UNUSED_PARAMETER")
-class Corrector(ctx: Context) {
+class Corrector(private val ctx: Context) {
     private var proceso: Process? = null
     private var entrada: BufferedReader? = null
     private var salida: BufferedWriter? = null
@@ -82,6 +81,14 @@ class Corrector(ctx: Context) {
     /** Hunspell ya las da al revisar. */
     suspend fun sugerencias(e: Error): List<String> = e.sugerencias
 
+    /** Sinónimos de una palabra, un grupo por sentido. Las formas se comprueban con el diccionario que trae Códice. */
+    suspend fun sinonimos(palabra: String): List<List<String>> = withContext(Dispatchers.Default) {
+        val s = sin ?: synchronized(vistas) {
+            sin ?: runCatching { val d = Ortografia(ctx.assets.open("es.dic")); Sinonimos(ctx.assets.open("sinonimos.txt")) { w -> d.conoce(w) } }.getOrNull().also { sin = it }
+        }
+        s?.de(palabra).orEmpty()
+    }
+
     fun cerrar() { proceso?.destroy(); proceso = null }
 
     companion object {
@@ -92,6 +99,7 @@ class Corrector(ctx: Context) {
             .replace(Regex("c(?=[ei])"), "s").replace('c', 'k').replace('z', 's').replace('v', 'b').replace("ll", "y")
             .replace(Regex("g(?=[ei])"), "j").replace("gu(?=[ei])".toRegex(), "g").replace('x', 's')
 
+        @Volatile private var sin: Sinonimos? = null
         private val cerrojo = Mutex()
         private val vistas = ConcurrentHashMap<String, List<String>>()
 

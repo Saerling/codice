@@ -8,3 +8,8 @@ El corrector de Códice usa app/src/main/assets/es.dic, hecho con app-android/di
 
 es.dic se distribuye bajo esas mismas condiciones: las palabras, MPL 1.1; los niveles, CC BY-SA 4.0. El resto de la app no
 cambia de licencia por usarlo.
+
+Los sinónimos (app/src/main/assets/sinonimos.txt, hecho con app-android/diccionario/sinonimos.py) salen de OpenThesaurus-es,
+de Marcelo Garrone y colaboradores, en la versión de 2012 que distribuye LibreOffice. Licencia LGPL 2.1 (texto completo en LGPL-2.1.txt); el archivo sigue bajo ella.
+   https://github.com/LibreOffice/dictionaries/tree/master/es — https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+Cambio hecho: se quitaron las notas entre paréntesis y los sentidos repetidos.

@@ -98,7 +98,7 @@ internal fun OpcionesBusqueda(op: Busqueda.Opciones, alOp: (Busqueda.Opciones) -
 }
 
 @Composable
-private fun Tecla(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, activa: Boolean, alPulsar: () -> Unit) {
+internal fun Tecla(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, activa: Boolean, alPulsar: () -> Unit) {
     val p = nord
     Box(Modifier.toque(habilitado = activa, alPulsar = alPulsar).size(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
         Icon(icono, descripcion, tint = if (activa) p.texto else p.tenue.copy(alpha = 0.4f), modifier = Modifier.size(20.dp))
@@ -114,13 +114,21 @@ internal const val LISTA_FICHAS = "*"
  */
 @Composable
 internal fun PanelFicha(pr: Proyecto, texto: String, abierta: String, arriba: Int, alAbrir: (String) -> Unit, alCompleta: (String) -> Unit) {
-    val p = nord
-    val e = pr.entidad(abierta)
-    val visible = e != null || abierta == LISTA_FICHAS
+    val visible = pr.entidad(abierta) != null || abierta == LISTA_FICHAS
     // Mientras se cierra sigue mostrando lo último.
     var ultima by remember { mutableStateOf("") }
     if (visible && ultima != abierta) ultima = abierta
-    BackHandler(enabled = visible) { alAbrir("") }
+    PanelSobre(visible, arriba, { alAbrir("") }) {
+        val f = pr.entidad(ultima)
+        if (f == null) ListaFichas(pr, texto, alAbrir) else FichaBreve(pr, f, alAbrir, alCompleta)
+    }
+}
+
+/** Una tarjeta que baja desde arriba y flota sobre la escena, sin taparla ni quitar el teclado. */
+@Composable
+internal fun PanelSobre(visible: Boolean, arriba: Int, alCerrar: () -> Unit, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val p = nord
+    BackHandler(enabled = visible, onBack = alCerrar)
     Box(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = arriba.dp)) {
             val alto = maxHeight * 0.56f
@@ -132,10 +140,8 @@ internal fun PanelFicha(pr: Proyecto, texto: String, abierta: String, arriba: In
                 Column(
                     Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(max = alto).shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x33000000), spotColor = Color(0x40000000))
                         .clip(RoundedCornerShape(28.dp)).background(p.solido).clickable(enabled = false) {},
-                ) {
-                    val f = pr.entidad(ultima)
-                    if (f == null) ListaFichas(pr, texto, alAbrir) else FichaBreve(pr, f, alAbrir, alCompleta)
-                }
+                    content = contenido,
+                )
             }
         }
     }

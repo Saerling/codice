@@ -133,5 +133,22 @@ class EditorSeguroTest {
         assertEquals(antes, r.texto("e32"))
     }
 
+    /** Una nota sigue a su trozo cuando se escribe antes, y se guarda en su sitio nuevo. */
+    @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h915dp-xhdpi")
+    fun laNotaSigueAlTexto() {
+        Muestra.llenar(app)
+        val r = app.repo
+        val t = r.texto("e32"); val cita = "hilo de luz azul"
+        r.editarEscena("e32") { it.copy(notas = listOf(com.saerling.codice.datos.NotaMargen("n1", "ojo", cita, t.indexOf(cita), 1, 1))) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32")) } }
+        espera()
+        rule.onNode(hasSetTextAction() and hasText(cita, substring = true)).performTextInput("Antes de todo. ")
+        espera(4)
+        rule.runOnUiThread { EditorAbierto.guardar!!.invoke() }
+        val n = r.actual.escena("e32")!!.notas.single()
+        assertEquals(cita, n.cita); assertEquals(r.texto("e32").indexOf(cita), n.pos); assertEquals("ojo", n.texto)
+    }
+
     private fun textoDe(n: androidx.compose.ui.test.SemanticsNodeInteraction) = n.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
 }

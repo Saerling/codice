@@ -704,3 +704,43 @@ Toca una para quitarla de tu diccionario.	Tap one to remove it from your diction
 Cada día, una copia de todos tus proyectos en la carpeta que elijas (del teléfono o de la tarjeta SD). Se guardan las 7 más recientes.	Every day, a copy of all your projects in the folder you choose (on the phone or SD card). The 7 most recent are kept.
 La copia se quedó como estaba, porque no se puede leer: {}.	The copy was left as it was, because this can't be read: {}.
 Proyectos restaurados, menos {} que venían dañados.	Projects restored, except {} that were damaged.
+Leer en voz alta	Read aloud
+Notas al margen	Margin notes
+Nota al margen	Margin note
+Nota nueva	New note
+Cambiar la nota	Edit note
+Borrar la nota	Delete note
+Qué quieres recordar de este trozo	What you want to remember about this passage
+Marca un trozo del texto y toca la nota de la barra. Las notas no salen al exportar.	Select a passage and tap the note on the bar. Notes are left out when you export.
+Ese trozo ya no está en la escena.	That passage is no longer in the scene.
+Hecha	Done
+Reabrir	Reopen
+Frase anterior	Previous sentence
+Frase siguiente	Next sentence
+Pausa	Pause
+Seguir leyendo	Keep reading
+Dejar de leer	Stop reading
+No hay nada que leer.	There is nothing to read.
+Sinónimos	Synonyms
+Modo máquina de escribir	Typewriter mode
+Dejar de fijar la línea	Stop fixing the line
+Arreglar las rayas de diálogo	Fix dialogue dashes
+Arreglar	Fix
+Rayas arregladas. Con deshacer vuelve todo.	Dashes fixed. Undo brings everything back.
+Se abre con raya, no con guion	Open with a dash, not a hyphen
+La raya va pegada a lo que se dice	The dash goes right next to what is said
+Antes de la raya del narrador va un espacio	There is a space before the narrator's dash
+La raya del narrador va pegada a su palabra	The narrator's dash goes right next to the word
+La raya que cierra va pegada, y el signo después	The closing dash has no space before it, and punctuation follows
+Si el narrador sigue con «dijo», antes no va punto	If the narrator goes on with “said”, there is no period before
+El teléfono no tiene una voz para leer. Se instala en Ajustes › Accesibilidad › Texto a voz.	This phone has no reading voice. Install one in Settings › Accessibility › Text-to-speech.
+Falta la voz en español. Se descarga en Ajustes › Accesibilidad › Texto a voz.	The Spanish voice is missing. Download it in Settings › Accessibility › Text-to-speech.
+La voz del teléfono se detuvo.	The phone's voice stopped.
+La voz del teléfono no respondió.	The phone's voice did not respond.
+Este PC no tiene una voz para leer. Instala espeak-ng.	This PC has no reading voice. Install espeak-ng.
+La voz del sistema se detuvo.	The system voice stopped.
+Rayas de diálogo	Dialogue dashes
+Marca las que están mal puestas y dice cómo van	Marks misplaced ones and says how they go
+La línea que escribes se queda a media altura	The line you are writing stays at mid-height
+Leyendo {} · parte {} de {}…	Reading {} · part {} of {}…
+Leyendo {}…	Reading {}…

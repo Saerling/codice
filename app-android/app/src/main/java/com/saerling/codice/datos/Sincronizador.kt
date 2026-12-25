@@ -64,7 +64,7 @@ object Sincronizador {
                 when {
                     ea == null && eb != null -> { if (remoto.tieneTexto(e.id)) local.escribirTextoCrudo(e.id, remoto.texto(e.id)); delOtro++; eb }
                     // Al otro lado falta el archivo de la escena: no es que esté vacía, así que se queda la de aquí.
-                    ea != null && eb != null && !remoto.tieneTexto(e.id) -> ea.copy(dialogos = eb.dialogos + ea.dialogos)
+                    ea != null && eb != null && !remoto.tieneTexto(e.id) -> ea.copy(dialogos = eb.dialogos + ea.dialogos, notas = NotaMargen.unir(ea.notas, eb.notas))
                     ea != null && eb != null && eb.modificada > ea.modificada -> {
                         val tl = local.texto(e.id)
                         val tr = remoto.texto(e.id)
@@ -76,11 +76,11 @@ object Sincronizador {
                             local.escribirTextoCrudo(e.id, tr)
                             delOtro++
                         }
-                        eb.copy(dialogos = ea.dialogos + eb.dialogos)
+                        eb.copy(dialogos = ea.dialogos + eb.dialogos, notas = NotaMargen.unir(eb.notas, ea.notas))
                     }
                     ea != null && eb != null -> {
                         if (eb.modificada > ultimaSync && local.texto(e.id) != remoto.texto(e.id)) { local.guardarVersion(e.id, "conflicto de sincronizacion", remoto.texto(e.id)); conflictos++ }
-                        ea.copy(dialogos = eb.dialogos + ea.dialogos)
+                        ea.copy(dialogos = eb.dialogos + ea.dialogos, notas = NotaMargen.unir(ea.notas, eb.notas))
                     }
                     else -> ea ?: e
                 }

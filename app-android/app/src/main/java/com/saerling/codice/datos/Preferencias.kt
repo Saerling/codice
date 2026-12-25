@@ -42,6 +42,11 @@ data class Prefs(
     val ultimaDrive: Long = 0,
     val bienvenidaVista: Boolean = false,
     val colorDialogos: Boolean = true,
+    /** La línea que escribes se queda a la misma altura, como en una máquina de escribir. */
+    val maquina: Boolean = false,
+    /** Marcar las rayas de diálogo mal puestas. */
+    val rayas: Boolean = true,
+    val velocidadVoz: Float = 1f,
 )
 
 class Preferencias(private val archivo: File) {
@@ -67,14 +72,18 @@ class Preferencias(private val archivo: File) {
             syncDe = (m["syncDe"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Number)?.let { "$k" to it.toLong() } }.toMap(),
             archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), falloNube = m.texto("falloNube"), nubeAMedias = m.logico("nubeAMedias"), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
             bienvenidaVista = m.logico("bienvenidaVista"), colorDialogos = m.logico("colorDialogos", true),
+            maquina = m.logico("maquina"), rayas = m.logico("rayas", true), velocidadVoz = m.decimal("velocidadVoz", 1.0).toFloat().coerceIn(0.5f, 2f),
         )
     }
 
+    /** Entero o nada: lo cambian varias tareas a la vez (la interfaz, las copias) y no puede quedar a medias. */
+    @Synchronized
     fun cambiar(f: (Prefs) -> Prefs) {
         _prefs.update(f)
         val p = _prefs.value
         archivo.parentFile?.mkdirs()
-        archivo.writeText(
+        val tmp = File(archivo.path + ".tmp")
+        tmp.writeText(
             Json.stringify(
                 mapOf(
                     "diseno" to 3, "tema" to p.tema, "fuente" to p.fuente, "tamano" to p.tamano.toDouble(), "interlineado" to p.interlineado.toDouble(),
@@ -83,10 +92,11 @@ class Preferencias(private val archivo: File) {
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,
                     "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "syncDe" to p.syncDe,
                     "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "falloNube" to p.falloNube, "nubeAMedias" to p.nubeAMedias, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
-                    "colorDialogos" to p.colorDialogos,
+                    "colorDialogos" to p.colorDialogos, "maquina" to p.maquina, "rayas" to p.rayas, "velocidadVoz" to p.velocidadVoz.toDouble(),
                 ),
                 bonito = true,
             ),
         )
+        if (!tmp.renameTo(archivo)) { tmp.copyTo(archivo, overwrite = true); tmp.delete() }
     }
 }

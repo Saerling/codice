@@ -93,6 +93,8 @@ fun PantallaAjustes(nav: Navegador) {
             Etiqueta(t("Escritura"), Modifier.padding(bottom = 4.dp))
             FilaInterruptor(t("Corrector ortográfico"), t("Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo"), Iconos.corrector, prefs.corrector) { v -> a.preferencias.cambiar { it.copy(corrector = v) } }
             if (prefs.diccionario.isNotEmpty()) FilaIr(Iconos.libro, t("Mis palabras"), "${prefs.diccionario.size}") { misPalabras = true }
+            FilaInterruptor(t("Rayas de diálogo"), t("Marca las que están mal puestas y dice cómo van"), Iconos.dialogo, prefs.rayas) { v -> a.preferencias.cambiar { it.copy(rayas = v) } }
+            FilaInterruptor(t("Modo máquina de escribir"), t("La línea que escribes se queda a media altura"), Iconos.pluma, prefs.maquina) { v -> a.preferencias.cambiar { it.copy(maquina = v) } }
             FilaInterruptor(t("Colorear diálogos"), t("Cada personaje con su color en el editor"), Iconos.dialogo, prefs.colorDialogos) { v -> a.preferencias.cambiar { it.copy(colorDialogos = v) } }
             Spacer(Modifier.height(6.dp))
             Campo(muletillas, { muletillas = it }, t("Muletillas que marca el editor, separadas por comas"), Modifier.fillMaxWidth(), unaLinea = false)
@@ -135,7 +137,7 @@ fun PantallaAjustes(nav: Navegador) {
         TarjetaActualizaciones()
 
         Text(
-            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA) · Diccionario del corrector: RLA-ES (MPL 1.1) con las palabras más comunes de wordfreq (CC BY-SA 4.0)",
+            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA) · Diccionario del corrector: RLA-ES (MPL 1.1) con las palabras más comunes de wordfreq (CC BY-SA 4.0) · Sinónimos: OpenThesaurus-es (LGPL 2.1)",
             style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), traducir = false,
         )
     }

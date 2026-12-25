@@ -11,6 +11,13 @@
          (la app solo usa la Musa en equipos compatibles). -->
     <uses-sdk tools:overrideLibrary="com.google.ai.edge.litertlm" />
 
+    <!-- Para encontrar la voz del teléfono que lee las escenas. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".CodiceApp"
         android:allowBackup="false"

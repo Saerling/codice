@@ -1,5 +1,8 @@
 package com.saerling.codice
 
+import com.saerling.codice.datos.NotaMargen
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -166,6 +169,31 @@ class CapturasTest {
         espera()
         rule.onNodeWithContentDescription("Ver una ficha").performClick(); avisa(); espera(6); foto("1-dia-editorfichas")
         rule.onAllNodesWithText("Ilse")[0].performClick(); avisa(); espera(6); foto("1-dia-editorficha")
+    }
+
+    /** Notas al margen, rayas, sinónimos y corrector dentro de la escena. */
+    @Test fun editorRevision() {
+        Muestra.llenar(app)
+        app.repo.actualizar { it.copy(avisos = emptyList()) }
+        val t = app.repo.texto("e32").replace("—dijo Ilse—. El", "- dijo Ilse-. El") + "\nLa runa se apagó de repente y el tayer quedó a oscuras."
+        app.repo.guardarTexto("e32", t)
+        app.repo.editarEscena("e32") { it.copy(notas = listOf(
+            NotaMargen("n1", "¿Ya dije de qué color es la luz? Revisar el capítulo 1.", "hilo de luz azul", t.indexOf("hilo de luz azul"), 1, 1),
+            NotaMargen("n2", "Alargar este silencio.", "lo miró como se mira algo", t.indexOf("lo miró como se mira algo"), 2, 2),
+            NotaMargen("n3", "Cambiar el nombre de la runa", "patrón", t.indexOf("patrón"), 3, 3, hecha = true),
+        )) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32")) } }
+        fun toca(donde: String, mas: Int = 2) {
+            rule.onNode(hasSetTextAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetSelection) { it(t.indexOf(donde) + mas, t.indexOf(donde) + mas, false) }
+            avisa(); espera(20)
+        }
+        rule.onNode(hasSetTextAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+        espera(30)
+        toca("- dijo", 1); foto("1-dia-editorraya")
+        toca("tayer"); foto("1-dia-editorcorrector")
+        toca("apagó"); rule.onNodeWithText("Sinónimos").performClick(); avisa(); espera(6); foto("1-dia-editorsinonimos")
+        toca("hilo de luz"); rule.onAllNodesWithContentDescription("Nota al margen")[0].performClick(); avisa(); espera(8); foto("1-dia-editornotas")
     }
 
     @Test fun ilegible() {

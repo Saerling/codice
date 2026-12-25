@@ -68,7 +68,67 @@ data class Escena(
     val analizada: Long = 0,
     /** Quién dice cada diálogo, cuando el autor lo corrige a mano (huella de la línea → id de personaje). */
     val dialogos: Map<String, String> = emptyMap(),
-)
+    val notas: List<NotaMargen> = emptyList(),
+) {
+    val notasAbiertas: List<NotaMargen> get() = notas.filter { !it.borrada && !it.hecha }
+}
+
+/** Un comentario tuyo junto a un trozo de la escena. No sale al exportar. */
+data class NotaMargen(
+    val id: String,
+    val texto: String,
+    /** El trozo al que va pegada y dónde estaba, para encontrarlo después de cambios. */
+    val cita: String = "",
+    val pos: Int = 0,
+    val creada: Long = 0,
+    val cambiada: Long = 0,
+    val hecha: Boolean = false,
+    /** Se queda la marca, sin el texto, para que al sincronizar no vuelva del otro equipo. */
+    val borrada: Boolean = false,
+) {
+    /** Dónde está ahora en [t]: la aparición de la cita más cercana a donde estaba. Null si ese trozo ya no existe. */
+    fun sitio(t: String): IntRange? {
+        if (cita.isEmpty()) return null
+        if (t.startsWith(cita, pos)) return pos until pos + cita.length
+        // Un trozo de una o dos letras está en cualquier parte: solo vale donde estaba.
+        if (cita.length < 3) return null
+        var mejor = -1
+        var i = t.indexOf(cita)
+        while (i >= 0) { if (mejor < 0 || kotlin.math.abs(i - pos) < kotlin.math.abs(mejor - pos)) mejor = i; i = t.indexOf(cita, i + 1) }
+        return if (mejor < 0) null else mejor until mejor + cita.length
+    }
+
+    companion object {
+        /** Las de los dos lados; si una está en ambos, la que se cambió después. */
+        fun unir(a: List<NotaMargen>, b: List<NotaMargen>): List<NotaMargen> {
+            val m = LinkedHashMap<String, NotaMargen>()
+            for (n in a + b) { val o = m[n.id]; if (o == null || n.cambiada > o.cambiada) m[n.id] = n }
+            return m.values.sortedBy { it.creada }
+        }
+
+        /** Dónde queda la nota tras un cambio. Si fue grande (reemplazar, volver a una versión), manda encontrar su trozo tal cual. */
+        fun seguir(n: NotaMargen?, r: IntRange, c: com.saerling.codice.util.Cambio, nuevo: String): IntRange? {
+            val corrido = correr(r, c)
+            if (n == null || c.quitado.length + c.puesto.length <= 40) return corrido
+            return n.copy(pos = corrido?.first ?: r.first).sitio(nuevo) ?: corrido
+        }
+
+        /** Dónde queda un tramo pegado a una nota después de un cambio: crece o se encoge con él. Null si se borró entero. */
+        fun correr(r: IntRange, c: com.saerling.codice.util.Cambio): IntRange? {
+            val ini = r.first; val fin = r.last + 1
+            val q = c.pos + c.quitado.length; val d = c.puesto.length - c.quitado.length
+            val (a, b) = when {
+                c.pos >= fin -> ini to fin
+                q <= ini -> ini + d to fin + d
+                c.pos >= ini && q <= fin -> ini to fin + d
+                c.pos < ini && q > fin -> return null
+                c.pos < ini -> c.pos + c.puesto.length to fin + d
+                else -> ini to c.pos
+            }
+            return if (a < b) a until b else null
+        }
+    }
+}
 
 data class Capitulo(
     val id: String,
@@ -383,6 +443,7 @@ object Serializacion {
         "id" to e.id, "titulo" to e.titulo, "estado" to e.estado.name, "pov" to e.pov,
         "sinopsis" to e.sinopsis, "sinopsisMusa" to e.sinopsisMusa, "palabras" to e.palabras,
         "modificada" to e.modificada, "analizada" to e.analizada, "dialogos" to e.dialogos,
+        "notas" to e.notas.map { mapOf("id" to it.id, "texto" to it.texto, "cita" to it.cita, "pos" to it.pos, "creada" to it.creada, "cambiada" to it.cambiada, "hecha" to it.hecha, "borrada" to it.borrada) },
     )
 
     fun entidad(e: Entidad): Map<String, Any?> = mapOf(
@@ -495,6 +556,7 @@ object Serializacion {
             pov = e.texto("pov"), sinopsis = e.texto("sinopsis"), sinopsisMusa = e.logico("sinopsisMusa"),
             palabras = e.entero("palabras"), modificada = e.largo("modificada"), analizada = e.largo("analizada"),
             dialogos = dialogos,
+            notas = e.objetos("notas").map { NotaMargen(it.texto("id"), it.texto("texto"), it.texto("cita"), it.entero("pos"), it.largo("creada"), it.largo("cambiada"), it.logico("hecha"), it.logico("borrada")) },
         )
     }
 

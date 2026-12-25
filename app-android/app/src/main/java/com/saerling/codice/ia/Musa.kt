@@ -84,18 +84,18 @@ class Musa(
         val codigo = p.codigo(escenaId)
         val texto = repo.texto(escenaId)
         if (Texto.contarPalabras(texto) < 20) return@ocupada ResultadoRevision("", 0, 0, 0)
-        val recortado = Texto.recortar(texto, 9000)
+        val partes = Texto.partes(texto)
 
-        // 1) Análisis: sinopsis, POV, eventos y entidades nuevas.
-        val analisis = pedirJson(
+        // 1) Análisis: sinopsis, POV, eventos y entidades nuevas. Una escena larga se lee entera, por partes.
+        val analisis = juntar(porPartes(codigo, partes) { parte -> pedirJson(
             "analizar_escena",
             mapOf(
                 "proyecto" to contextoProyecto(),
                 "existentes" to p.entidades.joinToString("; ") { e -> e.nombres.joinToString(" / ") + " (${e.tipo.etiqueta})" },
                 "id" to codigo,
-                "escena" to recortado,
+                "escena" to parte,
             ),
-        )
+        ) })
         var nuevas = 0
         var sinopsis = ""
         if (analisis != null) {
@@ -131,12 +131,9 @@ class Musa(
 
         // 2) Hechos explícitos de la escena.
         val mencionadas = entidadesEn(texto)
-        val hechosJson = pedirJson(
-            "extraer_hechos",
-            mapOf("fichas" to fichas(mencionadas), "id" to codigo, "escena" to recortado),
-        )
+        val hechosJson = porPartes(codigo, partes) { parte -> pedirJson("extraer_hechos", mapOf("fichas" to fichas(entidadesEn(parte)), "id" to codigo, "escena" to parte)) }
         val confirmarSolo = escena.estado == EstadoEscena.FINAL
-        val nuevosHechos = hechosJson?.objetos("hechos").orEmpty().mapNotNull { h ->
+        val nuevosHechos = hechosJson.flatMap { it.objetos("hechos") }.distinctBy { Texto.normalizar(it.texto("entidad") + "|" + it.texto("texto")) }.mapNotNull { h ->
             val ent = p.entidadPorNombre(h.texto("entidad")) ?: return@mapNotNull null
             val t = h.texto("texto").trim()
             if (t.isBlank()) return@mapNotNull null
@@ -206,21 +203,30 @@ class Musa(
         val escena = p.escena(escenaId) ?: return@ocupada 0
         val dudosas = com.saerling.codice.estilo.Dialogos.analizar(texto, personajes, escena.dialogos).filter { it.hablanteId == null }
         if (dudosas.isEmpty() || personajes.isEmpty()) return@ocupada 0
+        val hechas = HashSet<String>()
+        var n = 0
+        // En una escena larga, cada parte lleva sus propias líneas.
+        porPartes(p.codigo(escenaId), Texto.partes(texto)) { parte ->
+        val desde = texto.indexOf(parte)
+        val aqui = dudosas.filter { it.inicio >= desde && it.fin <= desde + parte.length && it.huella !in hechas }.take(40)
+        if (aqui.isEmpty()) return@porPartes null
+        aqui.forEach { hechas.add(it.huella) }
         val r = pedirJson(
             "dialogos",
             mapOf(
                 "personajes" to personajes.joinToString("\n") { "- ${it.nombre}" + if (it.alias.isNotEmpty()) " (también: ${it.alias.joinToString()})" else "" },
-                "escena" to Texto.recortar(texto, 9000),
-                "lineas" to dudosas.mapIndexed { i, l -> "${i + 1}. ${texto.substring(l.inicio, l.fin).take(200)}" }.joinToString("\n"),
+                "escena" to parte,
+                "lineas" to aqui.mapIndexed { i, l -> "${i + 1}. ${texto.substring(l.inicio, l.fin).take(200)}" }.joinToString("\n"),
             ),
-        ) ?: return@ocupada 0
-        var n = 0
+        ) ?: return@porPartes null
         r.objetos("lineas").forEach { o ->
             val i = (o["n"] as? Number)?.toInt()?.minus(1) ?: return@forEach
-            val l = dudosas.getOrNull(i) ?: return@forEach
+            val l = aqui.getOrNull(i) ?: return@forEach
             val e = p.entidadPorNombre(o.texto("habla")) ?: return@forEach
             repo.asignarDialogo(escenaId, l.huella, e.id)
             n++
+        }
+        r
         }
         n
     }
@@ -229,13 +235,15 @@ class Musa(
         val codigo = p.codigo(escenaId)
         val cap = p.capituloDe(escenaId)
         val antes = cap?.escenas?.takeWhile { it.id != escenaId }?.joinToString(" ") { it.sinopsis }.orEmpty()
-        val r = pedirJson(
-            "lector_beta",
-            mapOf("antes" to antes.ifBlank { "(es la primera escena del capítulo)" }, "id" to codigo, "escena" to Texto.recortar(repo.texto(escenaId), 9000)),
-            temperatura = 0.5,
-        ) ?: return@ocupada 0
-        val obs = r.objetos("observaciones").map { it.texto("texto") }.filter { it.isNotBlank() } +
-            listOfNotNull(r.texto("pregunta_del_lector").takeIf { it.isNotBlank() }?.let { "Pregunta del lector: $it" })
+        val partes = Texto.partes(repo.texto(escenaId))
+        val leidas = porPartes(codigo, partes) { parte ->
+            val i = partes.indexOf(parte)
+            val hilo = if (i == 0) antes.ifBlank { "(es la primera escena del capítulo)" } else "$antes (sigue la misma escena; antes: …${partes[i - 1].takeLast(600)})"
+            pedirJson("lector_beta", mapOf("antes" to hilo, "id" to codigo, "escena" to parte), temperatura = 0.5)
+        }
+        if (leidas.isEmpty()) return@ocupada 0
+        val obs = leidas.flatMap { r -> r.objetos("observaciones").map { it.texto("texto") } }.filter { it.isNotBlank() }.distinctBy { Texto.normalizar(it) } +
+            listOfNotNull(leidas.last().texto("pregunta_del_lector").takeIf { it.isNotBlank() }?.let { "Pregunta del lector: $it" })
         repo.actualizar { pr ->
             pr.copy(
                 avisos = pr.avisos.filterNot { it.escenaId == escenaId && it.tipo == TipoAviso.LECTOR } +
@@ -247,14 +255,15 @@ class Musa(
 
     suspend fun realismo(escenaId: String): Int = ocupada("Revisando lógica y ciencia") {
         val codigo = p.codigo(escenaId)
-        val prompt = prompts.llenar(
-            "realismo",
-            mapOf("mundo" to contextoProyecto() + "\n" + reglas(p.entidades.filter { it.tipo == TipoEntidad.SISTEMA }), "id" to codigo, "escena" to Texto.recortar(repo.texto(escenaId), 9000)),
-        )
-        val registro = ArrayList<String>()
-        val salida = conHerramientas(prompt, registro, 0.2)
-        val r = Json.objeto(salida) ?: return@ocupada 0
-        val obs = r.objetos("observaciones").filter { it.texto("texto").isNotBlank() }
+        val leidas = porPartes(codigo, Texto.partes(repo.texto(escenaId))) { parte ->
+            val prompt = prompts.llenar(
+                "realismo",
+                mapOf("mundo" to contextoProyecto() + "\n" + reglas(p.entidades.filter { it.tipo == TipoEntidad.SISTEMA }), "id" to codigo, "escena" to parte),
+            )
+            Json.objeto(conHerramientas(prompt, ArrayList(), 0.2))
+        }
+        if (leidas.isEmpty()) return@ocupada 0
+        val obs = leidas.flatMap { it.objetos("observaciones") }.filter { it.texto("texto").isNotBlank() }.distinctBy { Texto.normalizar(it.texto("texto")) }
         repo.actualizar { pr ->
             pr.copy(
                 avisos = pr.avisos.filterNot { it.escenaId == escenaId && it.tipo == TipoAviso.REALISMO } +
@@ -354,6 +363,27 @@ class Musa(
         val prompt = prompts.llenar(plantilla, valores)
         val salida = generar(prompt, temperatura)
         return Json.objeto(salida) ?: Json.objeto(generar("$prompt\nTu respuesta anterior no era JSON válido. Responde SOLO con el JSON.", 0.0))
+    }
+
+    /** Pasa cada parte de la escena por [leer] y dice por cuál va. Las que el modelo no supo contestar se saltan. */
+    private suspend fun porPartes(codigo: String, partes: List<String>, leer: suspend (String) -> Map<String, Any?>?): List<Map<String, Any?>> {
+        val que = _tarea.value
+        return partes.mapIndexedNotNull { i, parte ->
+            if (partes.size > 1) _tarea.value = "$que · parte ${i + 1} de ${partes.size}"
+            leer(parte)
+        }.also { _tarea.value = que }
+    }
+
+    /** Un solo análisis con lo de todas las partes: las sinopsis seguidas, y lo nuevo sin repetir. */
+    private fun juntar(partes: List<Map<String, Any?>>): Map<String, Any?>? = when (partes.size) {
+        0 -> null
+        1 -> partes.first()
+        else -> partes.first() + mapOf(
+            "tarjeta" to partes.map { it.texto("tarjeta").trim() }.filter { it.isNotBlank() }.joinToString(" "),
+            "pov" to partes.map { it.texto("pov") }.firstOrNull { it.isNotBlank() }.orEmpty(),
+            "nuevas" to partes.flatMap { it.objetos("nuevas") },
+            "eventos" to partes.flatMap { it.objetos("eventos") }.distinctBy { Texto.normalizar(it.texto("titulo")) },
+        )
     }
 
     private suspend fun <T> ocupada(que: String, bloque: suspend () -> T): T {
