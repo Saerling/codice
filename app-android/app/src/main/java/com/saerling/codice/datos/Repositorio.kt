@@ -1,5 +1,7 @@
 package com.saerling.codice.datos
 
+import com.saerling.codice.estilo.Dialogos
+import com.saerling.codice.formato.Marcado
 import com.saerling.codice.util.Json
 import com.saerling.codice.util.Texto
 import com.saerling.codice.util.objetos
@@ -40,12 +42,20 @@ class Repositorio(
 ) {
 
     private val archivo = File(base, "proyecto.json")
+    private val anterior = File(base, ANTERIOR)
     private val carpetaEscenas = File(base, "escenas")
     val carpetaImagenes = File(base, "imagenes")
     private val carpetaVersiones = File(base, "versiones")
     private val carpetaPapelera = File(base, "papelera")
     private var guardado: Job? = null
     private val cerrojo = Any()
+
+    /** El proyecto está en disco pero no se puede leer: se muestra vacío y no se escribe nada encima. Ver [rescatar]. */
+    @Volatile var ilegible = false
+        private set
+    /** Se leyó de la copia de la última vez que se abrió bien. */
+    var recuperado = false
+        private set
 
     // Va después de los campos de arriba: cargar() los usa.
     private val _proyecto = MutableStateFlow(cargar())
@@ -56,19 +66,62 @@ class Repositorio(
         base.mkdirs()
         carpetaEscenas.mkdirs()
         if (archivo.exists()) {
-            runCatching {
-                @Suppress("UNCHECKED_CAST")
-                val p = Serializacion.desdeMapa(Json.parse(almacen.leer(archivo)!!) as Map<String, Any?>)
+            leerDe(archivo)?.let { p ->
+                // Copia de la última vez que abrió bien, por si algún día este archivo no se puede leer.
+                if (!anterior.exists() || anterior.length() != archivo.length() || anterior.lastModified() < archivo.lastModified()) runCatching { archivo.copyTo(anterior, overwrite = true) }
                 return purgarPapelera(p)
             }
-            // Si el archivo está dañado, se conserva una copia y se empieza de nuevo.
-            archivo.copyTo(File(base, "proyecto.dañado.${System.currentTimeMillis()}.json"), overwrite = true)
+            leerDe(anterior)?.let { p ->
+                apartarDanado()
+                recuperado = true
+                return conEscenasSueltas(p).also { escribir(it) }
+            }
+            // Ni el archivo ni su copia: no se toca nada. La pantalla de ayuda ofrece qué hacer.
+            ilegible = true
+            return Proyecto(base.name, "", historias = listOf(Historia("h", "")), historiaActual = "h")
         }
         val (p0, textos) = inicial()
         val p = Serializacion.migrar(p0.copy(creado = System.currentTimeMillis()))
         textos.forEach { (id, t) -> almacen.escribir(File(carpetaEscenas, "$id.md"), t) }
         escribir(p)
         return p
+    }
+
+    private fun leerDe(f: File): Proyecto? = runCatching {
+        @Suppress("UNCHECKED_CAST")
+        Serializacion.desdeMapa(Json.parse(almacen.leer(f)!!) as Map<String, Any?>)
+    }.getOrNull()
+
+    private fun apartarDanado() { runCatching { archivo.copyTo(File(base, "proyecto.dañado.${System.currentTimeMillis()}.json"), overwrite = true) } }
+
+    /** Los textos que están en disco y no salen en la estructura (se perdió su sitio) van a un capítulo aparte. */
+    private fun conEscenasSueltas(p: Proyecto): Proyecto {
+        val conocidas = p.capitulos.flatMap { it.escenas }.map { it.id }.toSet() + p.papelera.flatMap { idsDeEscenas(it) }
+        val sueltas = carpetaEscenas.listFiles { f -> f.extension == "md" }.orEmpty().filter { it.nameWithoutExtension !in conocidas }.sortedBy { it.lastModified() }.mapNotNull { f ->
+            val t = almacen.leer(f)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val titulo = Marcado.textoPlano(t).lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().split(' ').take(6).joinToString(" ").take(48)
+            Escena(f.nameWithoutExtension, titulo.ifBlank { "Escena" }, EstadoEscena.BORRADOR, palabras = Texto.contarPalabras(t), modificada = f.lastModified())
+        }
+        if (sueltas.isEmpty()) return p
+        val h = p.historia?.id.orEmpty()
+        return p.copy(capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Escenas recuperadas", historiaId = h, escenas = sueltas), ultimaEscenaId = p.ultimaEscenaId.ifBlank { sueltas.last().id })
+    }
+
+    /** Cuántas escenas hay en disco y cuántas se pueden leer (para la pantalla de ayuda). */
+    fun escenasLegibles(): Pair<Int, Int> {
+        val todas = carpetaEscenas.listFiles { f -> f.extension == "md" }.orEmpty()
+        return todas.count { !almacen.leer(it).isNullOrBlank() } to todas.size
+    }
+
+    /** Rehace un proyecto ilegible con las escenas que sí se leen. El archivo dañado se queda aparte. */
+    fun rescatar(titulo: String) {
+        if (!ilegible) return
+        apartarDanado()
+        val h = Historia(Texto.nuevoId(), titulo)
+        val p = conEscenasSueltas(Proyecto(base.name, titulo, historias = listOf(h), historiaActual = h.id, creado = System.currentTimeMillis(), modificado = System.currentTimeMillis()))
+        ilegible = false
+        _proyecto.value = p
+        escribir(p)
     }
 
     fun actualizar(cambio: (Proyecto) -> Proyecto) {
@@ -99,7 +152,7 @@ class Repositorio(
     }
 
     private fun escribir(p: Proyecto) = synchronized(cerrojo) {
-        almacen.escribir(archivo, Json.stringify(Serializacion.aMapa(p), bonito = true))
+        if (!ilegible) almacen.escribir(archivo, Json.stringify(Serializacion.aMapa(p), bonito = true))
     }
 
     // ---------------- Texto de escenas ----------------
@@ -136,6 +189,26 @@ class Repositorio(
                 },
             )
         }
+    }
+
+    /** Cambia el texto sin contarlo como escrito hoy (reemplazar en todo el libro). Los diálogos asignados a mano se conservan. */
+    fun cambiarTexto(escenaId: String, nuevo: String) {
+        val viejo = texto(escenaId)
+        if (viejo == nuevo || !tieneTexto(escenaId)) return
+        almacen.escribir(File(carpetaEscenas, "$escenaId.md"), nuevo)
+        editarEscena(escenaId) { e -> e.copy(palabras = Texto.contarPalabras(nuevo), modificada = System.currentTimeMillis()) }
+        trasladarDialogos(escenaId, viejo, nuevo)
+    }
+
+    /** Quién habla, asignado a mano, va con su línea cuando la línea cambia (reemplazar un nombre, por ejemplo). */
+    fun trasladarDialogos(escenaId: String, viejo: String, nuevo: String) {
+        val manuales = actual.escena(escenaId)?.dialogos.orEmpty()
+        if (manuales.isEmpty()) return
+        val a = viejo.split('\n'); val b = nuevo.split('\n')
+        if (a.size != b.size) return
+        val huellas = a.indices.filter { a[it] != b[it] }.associate { Dialogos.huella(a[it]) to Dialogos.huella(b[it]) }
+        if (huellas.keys.none { it in manuales }) return
+        editarEscena(escenaId) { e -> e.copy(dialogos = e.dialogos.mapKeys { huellas[it.key] ?: it.key }) }
     }
 
     fun abrirEscena(escenaId: String) = actualizar { p ->
@@ -613,5 +686,10 @@ class Repositorio(
             }
             append("\n")
         }
+    }
+
+    companion object {
+        /** Copia del proyecto de la última vez que se abrió bien. No viaja en respaldos ni en la sincronización. */
+        const val ANTERIOR = "proyecto.anterior.json"
     }
 }

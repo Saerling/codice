@@ -5,6 +5,7 @@ import android.widget.Toast
 import com.saerling.codice.datos.Almacen
 import com.saerling.codice.datos.Biblioteca
 import com.saerling.codice.datos.CifradorKeystore
+import com.saerling.codice.datos.Posiciones
 import com.saerling.codice.datos.Preferencias
 import com.saerling.codice.datos.Repositorio
 import com.saerling.codice.ia.EstadoMotor
@@ -36,6 +37,9 @@ open class CodiceApp : Application() {
     val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     lateinit var preferencias: Preferencias
         private set
+    /** Dónde ibas en cada escena, en este equipo. */
+    lateinit var posiciones: Posiciones
+        private set
     lateinit var almacen: Almacen
         private set
     lateinit var biblioteca: Biblioteca
@@ -56,6 +60,7 @@ open class CodiceApp : Application() {
         super.onCreate()
         preferencias = Preferencias(File(filesDir, "preferencias.json"))
         Idioma.cargar(this, preferencias.actual.idioma)
+        posiciones = Posiciones(File(filesDir, "posiciones.json"))
         almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore() }.getOrNull() else null) { llave }
         biblioteca = Biblioteca(filesDir, alcance, almacen)
         motor = MotorLocal(this)

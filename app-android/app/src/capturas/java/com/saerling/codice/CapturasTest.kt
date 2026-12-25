@@ -14,7 +14,10 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import com.saerling.codice.datos.Biblioteca
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.saerling.codice.ui.AppRaiz
@@ -50,7 +53,7 @@ class CapturasTest {
             "plantillas" to Ruta.Plantillas, "musa" to Ruta.Musa, "modelo" to Ruta.Modelo, "progreso" to Ruta.Progreso, "ajustes" to Ruta.Ajustes,
             "apariencia" to Ruta.Apariencia, "biblioteca" to Ruta.Biblioteca, "libro" to Ruta.Lectura(h, "e32", 0), "tarjetas" to Ruta.Lectura(h, "e32", 1),
             "novelavisual" to Ruta.Lectura(h, "e32", 2), "exportar" to Ruta.Exportar(h), "papelera" to Ruta.Papelera,
-            "versiones" to Ruta.Versiones("e32"), "respaldos" to Ruta.Respaldos,
+            "versiones" to Ruta.Versiones("e32"), "buscar" to Ruta.Buscar("Ilse"), "respaldos" to Ruta.Respaldos,
         )
     }
 
@@ -145,6 +148,36 @@ class CapturasTest {
         espera()
         rule.onNodeWithContentDescription("Musa").performClick()
         espera(5); foto("1-dia-editormusa")
+    }
+
+    /** La búsqueda dentro de la escena y una ficha encima del texto. */
+    @Test fun editorPiezas() {
+        Muestra.llenar(app)
+        app.repo.actualizar { it.copy(avisos = emptyList()) }
+        rule.mainClock.autoAdvance = false
+        var actual by mutableStateOf<Ruta>(Ruta.Editor("e32", "Ilse"))
+        rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
+        espera()
+        rule.onNodeWithContentDescription("Siguiente").performClick(); espera(5)
+        rule.onNodeWithText("Reemplazar").performClick(); espera(5); foto("1-dia-editorbuscar")
+        rule.runOnUiThread { actual = Ruta.Editor("e32"); Snapshot.sendApplyNotifications() }
+        espera()
+        rule.onNodeWithContentDescription("Ver una ficha").performClick(); espera(6); foto("1-dia-editorfichas")
+        rule.onAllNodesWithText("Ilse")[0].performClick(); espera(6); foto("1-dia-editorficha")
+    }
+
+    @Test fun ilegible() {
+        Muestra.llenar(app)
+        app.repo.guardarAhora()
+        java.io.File(app.repo.base, "proyecto.anterior.json").delete()
+        java.io.File(app.repo.base, "proyecto.json").writeText("roto")
+        val b = Biblioteca(app.filesDir, app.alcance, app.almacen)
+        assertTrue(b.repo.ilegible)
+        CodiceApp::class.java.getDeclaredField("biblioteca").apply { isAccessible = true }.set(app, b)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { AppRaiz() }
+        espera(20); foto("1-dia-ilegible")
+        rule.onNodeWithText("Rescatar mis escenas").assertExists()
     }
 
     /** Cuánto cuesta cada letra en un capítulo largo (unas 10 000 palabras). Sale en medida-editor.tsv. */

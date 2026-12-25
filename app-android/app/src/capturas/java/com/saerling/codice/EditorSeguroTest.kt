@@ -5,6 +5,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import com.saerling.codice.ui.EditorAbierto
 import com.saerling.codice.ui.Navegador
 import com.saerling.codice.ui.Principal
@@ -59,4 +62,63 @@ class EditorSeguroTest {
 
     @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun tablet() = recorrido()
+
+    /** Girar el teléfono en mitad de una escena: misma escena, mismo cursor, mismo punto a la vista, y deshacer sigue ahí. */
+    @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h600dp-xhdpi")
+    fun girarNoSacaDeLaEscena() {
+        Muestra.llenar(app)
+        val r = app.repo
+        val largo = (1..120).joinToString("\n") { "Párrafo número $it de una escena larga para probar." }
+        r.guardarTexto("e32", largo)
+        app.posiciones.poner("${r.base.name}/e32", com.saerling.codice.datos.Posiciones.Lugar(largo.indexOf("número 80 "), arriba = largo.indexOf("Párrafo número 78 ")))
+        val estado = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        rule.mainClock.autoAdvance = false
+        estado.setContent { com.saerling.codice.ui.AppRaiz() }
+        espera()
+        rule.runOnUiThread { Navegador.principal!!.raiz(Ruta.Manuscrito); Navegador.principal!!.ir(Ruta.Editor("e32")) }
+        espera(20)
+        val campo = { rule.onNode(hasSetTextAction() and hasText("Párrafo número 80", substring = true)) }
+        campo().performTextInput("AQUÍ")
+        espera(4)
+        assertEquals(largo.replace("número 80 ", "AQUÍnúmero 80 "), textoDe(campo()))
+        val antes = rule.onNodeWithContentDescription("Volver").fetchSemanticsNode().id
+        estado.emulateSavedInstanceStateRestore()
+        espera(20)
+        assertTrue(antes >= 0)
+        assertEquals(Ruta.Editor("e32"), Navegador.principal!!.actual)
+        assertEquals(2, Navegador.principal!!.pila.size)
+        val lugar = app.posiciones.de("${r.base.name}/e32")!!
+        assertEquals(largo.indexOf("número 80 ") + 4, lugar.ini)
+        assertTrue("a la vista: ${lugar.arriba}", lugar.arriba in largo.indexOf("número 60 ")..largo.indexOf("número 81 "))
+        // Sigue escribiendo donde iba.
+        campo().performTextInput("!")
+        espera(4)
+        assertTrue("AQUÍ!número 80 " in textoDe(campo()))
+        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(4)
+        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(4)
+        assertEquals(largo, textoDe(campo()))
+        rule.onNodeWithContentDescription("Rehacer").performClick(); espera(4)
+        assertTrue("AQUÍnúmero 80 " in textoDe(campo()))
+    }
+
+    /** Reemplazar todo dentro de la escena, y deshacerlo con un toque. */
+    @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h915dp-xhdpi")
+    fun reemplazarTodoYDeshacer() {
+        Muestra.llenar(app)
+        val r = app.repo
+        val antes = r.texto("e32")
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32", "Ilse")) } }
+        espera()
+        rule.onNodeWithText("Reemplazar").performClick(); espera(4)
+        rule.onNode(hasSetTextAction() and hasText("")).performTextInput("Berta")
+        espera(4)
+        rule.onNodeWithText("Todo").performClick(); espera(14)
+        assertEquals(antes.replace("Ilse", "Berta"), r.texto("e32"))
+        assertTrue(r.versiones("e32").any { it.nota == "antes de cambiar" })
+        rule.onNodeWithContentDescription("Deshacer").performClick(); espera(14)
+        assertEquals(antes, r.texto("e32"))
+    }
+
+    private fun textoDe(n: androidx.compose.ui.test.SemanticsNodeInteraction) = n.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
 }

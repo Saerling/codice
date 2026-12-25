@@ -57,7 +57,7 @@ object Respaldos {
         cerrojo.withLock {
             val dir = carpeta(app, app.preferencias.actual.carpetaRespaldo) ?: return@withLock 0
             var n = 0
-            for (r in app.biblioteca.lista()) {
+            for (r in app.biblioteca.lista().filter { !it.ilegible }) {
                 val prefijo = "Codice - ${nombreArchivo(r.titulo)} - "
                 val nombre = "$prefijo${LocalDate.now()}.codice"
                 dir.findFile(nombre)?.delete()
@@ -98,11 +98,11 @@ object Respaldos {
             /** Lo abre en una carpeta temporal; null si está dañado o a medio copiar. */
             fun abrir(f: DocumentFile): File? {
                 val tmp = File(app.cacheDir, "sync_${System.nanoTime()}")
-                val bien = runCatching { app.contentResolver.openInputStream(f.uri)?.use { Biblioteca.descomprimir(it, tmp, Almacen()) } }.isSuccess && File(tmp, "proyecto.json").exists()
+                val bien = runCatching { app.contentResolver.openInputStream(f.uri)?.use { Biblioteca.descomprimir(it, tmp, Almacen()) } }.isSuccess && File(tmp, "proyecto.json").exists() && !Repositorio(tmp, app.alcance, Almacen()).ilegible
                 return if (bien) tmp else { tmp.deleteRecursively(); null }
             }
 
-            for (id in bib.lista().map { it.id }) try {
+            for (id in bib.lista().filter { !it.ilegible }.map { it.id }) try {
                 var remoto = dir.findFile("$id.codice")
                 val salida = File(app.cacheDir, "salida_$id.codice")
                 if (remoto != null) {

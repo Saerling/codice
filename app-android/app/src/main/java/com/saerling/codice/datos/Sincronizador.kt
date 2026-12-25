@@ -16,6 +16,9 @@ object Sincronizador {
     data class Resultado(val escenasDelOtro: Int, val conflictos: Int, val fichasDelOtro: Int)
 
     fun fusionar(local: Repositorio, remoto: Repositorio, ultimaSync: Long): Resultado {
+        // Uno que no se pudo leer se ve vacío: mezclarlo pisaría textos buenos.
+        check(!local.ilegible) { "el proyecto de este equipo no se pudo leer" }
+        check(!remoto.ilegible) { "la otra copia está dañada" }
         var total = Resultado(0, 0, 0)
         // Si escribes mientras se fusiona, se repite sobre lo nuevo: lo tuyo no se pierde.
         repeat(5) { i ->

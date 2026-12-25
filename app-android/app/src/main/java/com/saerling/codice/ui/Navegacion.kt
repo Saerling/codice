@@ -1,5 +1,8 @@
 package com.saerling.codice.ui
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.saveable.Saver
+import com.saerling.codice.datos.Proyecto
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.app.Activity
 import android.content.Context
@@ -66,7 +69,9 @@ sealed interface Ruta {
     data object Escritorio : Ruta
     data object Biblioteca : Ruta
     data object Manuscrito : Ruta
-    data class Editor(val escenaId: String) : Ruta
+    /** Con [buscar], se abre con esa búsqueda puesta. */
+    data class Editor(val escenaId: String, val buscar: String = "") : Ruta
+    data class Buscar(val consulta: String = "") : Ruta
     data object Mundo : Ruta
     data class ListaMundo(val tipo: String, val tipoPropio: String = "") : Ruta
     data class Ficha(val entidadId: String) : Ruta
@@ -84,6 +89,45 @@ sealed interface Ruta {
     data object Papelera : Ruta
     data class Versiones(val escenaId: String) : Ruta
     data object Respaldos : Ruta
+
+    /** Para recordar dónde estabas al girar el teléfono o si el sistema cierra la app. */
+    fun guardar(): String = when (this) {
+        is Editor -> "Editor\t$escenaId"
+        is Buscar -> "Buscar\t$consulta"
+        is ListaMundo -> "ListaMundo\t$tipo\t$tipoPropio"
+        is Ficha -> "Ficha\t$entidadId"
+        is Relaciones -> "Relaciones\t$modo"
+        is Lectura -> "Lectura\t$historiaId\t$escenaId\t$modo"
+        is Exportar -> "Exportar\t$historiaId"
+        is Versiones -> "Versiones\t$escenaId"
+        else -> SIMPLES.first { it.second == this }.first
+    }
+
+    companion object {
+        private val SIMPLES: List<Pair<String, Ruta>> by lazy {
+            listOf(
+                "Escritorio" to Escritorio, "Biblioteca" to Biblioteca, "Manuscrito" to Manuscrito, "Mundo" to Mundo, "LineaTiempo" to LineaTiempo,
+                "Estaturas" to Estaturas, "Plantillas" to Plantillas, "Musa" to Musa, "Modelo" to Modelo, "Progreso" to Progreso, "Ajustes" to Ajustes,
+                "Apariencia" to Apariencia, "Papelera" to Papelera, "Respaldos" to Respaldos,
+            )
+        }
+
+        fun leer(s: String): Ruta? {
+            val d = s.split('\t')
+            fun x(i: Int) = d.getOrElse(i) { "" }
+            return when (d[0]) {
+                "Editor" -> Editor(x(1))
+                "Buscar" -> Buscar(x(1))
+                "ListaMundo" -> ListaMundo(x(1), x(2))
+                "Ficha" -> Ficha(x(1))
+                "Relaciones" -> Relaciones(x(1).toIntOrNull() ?: 0)
+                "Lectura" -> Lectura(x(1), x(2), x(3).toIntOrNull() ?: 0)
+                "Exportar" -> Exportar(x(1))
+                "Versiones" -> Versiones(x(1))
+                else -> SIMPLES.firstOrNull { it.first == d[0] }?.second
+            }
+        }
+    }
 }
 
 class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = null) {
@@ -96,10 +140,31 @@ class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = n
     fun reemplazar(r: Ruta) { pila[pila.lastIndex] = r }
     fun atras(): Boolean = if (pila.size > 1) { pila.removeAt(pila.lastIndex); true } else false
 
+    fun guardar(): String = pila.joinToString("\n") { it.guardar() }
+    /** Vuelve a donde estabas; lo que ya no existe se salta. */
+    fun recuperar(s: String, pr: Proyecto) {
+        val rutas = s.split('\n').mapNotNull { Ruta.leer(it) }.filter { r ->
+            when (r) {
+                is Ruta.Editor -> pr.escena(r.escenaId) != null
+                is Ruta.Versiones -> pr.escena(r.escenaId) != null
+                is Ruta.Ficha -> pr.entidad(r.entidadId) != null
+                is Ruta.Lectura -> pr.historias.any { it.id == r.historiaId }
+                is Ruta.Exportar -> pr.historias.any { it.id == r.historiaId }
+                else -> true
+            }
+        }
+        if (rutas.isNotEmpty()) { pila.clear(); pila.addAll(rutas) }
+    }
+
     companion object {
         /** El de la pantalla principal, para los atajos de teclado de la versión de PC. */
         var principal: Navegador? = null
     }
+}
+
+/** Lo que se guarda para volver al mismo sitio: el proyecto y la pila de pantallas. */
+internal class Regreso(var proyecto: String = "", var pila: String = "") {
+    companion object { val Guardado = Saver<Regreso, List<String>>({ listOf(it.proyecto, it.pila) }, { Regreso(it[0], it[1]) }) }
 }
 
 @Composable
@@ -125,16 +190,21 @@ fun AppRaiz() {
     }
     FuenteUI.familia = fuenteDe(prefs.fuenteInterfaz).familia
 
-    // La portada recibe una sola vez: al cambiar de fuente, de idioma o de proyecto, o al girar, se vuelve al Escritorio.
+    // La portada recibe una sola vez: al cambiar de proyecto se vuelve al Escritorio.
     var recibido by rememberSaveable { mutableStateOf(false) }
+    // Girar, plegar, cambiar entre día y noche o que el sistema cierre la app no te saca de donde estabas.
+    val regreso = rememberSaveable(saver = Regreso.Guardado) { Regreso() }
 
     TemaCodice(prefs.tema) {
         // Al cambiar de proyecto, de fuente o de idioma se recompone todo desde aquí.
         key(repo, prefs.fuenteInterfaz, prefs.idioma) {
             if (!prefs.bienvenidaVista) {
                 Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaBienvenida() } }
+            } else if (repo.ilegible) {
+                Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaIlegible() } }
             } else {
-                Principal(enPortada = !recibido)
+                Principal(enPortada = !recibido, regreso = regreso)
+                if (repo.recuperado) AvisoRecuperado()
                 LaunchedEffect(Unit) { recibido = true }
             }
         }
@@ -143,9 +213,16 @@ fun AppRaiz() {
 
 /** La luz se queda quieta en el fondo; lo que se mueve es la pantalla de encima. */
 @Composable
-internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = false) {
+internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = false, regreso: Regreso? = null) {
     val p = nord
-    val nav = remember { Navegador(inicial).also { it.portada = enPortada; Navegador.principal = it } }
+    val repo = app().repo
+    val nav = remember {
+        Navegador(inicial).also {
+            it.portada = enPortada; Navegador.principal = it
+            if (regreso != null && regreso.proyecto == repo.base.name) it.recuperar(regreso.pila, repo.actual)
+        }
+    }
+    if (regreso != null) { val pila = nav.guardar(); SideEffect { regreso.proyecto = repo.base.name; regreso.pila = pila } }
     val titulo = remember { TituloPlegado() }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -161,7 +238,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     val d = targetState.second.compareTo(initialState.second)
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
-            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r.escenaId, conIndice = ancho >= 1100.dp) else Pantalla(nav, r) }
+            ) { (r, _) -> if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = ancho >= 1100.dp) else Pantalla(nav, r) }
         }
         AnimatedVisibility(
             titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
@@ -184,7 +261,8 @@ fun Pantalla(nav: Navegador, r: Ruta) {
         Ruta.Escritorio -> PantallaEscritorio(nav)
         Ruta.Biblioteca -> PantallaBiblioteca(nav)
         Ruta.Manuscrito -> PantallaManuscrito(nav)
-        is Ruta.Editor -> PantallaEditor(nav, r.escenaId)
+        is Ruta.Editor -> PantallaEditor(nav, r.escenaId, r.buscar)
+        is Ruta.Buscar -> PantallaBuscar(nav, r.consulta)
         Ruta.Mundo -> PantallaMundo(nav)
         is Ruta.ListaMundo -> PantallaListaMundo(nav, r.tipo, r.tipoPropio)
         is Ruta.Ficha -> PantallaFicha(nav, r.entidadId)
@@ -210,19 +288,20 @@ fun Pantalla(nav: Navegador, r: Ruta) {
  * izquierda. Con el modo foco queda solo la hoja.
  */
 @Composable
-private fun TresPaneles(nav: Navegador, escenaId: String, conIndice: Boolean) {
+private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
     val p = nord
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
-    var panel by remember { mutableStateOf(0) }
+    var panel by rememberSaveable { mutableStateOf(0) }
     val izquierda = remember { Navegador(Ruta.Manuscrito) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
-    val derecha = remember { Navegador(Ruta.Mundo) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
+    val alAbrir: (Ruta) -> Boolean = { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false }
+    val derecha = rememberSaveable(saver = Saver<Navegador, String>({ it.guardar() }, { s -> Navegador(Ruta.Mundo, alAbrir).also { it.recuperar(s, a.repo.actual) } })) { Navegador(Ruta.Mundo, alAbrir) }
     CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
         if (conIndice && !EditorAbierto.enFoco) {
             Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, escenaId) }
+        Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         if (!EditorAbierto.enFoco) Column(Modifier.width(340.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -242,7 +321,7 @@ private enum class Seccion { INICIO, MANUSCRITO, MUNDO, MUSA }
 
 private fun seccionDe(r: Ruta): Seccion = when (r) {
     Ruta.Escritorio, Ruta.Progreso, Ruta.Ajustes, Ruta.Apariencia, Ruta.Biblioteca, Ruta.Respaldos -> Seccion.INICIO
-    Ruta.Manuscrito, is Ruta.Editor, is Ruta.Exportar, Ruta.Papelera, is Ruta.Versiones, is Ruta.Lectura -> Seccion.MANUSCRITO
+    Ruta.Manuscrito, is Ruta.Editor, is Ruta.Buscar, is Ruta.Exportar, Ruta.Papelera, is Ruta.Versiones, is Ruta.Lectura -> Seccion.MANUSCRITO
     Ruta.Mundo, is Ruta.ListaMundo, is Ruta.Ficha, Ruta.LineaTiempo, is Ruta.Relaciones, Ruta.Estaturas, Ruta.Plantillas -> Seccion.MUNDO
     Ruta.Musa, Ruta.Modelo -> Seccion.MUSA
 }

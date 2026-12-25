@@ -95,8 +95,9 @@ fun PantallaBiblioteca(nav: Navegador) {
                 PortadaMini(r)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    TextoPropio(r.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 2)
-                    Text("${miles(r.palabras)} ${t("palabras")} · ${r.historias} ${if (r.historias == 1) t("historia") else t("historias")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    Text(r.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 2, traducir = r.ilegible)
+                    if (r.ilegible) Text("Ábrelo para ver cómo rescatarlo.", style = Tipo.diminuto, color = p.rojo)
+                    else Text("${miles(r.palabras)} ${t("palabras")} · ${r.historias} ${if (r.historias == 1) t("historia") else t("historias")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
                         if (abierto) Chip(t("abierto"), TonoChip.ACENTO)
                         if (r.ejemplo) Chip(t("ejemplo"))
@@ -171,7 +172,7 @@ fun PantallaBiblioteca(nav: Navegador) {
         }
     }
     moverHistoria?.let { (hid, copiar) ->
-        DialogoElegir(if (copiar) t("¿A qué proyecto la copio?") else t("¿A qué proyecto la muevo?"), proyectos.filter { it.id != a.repo.base.name }, { it.titulo }, { moverHistoria = null }) { destino ->
+        DialogoElegir(if (copiar) t("¿A qué proyecto la copio?") else t("¿A qué proyecto la muevo?"), proyectos.filter { it.id != a.repo.base.name && !it.ilegible }, { it.titulo }, { moverHistoria = null }) { destino ->
             moverHistoria = null
             alcance.launch(Dispatchers.IO) {
                 a.biblioteca.moverHistoria(hid, destino.id, copiar)

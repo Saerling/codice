@@ -1,5 +1,9 @@
 package com.saerling.codice.ui
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawWithContent
@@ -329,6 +333,8 @@ fun Campo(
     estilo: TextStyle = Tipo.cuerpo,
     unaLinea: Boolean = true,
     icono: ImageVector? = null,
+    foco: FocusRequester? = null,
+    alTerminar: (() -> Unit)? = null,
 ) {
     val p = nord
     Row(
@@ -351,8 +357,9 @@ fun Campo(
                 singleLine = unaLinea,
                 textStyle = estilo.copy(color = p.texto),
                 cursorBrush = SolidColor(p.acento),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = if (alTerminar == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { alTerminar?.invoke() }),
+                modifier = Modifier.fillMaxWidth().then(if (foco != null) Modifier.focusRequester(foco) else Modifier),
             )
         }
     }

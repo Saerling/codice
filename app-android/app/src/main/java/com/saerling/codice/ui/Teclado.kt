@@ -36,14 +36,17 @@ fun Modifier.flechas(atras: () -> Unit, adelante: () -> Unit): Modifier {
     }.focusable()
 }
 
-/** Atajos del editor: Ctrl+B negrita, Ctrl+I cursiva, Ctrl+Mayús+- raya de diálogo, Ctrl+Mayús+F foco, Ctrl+S guardar. */
-fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Unit, guardar: () -> Unit): Boolean {
+/** Atajos del editor: Ctrl+Z deshacer, Ctrl+Mayús+Z o Ctrl+Y rehacer, Ctrl+F buscar, Ctrl+B negrita, Ctrl+I cursiva, Ctrl+Mayús+- raya de diálogo, Ctrl+Mayús+F foco, Ctrl+S guardar. */
+fun atajoEditor(e: KeyEvent, envolver: (String, String) -> Unit, foco: () -> Unit, deshacer: () -> Unit, rehacer: () -> Unit, buscar: () -> Unit, guardar: () -> Unit): Boolean {
     if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed || e.isAltPressed) return false
     when {
         e.key == Key.B && !e.isShiftPressed -> envolver("**", "**")
         e.key == Key.I && !e.isShiftPressed -> envolver("*", "*")
         e.key == Key.Minus && e.isShiftPressed -> envolver("—", "")
         e.key == Key.F && e.isShiftPressed -> foco()
+        e.key == Key.F -> buscar()
+        e.key == Key.Z && !e.isShiftPressed -> deshacer()
+        e.key == Key.Z || e.key == Key.Y -> rehacer()
         e.key == Key.S && !e.isShiftPressed -> guardar()
         else -> return false
     }

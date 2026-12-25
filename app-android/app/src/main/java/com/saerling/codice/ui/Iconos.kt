@@ -89,6 +89,8 @@ object Iconos {
     val calendario = icono("calendario", "M4.5 6h15v14h-15z", "M4.5 10h15M8.5 3.5v4M15.5 3.5v4")
     val dialogo = icono("dialogo", "M6 8h3.5M5 12h14M5 16h10", c(17f, 8f, 2f))
     val deshacer = icono("deshacer", "M8 5L4 9l4 4", "M4 9h10a6 6 0 0 1 0 12h-3")
+    val rehacer = icono("rehacer", "M16 5l4 4-4 4", "M20 9H10a6 6 0 0 0 0 12h3")
+    val cerrar = icono("cerrar", "M6.5 6.5l11 11M17.5 6.5l-11 11")
     val idioma = icono("idioma", "M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M11 6c-.5 3-3 6-6.5 7.5", "M13 20l3.5-8 3.5 8M14.2 17.5h4.6")
     val escudo = icono("escudo", "M12 3.5l7.5 3v5.5c0 4.5-3.2 7.7-7.5 9-4.3-1.3-7.5-4.5-7.5-9V6.5z", "M9 12l2 2 4-4")
 }

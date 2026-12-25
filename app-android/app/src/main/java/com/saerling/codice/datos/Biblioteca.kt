@@ -22,6 +22,8 @@ data class ResumenProyecto(
     val modificado: Long,
     val ejemplo: Boolean,
     val borrado: Long = 0,
+    /** Está en el equipo pero no se pudo leer. */
+    val ilegible: Boolean = false,
 )
 
 /**
@@ -69,10 +71,12 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     }
 
     fun lista(): List<ResumenProyecto> =
-        carpeta.listFiles { f -> File(f, "proyecto.json").exists() }.orEmpty().mapNotNull { resumen(it) }.sortedByDescending { it.modificado }
+        carpeta.listFiles { f -> File(f, "proyecto.json").exists() }.orEmpty().map { resumen(it) ?: ilegible(it) }.sortedByDescending { it.modificado }
+
+    private fun ilegible(dir: File) = ResumenProyecto(dir.name, "Proyecto que no se pudo leer", 0, 0, null, File(dir, "proyecto.json").lastModified(), false, ilegible = true)
 
     private fun resumen(dir: File, borrado: Long = 0): ResumenProyecto? = runCatching {
-        val p = if (dir == repo.base) repo.actual else {
+        val p = if (dir == repo.base) repo.actual.also { check(!repo.ilegible) } else {
             @Suppress("UNCHECKED_CAST")
             Serializacion.desdeMapa(Json.parse(almacen.leer(File(dir, "proyecto.json"))!!) as Map<String, Any?>)
         }
@@ -90,6 +94,13 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         repo.guardarAhora()
         archivoUltimo.writeText(id)
         _actual.value = Repositorio(dir, alcance, almacen)
+        _version.value++
+    }
+
+    /** Vuelve a leer del disco el proyecto abierto (reintentar uno que no se pudo leer). */
+    fun reabrir() {
+        repo.guardarAhora()
+        _actual.value = Repositorio(repo.base, alcance, almacen)
         _version.value++
     }
 
@@ -116,7 +127,7 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         carpetaPapelera.mkdirs()
         dir.renameTo(File(carpetaPapelera, "${id}__${System.currentTimeMillis()}"))
         if (abierto) {
-            val otro = lista().firstOrNull()?.id
+            val otro = lista().firstOrNull { !it.ilegible }?.id
             if (otro != null) {
                 archivoUltimo.writeText(otro)
                 _actual.value = Repositorio(File(carpeta, otro), alcance, almacen)
@@ -158,7 +169,7 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             zip.putNextEntry(ZipEntry("codice.txt"))
             zip.write("Respaldo de Códice · formato 2\n".toByteArray())
             zip.closeEntry()
-            dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.forEach { f ->
+            dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") && it.name != Repositorio.ANTERIOR }.forEach { f ->
                 val rel = f.relativeTo(dir).invariantSeparatorsPath
                 val datos = if (f.extension == "json" || f.extension == "md") almacen.leerBytes(f) ?: return@forEach else f.readBytes()
                 zip.putNextEntry(ZipEntry(rel))
@@ -173,6 +184,8 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         val tmp = File(raiz, "importando_${System.currentTimeMillis()}")
         descomprimir(entrada, tmp, almacen)
         require(File(tmp, "proyecto.json").exists()) { "El archivo no es un respaldo de Códice." }
+        if (Repositorio(tmp, alcance, almacen).ilegible) { tmp.deleteRecursively(); error("el respaldo está dañado") }
+        File(tmp, Repositorio.ANTERIOR).delete()
         val suyo = idDe(tmp)
         var id = suyo ?: Texto.nuevoId()
         val repetido = File(carpeta, id).exists()
@@ -199,6 +212,7 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         val destinoDir = File(carpeta, destinoId)
         if (!File(destinoDir, "proyecto.json").exists() || destinoDir == origen.base) return
         val destino = Repositorio(destinoDir, alcance, almacen)
+        if (destino.ilegible) return
         val caps = p.capitulosDe(historiaId)
         val nuevaH = h.copy(id = Texto.nuevoId(), au = destino.actual.historias.isNotEmpty() && h.au)
         val textos = StringBuilder()

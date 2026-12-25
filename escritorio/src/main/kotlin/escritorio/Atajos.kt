@@ -48,6 +48,8 @@ object Atras {
 val ATAJOS = listOf(
     "Ctrl + 1 … 4" to "Inicio, Manuscrito, Mundo, Musa",
     "Ctrl + E" to "Seguir escribiendo",
+    "Ctrl + F" to "Buscar y reemplazar en la escena",
+    "Ctrl + Z  ·  Ctrl + Mayús + Z" to "Deshacer y rehacer",
     "Ctrl + B  ·  Ctrl + I" to "Negrita y cursiva",
     "Ctrl + -  (con Mayús)" to "Raya de diálogo —",
     "Ctrl + Mayús + F" to "Modo foco",

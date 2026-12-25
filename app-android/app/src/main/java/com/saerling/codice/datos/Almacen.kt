@@ -1,6 +1,7 @@
 package com.saerling.codice.datos
 
 import java.io.File
+import java.io.FileOutputStream
 
 /** Cifra y descifra bytes. En Android la clave vive en el Keystore; en pruebas no se cifra. */
 interface Cifrador {
@@ -33,7 +34,8 @@ class Almacen(@Volatile var cifrador: Cifrador? = null, private val lector: () -
         // Si el cifrado falla (Keystore raro en algún equipo), se guarda en claro: nunca se pierde lo escrito.
         val bytes = if (c != null) runCatching { MAGIA + c.cifrar(datos) }.getOrElse { datos } else datos
         val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeBytes(bytes)
+        // El proyecto llega de verdad al disco antes de reemplazar al anterior: un apagón no deja un archivo a medias.
+        FileOutputStream(tmp).use { it.write(bytes); if (f.extension == "json") runCatching { it.fd.sync() } }
         if (!tmp.renameTo(f)) {
             f.writeBytes(bytes)
             tmp.delete()

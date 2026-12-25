@@ -625,3 +625,55 @@ avisos te dejó la Musa	notes left by the Muse
 Qué fue lo último	What came last
 1 aviso de continuidad	1 continuity note
 1 cosa nueva para tu mundo	1 new thing for your world
+Buscar y reemplazar	Find and replace
+Buscar en la escena	Find in this scene
+Cambiar por	Replace with
+Anterior	Previous
+Siguiente	Next
+Todo	All
+Reemplazar	Replace
+En todo el libro	Whole book
+Palabra entera	Whole word
+Mayúsculas	Match case
+Sin mirar tildes	Ignore accents
+Deshacer	Undo
+Rehacer	Redo
+Ver una ficha	See an entry
+Otra ficha	Another entry
+En esta escena	In this scene
+Las demás	The rest
+Nada con ese nombre.	Nothing by that name.
+Lo que ya contaste	What you've told so far
+Abrir la ficha completa	Open full entry
+Buscar en el libro	Search the book
+Una palabra, un nombre, una frase	A word, a name, a phrase
+También los AU	Include AUs
+Cambiado en {} escenas.	Changed in {} scenes.
+Cada una guardó antes una versión, por si quieres volver después.	Each one saved a version first, in case you want to go back later.
+Deshacer el cambio	Undo the change
+Volvieron {} escenas a como estaban.	{} scenes went back to how they were.
+No aparece.	Not found.
+{} veces en 1 escena	{} times in 1 scene
+{} veces en {} escenas	{} times in {} scenes
+Quitar todo	Remove all
+Cambiar todo	Replace all
+Toca un resultado para ir a ese punto de la escena.	Tap a result to jump to that spot in the scene.
+Y {} más en esta escena.	And {} more in this scene.
+¿Quitar «{}»?	Remove “{}”?
+Cambia {} veces en {} escenas. Antes se guarda una versión de cada una y puedes deshacerlo aquí mismo.	Changes {} times in {} scenes. A version of each is saved first, and you can undo it right here.
+Cambié {}. Con deshacer vuelve todo.	Replaced {}. Undo brings it all back.
+Proyecto que no se pudo leer	Project that couldn't be read
+Ábrelo para ver cómo rescatarlo.	Open it to see how to rescue it.
+No pude leer este proyecto	I couldn't read this project
+Sus archivos siguen en el teléfono y no toqué nada. Puede ser un archivo que quedó a medias o una clave de cifrado que el sistema no entregó.	Its files are still on the phone and I didn't touch anything. It may be a half-written file or an encryption key the system didn't hand over.
+No encontré escenas guardadas.	I found no saved scenes.
+Puedo leer {} de {} escenas.	I can read {} of {} scenes.
+Al rescatarlas quedan juntas en un capítulo, en el orden en que las tocaste. Las fichas del mundo no vuelven: están en el archivo dañado, que se guarda aparte.	Rescued scenes go together in one chapter, in the order you last touched them. World entries don't come back: they're in the damaged file, which is kept aside.
+Rescatar mis escenas	Rescue my scenes
+Intentar leerlo otra vez	Try reading it again
+Sigue sin poderse leer.	It still can't be read.
+Abrir otro proyecto	Open another project
+Empezar uno nuevo	Start a new one
+Este se queda en Proyectos; puedes volver a él cuando quieras.	This one stays in Projects; you can come back to it anytime.
+Recuperé tu proyecto	I recovered your project
+El archivo principal estaba dañado y usé la copia de la última vez que lo abriste. Tus textos están completos. Mira si falta algún cambio reciente en capítulos o fichas; si hay un capítulo «Escenas recuperadas», ahí quedó lo que no supe dónde iba.	The main file was damaged, so I used the copy from the last time you opened it. Your texts are complete. Check whether any recent change to chapters or entries is missing; if there is a chapter called “Escenas recuperadas”, that's where I put what I couldn't place.

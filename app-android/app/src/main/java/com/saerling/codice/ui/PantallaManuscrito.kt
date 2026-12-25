@@ -66,6 +66,7 @@ fun PantallaManuscrito(nav: Navegador) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado("Manuscrito") {
+            BotonIcono(Iconos.buscar, t("Buscar en el libro")) { nav.ir(Ruta.Buscar()) }
             BotonIcono(Iconos.tarjetas, t("Leer")) { nav.ir(Ruta.Lectura(hid)) }
             BotonIcono(Iconos.exportar, t("Exportar")) { nav.ir(Ruta.Exportar(hid)) }
             MenuPuntos(

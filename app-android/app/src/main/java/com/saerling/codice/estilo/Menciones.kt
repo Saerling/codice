@@ -1,0 +1,33 @@
+package com.saerling.codice.estilo
+
+import com.saerling.codice.datos.Entidad
+
+/** Qué fichas se nombran en un texto (por su nombre o sus otros nombres, palabra completa). */
+object Menciones {
+    private fun posiciones(texto: String, nombre: String): Sequence<Int> = sequence {
+        var i = texto.indexOf(nombre, ignoreCase = true)
+        while (i >= 0) {
+            val fin = i + nombre.length
+            val suelta = (i == 0 || !texto[i - 1].isLetterOrDigit()) && (fin == texto.length || !texto[fin].isLetterOrDigit())
+            // «Luz» no es «luz»; pero «la herrera» sí puede ir al empezar una frase.
+            if (suelta && (!nombre[0].isUpperCase() || texto[i].isUpperCase())) yield(i)
+            i = texto.indexOf(nombre, i + 1, ignoreCase = true)
+        }
+    }
+
+    private fun nombres(entidades: List<Entidad>) =
+        entidades.filter { !it.propuesta }.flatMap { e -> e.nombres.map { it.trim() }.filter { it.length > 1 }.map { it to e } }.sortedByDescending { it.first.length }
+
+    /** La ficha cuyo nombre está justo en el cursor, si hay alguna. El nombre más largo gana. */
+    fun enCursor(texto: String, cursor: Int, entidades: List<Entidad>): Entidad? {
+        if (texto.isEmpty() || cursor !in 0..texto.length) return null
+        val a = maxOf(0, cursor - 60)
+        val trozo = texto.substring(a, minOf(texto.length, cursor + 60))
+        val c = cursor - a
+        return nombres(entidades).firstOrNull { (n, _) -> posiciones(trozo, n).any { c in it..(it + n.length) } }?.second
+    }
+
+    /** Las que salen en el texto, primero las que aparecen antes. */
+    fun en(texto: String, entidades: List<Entidad>): List<Entidad> =
+        nombres(entidades).mapNotNull { (n, e) -> posiciones(texto, n).firstOrNull()?.let { it to e } }.sortedBy { it.first }.map { it.second }.distinctBy { it.id }
+}
