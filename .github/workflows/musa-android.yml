@@ -1,6 +1,7 @@
 name: Musa en Android
 
-# Averigua qué revisiones del modelo existen y qué trae cada versión del motor. No publica nada.
+# Prueba el motor de la app con el modelo real en un Android emulado, y la actualización de un motor a otro sobre
+# los mismos datos. Corre con «[musa-android]» en el mensaje del commit. No publica nada.
 on:
   push:
     branches: [ main ]
@@ -9,31 +10,53 @@ permissions:
   contents: read
 
 jobs:
-  mirar:
+  probar:
     if: contains(github.event.head_commit.message, '[musa-android]')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # «actual»: el que se descarga desde el 14 de diciembre de 2026. «anterior»: el que había desde mayo.
+        include:
+          - { modelo: actual, rev: c6a1202a829ddd234650c1adaebfa7215c935c8b }
+          - { modelo: anterior, rev: 0cf3bf1bda4b23e529296ca85ea8ba97807e027c }
     steps:
-      - name: Revisiones del modelo
-        run: |
-          python3 - <<'PY'
-          import json,urllib.request as u
-          R="litert-community/gemma-4-E2B-it-litert-lm"
-          g=lambda p: json.load(u.urlopen(f"https://huggingface.co/api/models/{R}/{p}"))
-          visto={}
-          for c in g("commits/main?limit=100"):
-              try: t=g(f"tree/{c['id']}")
-              except Exception as e: print("sin árbol",c['id'][:8],e); continue
-              for f in t:
-                  if f['path']=="gemma-4-E2B-it.litertlm":
-                      print("REV",c['id'],c['date'],f.get('lfs',{}).get('oid','?')[:16],f['size'],c['title'][:60])
-          PY
-      - name: Motores
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.4.1" }
+      - name: Compilar con cada motor
+        working-directory: app-android
         run: |
           for v in 0.18.1 0.20.1; do
-            curl -sfLO "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v.aar" || { echo "MOTOR $v no bajó"; continue; }
-            echo "MOTOR $v"; unzip -l litertlm-android-$v.aar | grep -E "\.so|classes" ; unzip -p litertlm-android-$v.aar AndroidManifest.xml | grep -i sdk
-            curl -sfL "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v.pom" | grep -A3 "<dependency>" | tr -d '\n '; echo
+            gradle assembleDebug assembleDebugAndroidTest -Pmotor=$v --console=plain > /tmp/$v.log 2>&1 || { echo "MOTOR $v no compila"; grep -E "^e: |went wrong|Unsupported class|error:" -A4 /tmp/$v.log | head -40; continue; }
+            mkdir -p /tmp/apk/$v; cp $(find app/build/outputs/apk -name "*.apk") /tmp/apk/$v/; ls -l /tmp/apk/$v
           done
+      - name: Modelo
+        run: curl -sSfL --retry 3 -o /tmp/modelo.litertlm "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/${{ matrix.rev }}/gemma-4-E2B-it.litertlm"; ls -l /tmp/modelo.litertlm
       - name: Emulador
-        run: ls -l /dev/kvm; free -g | head -2; df -h / | tail -1; ls $ANDROID_HOME; $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep "system-images;android-3[4-6];.*x86_64" | head
+        run: |
+          sudo chmod 666 /dev/kvm
+          B=$ANDROID_HOME/cmdline-tools/latest/bin
+          # Sin aceptar licencias nuevas: si pidiera alguna, se detiene aquí.
+          $B/sdkmanager "emulator" "platform-tools" "system-images;android-34;default;x86_64" < /dev/null > /tmp/sdk.log 2>&1 || { tail -20 /tmp/sdk.log; exit 1; }
+          echo no | $B/avdmanager create avd -n musa -k "system-images;android-34;default;x86_64" > /dev/null
+          nohup $ANDROID_HOME/emulator/emulator -avd musa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 8192 -cores 4 -partition-size 12000 > /tmp/emu.log 2>&1 &
+          A=$ANDROID_HOME/platform-tools/adb
+          timeout 300 $A wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emu.log; exit 1; }
+          $A shell df -h /data | tail -1; $A shell grep MemTotal /proc/meminfo
+          $A push /tmp/modelo.litertlm /data/local/tmp/modelo.litertlm | tail -1; $A shell chmod 644 /data/local/tmp/modelo.litertlm
+      - name: Motor de ahora y luego el nuevo, encima
+        run: |
+          A=$ANDROID_HOME/platform-tools/adb
+          for v in 0.18.1 0.20.1; do
+            [ -d /tmp/apk/$v ] || continue
+            for f in /tmp/apk/$v/*.apk; do $A install -r -t "$f" | tail -1; done
+            $A logcat -c
+            timeout 900 $A shell am instrument -w com.saerling.codice.test/androidx.test.runner.AndroidJUnitRunner > /tmp/r.txt 2>&1
+            echo "== RESULTADO modelo ${{ matrix.modelo }}, motor $v: $(grep -qE '^OK \(1 test' /tmp/r.txt && echo ABRE Y RESPONDE || echo FALLA)"
+            $A logcat -d -s MUSA:I | grep MUSA | cut -c1-600
+            grep -qE '^OK' /tmp/r.txt || { head -25 /tmp/r.txt; $A logcat -d | grep -iE "litert|tflite|FATAL|SIGSEGV|lowmemory" | tail -20 | cut -c1-300; }
+          done

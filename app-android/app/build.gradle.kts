@@ -6,6 +6,8 @@ plugins {
 }
 
 val capturas = project.hasProperty("capturas")
+// -Pmotor=0.20.1: prueba de la Musa en un Android emulado con esa versión del motor (musa-android.yml). La app publicada no lo usa.
+val motorPrueba = findProperty("motor") as String?
 
 android {
     namespace = "com.saerling.codice"
@@ -20,7 +22,8 @@ android {
         versionCode = build
         versionName = "0.2.$build"
         // El A57 y la tablet son ARM de 64 bits: sin x86 ni 32 bits el APK pesa la mitad.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk { abiFilters += listOf(if (motorPrueba != null) "x86_64" else "arm64-v8a") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Firma fija: así cada APK nuevo se instala encima del anterior
@@ -99,7 +102,7 @@ dependencies {
 
     // Motor del modelo local (Gemma 4 en formato .litertlm).
     // 0.17+ requiere Kotlin 2.3. Para la última versión: "latest.release".
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:${motorPrueba ?: "0.18.1"}")
 
     // Carpetas elegidas por el usuario (respaldo automático y sincronización).
     implementation("androidx.documentfile:documentfile:1.1.0")
@@ -111,6 +114,10 @@ dependencies {
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
 
     testImplementation("junit:junit:4.13.2")
+    if (motorPrueba != null) {
+        androidTestImplementation("androidx.test:runner:1.6.2")
+        androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    }
     if (capturas) {
         testImplementation("org.robolectric:robolectric:4.14.1")
         testImplementation(composeBom)
