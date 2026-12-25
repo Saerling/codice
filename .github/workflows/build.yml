@@ -32,6 +32,8 @@ jobs:
       - name: Pruebas unitarias (analizador, calculadora, JSON…)
         run: gradle testDebugUnitTest --stacktrace
 
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository/org/robolectric, key: robolectric-4.14.1-sdk34 }
       # El editor de verdad, en ancho de teléfono y de tablet: pasar de una escena a otra no cruza ni borra textos.
       - name: Prueba del editor
         shell: bash
