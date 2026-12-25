@@ -113,3 +113,6 @@ Reutilizar el corrector en Android: `CorrectorHunspell.kt` llama al programa `hu
 Un archivo nuevo en `app-android` que use APIs de Android que no estén en `compat/` rompe la compilación del PC (no la del APK): se agrega el imitador o se excluye el archivo y se escribe su versión en `reemplazos/`.
 
 Marcas en el mensaje del commit: `[sin publicar]` no crea Release, `[escritorio]` corre la prueba en Fedora, `[solo pruebas]` se salta el paquete y el recorrido, `[musa]` prueba con el modelo real.
+
+**Cerrar.** `Cierre.kt` pone plazo a cada paso del cierre (ventana, sincronizar, apagar la Musa). Si uno se cuelga, guarda lo
+pendiente, escribe en la salida de errores dónde se quedó cada hilo y termina el proceso. Lo prueba `PruebasPc.cierreColgado`.
