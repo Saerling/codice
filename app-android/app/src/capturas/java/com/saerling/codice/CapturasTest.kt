@@ -13,7 +13,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.saerling.codice.ui.AppRaiz
 import com.saerling.codice.ui.Principal
@@ -143,6 +145,27 @@ class CapturasTest {
         espera()
         rule.onNodeWithContentDescription("Musa").performClick()
         espera(5); foto("1-dia-editormusa")
+    }
+
+    /** Cuánto cuesta cada letra en un capítulo largo (unas 10 000 palabras). Sale en medida-editor.tsv. */
+    @Test fun medidaEditor() {
+        Muestra.llenar(app)
+        val r = app.repo
+        val base = r.actual.escenasOrdenadas().joinToString("\n") { r.texto(it.third.id) }
+        val largo = buildString { while (length < 60_000) append(base).append('\n') }
+        r.guardarTexto("e32", largo)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TemaCodice("veladia") { Principal(Ruta.Editor("e32")) } }
+        espera(15)
+        val campo = rule.onNode(hasSetTextAction())
+        val ms = (1..40).map {
+            val t0 = System.nanoTime()
+            campo.performTextInput("a")
+            repeat(2) { rule.mainClock.advanceTimeByFrame() }
+            (System.nanoTime() - t0) / 1e6
+        }.drop(10).sorted()
+        java.io.File("build/capturas").mkdirs()
+        java.io.File("build/capturas/medida-editor.tsv").writeText("letras\t${largo.length}\nmediana_ms\t%.1f\npeor_ms\t%.1f\n".format(ms[ms.size / 2], ms.last()))
     }
 
     /** Todas las letras de todos los temas se leen (4,5 o más) sobre lo peor que pueden tener detrás. */
