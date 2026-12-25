@@ -13,6 +13,15 @@ data class Cambio(val pos: Int, val quitado: String, val puesto: String) {
     }
 
     companion object {
+        /**
+         * Lo que entró donde estaba la selección. [entre] solo ve las diferencias: si lo pegado empieza igual que lo que
+         * sigue, da el trozo corrido unas letras.
+         */
+        fun enSeleccion(a: String, ini: Int, fin: Int, b: String): Cambio {
+            val hasta = b.length - (a.length - fin)
+            return if (ini in 0..fin && fin <= a.length && hasta >= ini && b.regionMatches(0, a, 0, ini) && b.regionMatches(hasta, a, fin, a.length - fin)) Cambio(ini, a.substring(ini, fin), b.substring(ini, hasta)) else entre(a, b)
+        }
+
         fun entre(a: String, b: String): Cambio {
             val n = minOf(a.length, b.length)
             var i = 0

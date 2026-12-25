@@ -37,13 +37,15 @@ object Pdf {
         val pintura = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = regular; textSize = f.tamano; color = Color.BLACK }
         val pie = TextPaint(pintura).apply { textSize = f.tamano * 0.8f; color = Color.DKGRAY }
         var numero = 0
+        /** Páginas del principio que no llevan número. */
+        var cubiertas = 1
         var pagina: PdfDocument.Page? = null
         var y = 0f
         val abajo = (f.alto - f.margen).toFloat()
 
         fun cerrar() {
             pagina?.let { pg ->
-                if (numero > 1) { val s = "$numero"; pg.canvas.drawText(s, (f.ancho - pie.measureText(s)) / 2f, f.alto - f.margen / 2f, pie) }
+                if (numero > cubiertas) { val s = "$numero"; pg.canvas.drawText(s, (f.ancho - pie.measureText(s)) / 2f, f.alto - f.margen / 2f, pie) }
                 doc.finishPage(pg)
             }
             pagina = null
@@ -86,6 +88,13 @@ object Pdf {
             else sb.setSpan(LeadingMarginSpan.Standard((f.tamano * 1.6f).toInt(), 0), ini, sb.length, Spanned.SPAN_PARAGRAPH)
         }
 
+        // La imagen de portada, a página entera y sin número.
+        l.portada?.let { b -> BitmapFactory.decodeByteArray(b, 0, b.size) }?.let { bmp ->
+            cubiertas = 2; nueva()
+            val e = maxOf(f.ancho.toFloat() / bmp.width, f.alto.toFloat() / bmp.height)
+            val an = bmp.width * e; val al = bmp.height * e
+            pagina!!.canvas.drawBitmap(bmp, null, RectF((f.ancho - an) / 2, (f.alto - al) / 2, (f.ancho + an) / 2, (f.alto + al) / 2), null)
+        }
         // Portada
         nueva()
         y = f.alto * 0.32f
@@ -121,7 +130,13 @@ object Pdf {
             }
             soltar()
         }
-        l.capitulos.forEachIndexed { i, c -> capitulo(l.tituloCapitulo(i), c.texto) }
+        l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { parte ->
+                nueva(); y = f.alto * 0.38f
+                dibujar(SpannableStringBuilder(parte).apply { setSpan(AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER), 0, length, 0) }, TextPaint(pintura).apply { textSize = f.tamano * 2f })
+            }
+            capitulo(l.tituloCapitulo(i), c.texto)
+        }
         if (l.certificado.isNotEmpty()) capitulo(l.certificado.first(), l.certificado.drop(1).joinToString("\n\n"))
         cerrar()
         doc.writeTo(salida)

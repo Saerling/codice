@@ -49,6 +49,8 @@ import com.saerling.codice.datos.Plantilla
 import com.saerling.codice.datos.PlantillasBase
 import com.saerling.codice.datos.Proyecto
 import com.saerling.codice.datos.Relacion
+import com.saerling.codice.datos.VINCULOS_AL_REVES
+import com.saerling.codice.datos.vinculoConSentido
 import com.saerling.codice.datos.Seccion
 import com.saerling.codice.datos.TipoAviso
 import com.saerling.codice.datos.TipoEntidad
@@ -136,6 +138,7 @@ fun PantallaMundo(nav: Navegador) {
             FilaIr(Iconos.red, t("Mapa de relaciones"), "${pr.relaciones.size} ${t("vínculos")}") { nav.ir(Ruta.Relaciones(0)) }
             FilaIr(Iconos.arbol, t("Árbol familiar")) { nav.ir(Ruta.Relaciones(1)) }
             FilaIr(Iconos.corazon, t("Romance")) { nav.ir(Ruta.Relaciones(2)) }
+            FilaIr(Iconos.pulso, t("Cómo se reparte"), t("Quién habla, quién sale y quiénes coinciden")) { nav.ir(Ruta.Reparto) }
             FilaIr(Iconos.regla, t("Comparar estaturas")) { nav.ir(Ruta.Estaturas) }
             FilaIr(Iconos.plantilla, t("Plantillas de fichas"), "${pr.plantillas.size}") { nav.ir(Ruta.Plantillas) }
         }
@@ -450,8 +453,14 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
-                    TextoPropio(if (r.a == e.id) "${t(r.tipo)} ${otro.nombre}" else "${otro.nombre}: ${t(r.tipo).lowercase()} ${e.nombre}", style = Tipo.diminuto, color = p.tenue)
+                    // Siempre dicho desde esta ficha: «Hijo o hija de Ilse», no «Ilse: padre o madre de Kaelen».
+                    val alReves = VINCULOS_AL_REVES[r.tipo]
+                    TextoPropio(
+                        if (r.a == e.id) (if (vinculoConSentido(r.tipo)) "${t(r.tipo)} ${otro.nombre}" else t(r.tipo)) else if (alReves != null) "${t(alReves)} ${otro.nombre}" else if (vinculoConSentido(r.tipo)) "${otro.nombre}: ${t(r.tipo).lowercase()} ${e.nombre}" else t(r.tipo),
+                        style = Tipo.diminuto, color = p.tenue,
+                    )
                 }
+                if (vinculoConSentido(r.tipo)) Icon(Iconos.sincronizar, t("Dar la vuelta"), tint = p.tenue, modifier = Modifier.size(32.dp).clip(CircleShape).clickable { a.repo.voltearRelacion(r.id) }.padding(7.dp))
                 Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { a.repo.eliminarRelacion(r.id) }.padding(6.dp))
             }
         }

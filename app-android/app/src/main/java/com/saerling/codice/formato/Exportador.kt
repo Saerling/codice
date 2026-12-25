@@ -23,8 +23,15 @@ data class Libro(
     val certificado: List<String> = emptyList(),
     val fuente: String = "Literata",
     val numerarCapitulos: Boolean = false,
+    /** Bytes de la imagen de portada, si se quiere incluir. */
+    val portada: ByteArray? = null,
+    val conPartes: Boolean = true,
 ) {
     fun tituloCapitulo(i: Int) = if (numerarCapitulos) "${i + 1}. ${capitulos[i].titulo}" else capitulos[i].titulo
+    /** El nombre de la parte que empieza en este capítulo, o null si sigue la misma (un capítulo sin parte en medio no la repite). */
+    fun parteEn(i: Int): String? = if (!conPartes) null else capitulos[i].parte.trim().takeIf { it.isNotEmpty() && capitulos.take(i).lastOrNull { c -> c.parte.isNotBlank() }?.parte?.trim() != it }
+    val portadaMime: String get() = if (portada != null && portada.size > 12 && portada[0] == 0x89.toByte()) "image/png" else if (portada != null && portada.size > 12 && portada[0] == 'R'.code.toByte() && portada[8] == 'W'.code.toByte()) "image/webp" else "image/jpeg"
+    val portadaNombre: String get() = "cubierta." + when (portadaMime) { "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
     val palabras: Int get() = capitulos.sumOf { c -> c.escenas.sumOf { Texto.contarPalabras(Marcado.textoPlano(it)) } }
 }
 
@@ -40,38 +47,45 @@ enum class FormatoExportacion(val extension: String, val mime: String, val nombr
 object Exportador {
 
     /** Arma el libro de una historia (o solo de algunos capítulos). */
-    fun libro(p: Proyecto, historiaId: String, texto: (String) -> String, imagen: (String) -> ByteArray?, capitulos: Set<String>? = null, certificado: Boolean = false): Libro {
+    fun libro(p: Proyecto, historiaId: String, texto: (String) -> String, imagen: (String) -> ByteArray?, capitulos: Set<String>? = null, certificado: Boolean = false, portada: Boolean = false): Libro {
         val h = p.historias.firstOrNull { it.id == historiaId }
         val caps = p.capitulosDe(historiaId).filter { capitulos == null || it.id in capitulos }
             .map { c -> CapituloLibro(c.titulo, c.parte, c.escenas.map { texto(it.id) }) }
-        val libro = Libro(h?.titulo ?: p.titulo, p.autor, caps, imagen)
+        val cubierta = if (portada) h?.portada.orEmpty().ifBlank { p.portada }.takeIf { it.isNotBlank() }?.let(imagen) else null
+        val libro = Libro(h?.titulo ?: p.titulo, p.autor, caps, imagen, portada = cubierta)
         return if (certificado) libro.copy(certificado = certificadoAutoria(p, libro)) else libro
     }
 
     /**
-     * Certificado de autoría: en Códice la IA no puede escribir en el manuscrito (solo lee y comenta),
-     * así que todo lo que no se importó lo tecleó el autor. La huella SHA-256 permite comprobar que el
-     * texto no cambió después de emitirlo.
+     * Certificado de autoría: cuenta lo que de verdad se sabe (qué se importó, qué se pegó, en cuántos días) y dice
+     * también lo que no se puede saber. La huella SHA-256 permite comprobar que el texto no cambió después de emitirlo.
      */
     fun certificadoAutoria(p: Proyecto, l: Libro): List<String> {
         val plano = l.capitulos.joinToString("\n") { c -> c.escenas.joinToString("\n") { Marcado.textoPlano(it) } }
         val huella = MessageDigest.getInstance("SHA-256").digest(plano.toByteArray()).joinToString("") { "%02x".format(it) }
         val dias = p.palabrasPorDia.filterValues { it > 0 }.keys.sorted()
         val total = l.palabras
-        val importadas = p.palabrasImportadas.coerceAtMost(total)
+        val fecha = { ms: Long -> java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+        val deFuera = p.palabrasImportadas + p.palabrasPegadas
+        // Un proyecto anterior a que se contara lo pegado: se dice, en vez de darlo por escrito.
+        val sinContar = p.pegadasDesde <= 0 || p.creado <= 0 || p.rescatado || fecha(p.pegadasDesde).isAfter(fecha(p.creado))
         val ia = when {
-            p.ajustes.iaApagada -> "Sin IA: la Musa estuvo apagada en este proyecto."
-            p.ajustes.modoTaller -> "IA local en modo Taller: puede sugerir ideas aparte, pero no tiene forma de insertar texto en el manuscrito."
+            p.ajustes.iaApagada -> "La Musa (la IA local) está apagada en este proyecto al emitir este certificado."
+            p.ajustes.modoTaller -> "IA local en modo Taller: puede sugerir ideas aparte, pero no tiene forma de insertar texto en el manuscrito. Si el autor copió y pegó algo de ella, cuenta como pegado."
             else -> "IA local en modo Lector: solo lee y comenta; no tiene forma de insertar texto en el manuscrito."
         }
         return listOf(
             "Certificado de autoría",
             "«${l.titulo}»" + if (l.autor.isNotBlank()) " de ${l.autor}" else "",
             "Emitido por Códice el ${LocalDate.now()}.",
-            "Palabras del manuscrito: $total. Escritas en Códice: ${total - importadas}. Importadas de archivos del propio autor: $importadas.",
+            "Palabras de este manuscrito: $total.",
+            if (deFuera == 0) "Códice no detectó texto importado ni pegado en este proyecto."
+            else "Palabras importadas o pegadas que Códice detectó, en todo el proyecto: al menos ${p.palabrasImportadas} importadas de archivos y ${p.palabrasPegadas} pegadas. Parte pudo reescribirse o borrarse después.",
+            if (!sinContar) "" else if (p.pegadasDesde > 0) "Lo pegado se cuenta desde el ${fecha(p.pegadasDesde)}. De lo anterior no hay registro." else "De lo pegado antes de hoy no hay registro.",
             ia,
             if (dias.isNotEmpty()) "Escrito a lo largo de ${dias.size} días, entre el ${dias.first()} y el ${dias.last()}." else "",
             "Huella SHA-256 del texto: $huella",
+            "Este resumen lo hizo la app en el equipo del autor. No comprueba su identidad ni sustituye un registro de propiedad intelectual.",
         ).filter { it.isNotBlank() }
     }
 
@@ -80,9 +94,8 @@ object Exportador {
     fun markdown(l: Libro): String = buildString {
         append("# ").append(l.titulo).append("\n\n")
         if (l.autor.isNotBlank()) append("*").append(l.autor).append("*\n\n")
-        var parte = ""
         l.capitulos.forEachIndexed { i, c ->
-            if (c.parte.isNotBlank() && c.parte != parte) { parte = c.parte; append("## ").append(parte).append("\n\n") }
+            l.parteEn(i)?.let { append("# ").append(it).append("\n\n") }
             append("## ").append(l.tituloCapitulo(i)).append("\n\n")
             // En Markdown estándar los párrafos van separados por una línea vacía.
             Marcado.bloques(c.texto).forEach { b ->
@@ -102,6 +115,7 @@ object Exportador {
         append(l.titulo.uppercase()).append("\n")
         if (l.autor.isNotBlank()) append(l.autor).append("\n")
         l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { append("\n\n\n").append(it.uppercase()).append("\n") }
             append("\n\n").append(l.tituloCapitulo(i)).append("\n\n")
             append(Marcado.textoPlano(c.texto)).append("\n")
         }
@@ -114,13 +128,16 @@ object Exportador {
     private const val CSS = """body{font-family:Georgia,'Literata',serif;line-height:1.6;max-width:38em;margin:2em auto;padding:0 1em;color:#222}
 p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-top:3em;page-break-before:always}
 .corte{text-align:center;text-indent:0;margin:1em 0}.vacio{text-indent:0}.imagen{text-align:center;text-indent:0;margin:1em 0}
-.imagen img{max-width:100%}.autor{text-align:center;text-indent:0;font-style:italic}.cert{text-indent:0;margin:.4em 0;font-size:.9em}"""
+.imagen img{max-width:100%}.cubierta{text-align:center;text-indent:0;margin:0}.cubierta img{max-width:100%;max-height:95vh}
+.parte{margin-top:35vh;page-break-before:always}.autor{text-align:center;text-indent:0;font-style:italic}.cert{text-indent:0;margin:.4em 0;font-size:.9em}"""
 
     fun html(l: Libro, imagenesEnLinea: Boolean = true): String = buildString {
         append("<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><title>").append(Marcado.escaparHtml(l.titulo)).append("</title><style>").append(CSS).append("</style></head><body>\n")
+        l.portada?.let { append("<p class=\"cubierta\"><img src=\"data:${l.portadaMime};base64,").append(java.util.Base64.getEncoder().encodeToString(it)).append("\" alt=\"").append(Marcado.escaparHtml(l.titulo)).append("\"/></p>\n") }
         append("<h1>").append(Marcado.escaparHtml(l.titulo)).append("</h1>\n")
         if (l.autor.isNotBlank()) append("<p class=\"autor\">").append(Marcado.escaparHtml(l.autor)).append("</p>\n")
         l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { append("<h1 class=\"parte\">").append(Marcado.escaparHtml(it)).append("</h1>\n") }
             append("<h2>").append(Marcado.escaparHtml(l.tituloCapitulo(i))).append("</h2>\n")
             append(Marcado.aHtml(c.texto) { ruta ->
                 if (!imagenesEnLinea) ruta else l.imagen(ruta)?.let { "data:${mimeImagen(ruta)};base64," + java.util.Base64.getEncoder().encodeToString(it) } ?: ruta
@@ -146,9 +163,21 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
         }
         fun parrafo(estilo: String, contenido: String) { cuerpo.append("<w:p><w:pPr><w:pStyle w:val=\"$estilo\"/></w:pPr>").append(contenido).append("</w:p>") }
 
+        fun dibujo(rId: String, n: Int, anchoEmu: Long, altoEmu: Long) =
+            """<w:r><w:drawing><wp:inline><wp:extent cx="$anchoEmu" cy="$altoEmu"/><wp:docPr id="$n" name="Imagen $n"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="$n" name="img$n"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="$rId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$anchoEmu" cy="$altoEmu"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"""
+
+        l.portada?.let { b ->
+            val dim = dimensionesImagen(b) ?: (2 to 3)
+            imagenes[l.portadaNombre] = Triple("rIdImg1", b, dim)
+            // Cabe entera en la página: hasta 15 × 23 cm.
+            val alto = minOf(8_280_000L, 5_400_000L * dim.second / dim.first.coerceAtLeast(1))
+            parrafo("Corte", dibujo("rIdImg1", 1, alto * dim.first / dim.second.coerceAtLeast(1), alto))
+            cuerpo.append("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>")
+        }
         parrafo("Title", run(Tramo(l.titulo)))
         if (l.autor.isNotBlank()) parrafo("Autor", run(Tramo(l.autor)))
         l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { parrafo("Parte", run(Tramo(it))) }
             parrafo("Heading1", run(Tramo(l.tituloCapitulo(i))))
             Marcado.bloques(c.texto).forEach { b ->
                 when (b) {
@@ -164,10 +193,7 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
                         val anchoEmu = 5_400_000L // ~15 cm
                         val altoEmu = anchoEmu * dim.second / dim.first.coerceAtLeast(1)
                         val n = imagenes.keys.indexOf(b.ruta) + 1
-                        parrafo(
-                            "Corte",
-                            """<w:r><w:drawing><wp:inline><wp:extent cx="$anchoEmu" cy="$altoEmu"/><wp:docPr id="$n" name="Imagen $n"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="$n" name="img$n"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="$rId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$anchoEmu" cy="$altoEmu"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>""",
-                        )
+                        parrafo("Corte", dibujo(rId, n, anchoEmu, altoEmu))
                     }
                 }
             }
@@ -186,7 +212,8 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="2400" w:after="240"/></w:pPr><w:rPr><w:sz w:val="48"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Autor"><w:name w:val="Autor"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:sz w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:pageBreakBefore/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:spacing w:before="1200" w:after="600"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:pageBreakBefore/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:spacing w:before="1200" w:after="600"/><w:outlineLvl w:val="${if (l.capitulos.indices.any { l.parteEn(it) != null }) 1 else 0}"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Parte"><w:name w:val="Parte"/><w:next w:val="Heading1"/><w:pPr><w:pageBreakBefore/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:spacing w:before="4800"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Corte"><w:name w:val="Corte de escena"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="240" w:after="240"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Vacio"><w:name w:val="Espacio"/><w:pPr><w:ind w:firstLine="0"/></w:pPr></w:style>
@@ -218,26 +245,40 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
     fun epub(l: Libro, salida: OutputStream) {
         val id = "urn:uuid:" + UUID.nameUUIDFromBytes((l.titulo + l.autor).toByteArray())
         val imagenes = LinkedHashMap<String, ByteArray>()
-        val capitulos = l.capitulos.mapIndexed { i, c ->
+        val esc = Marcado::escaparHtml
+        val paginas = ArrayList<Pair<String, String>>()
+        // El índice: cada parte con sus capítulos dentro.
+        val indice = StringBuilder()
+        var enParte = false
+        l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { parte ->
+                if (enParte) indice.append("</ol></li>")
+                paginas.add("parte${i + 1}.xhtml" to xhtml(parte, "<h1 class=\"parte\">${esc(parte)}</h1>"))
+                indice.append("<li><a href=\"parte${i + 1}.xhtml\">${esc(parte)}</a><ol>"); enParte = true
+            } ?: run { if (enParte && l.conPartes && c.parte.isBlank()) { indice.append("</ol></li>"); enParte = false } }
             val cuerpo = Marcado.aHtml(c.texto, xhtml = true) { ruta ->
                 l.imagen(ruta)?.let { imagenes[ruta] = it }
                 "img/" + ruta.substringAfterLast('/')
             }
-            "cap${i + 1}.xhtml" to xhtml(l.tituloCapitulo(i), "<h2>${Marcado.escaparHtml(l.tituloCapitulo(i))}</h2>\n$cuerpo")
-        }.toMutableList()
-        if (l.certificado.isNotEmpty()) {
-            capitulos.add("certificado.xhtml" to xhtml(l.certificado.first(), "<h2>${Marcado.escaparHtml(l.certificado.first())}</h2>\n" + l.certificado.drop(1).joinToString("\n") { "<p class=\"cert\">${Marcado.escaparHtml(it)}</p>" }))
+            paginas.add("cap${i + 1}.xhtml" to xhtml(l.tituloCapitulo(i), "<h2>${esc(l.tituloCapitulo(i))}</h2>\n$cuerpo"))
+            indice.append("<li><a href=\"cap${i + 1}.xhtml\">${esc(l.tituloCapitulo(i))}</a></li>")
         }
-        val portada = "portada.xhtml" to xhtml(l.titulo, "<h1>${Marcado.escaparHtml(l.titulo)}</h1>" + if (l.autor.isNotBlank()) "<p class=\"autor\">${Marcado.escaparHtml(l.autor)}</p>" else "")
-        val todos = listOf(portada) + capitulos
-        val nav = xhtml("Índice", "<nav epub:type=\"toc\" id=\"toc\"><h1>Índice</h1><ol>" +
-            capitulos.mapIndexed { i, (f, _) -> "<li><a href=\"$f\">${Marcado.escaparHtml(if (i < l.capitulos.size) l.tituloCapitulo(i) else l.certificado.first())}</a></li>" }.joinToString("") + "</ol></nav>")
+        if (enParte) indice.append("</ol></li>")
+        if (l.certificado.isNotEmpty()) {
+            paginas.add("certificado.xhtml" to xhtml(l.certificado.first(), "<h2>${esc(l.certificado.first())}</h2>\n" + l.certificado.drop(1).joinToString("\n") { "<p class=\"cert\">${esc(it)}</p>" }))
+            indice.append("<li><a href=\"certificado.xhtml\">${esc(l.certificado.first())}</a></li>")
+        }
+        val portada = "portada.xhtml" to xhtml(l.titulo, "<h1>${esc(l.titulo)}</h1>" + if (l.autor.isNotBlank()) "<p class=\"autor\">${esc(l.autor)}</p>" else "")
+        val cubierta = l.portada?.let { "cubierta.xhtml" to xhtml(l.titulo, "<p class=\"cubierta\"><img src=\"img/${l.portadaNombre}\" alt=\"${esc(l.titulo)}\"/></p>") }
+        val todos = listOfNotNull(cubierta, portada) + paginas
+        val nav = xhtml("Índice", "<nav epub:type=\"toc\" id=\"toc\"><h1>Índice</h1><ol>$indice</ol></nav>")
         val manifiesto = todos.joinToString("\n") { (f, _) -> "<item id=\"${f.substringBefore('.')}\" href=\"$f\" media-type=\"application/xhtml+xml\"/>" } +
             "\n<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n<item id=\"css\" href=\"estilo.css\" media-type=\"text/css\"/>\n" +
+            (if (l.portada != null) "<item id=\"cubierta-img\" href=\"img/${l.portadaNombre}\" media-type=\"${l.portadaMime}\" properties=\"cover-image\"/>\n" else "") +
             imagenes.keys.mapIndexed { i, r -> "<item id=\"img$i\" href=\"img/${r.substringAfterLast('/')}\" media-type=\"${mimeImagen(r)}\"/>" }.joinToString("\n")
         val opf = """<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="es">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">$id</dc:identifier><dc:title>${Marcado.escaparHtml(l.titulo)}</dc:title><dc:creator>${Marcado.escaparHtml(l.autor.ifBlank { "Anónimo" })}</dc:creator><dc:language>es</dc:language><meta property="dcterms:modified">${LocalDate.now()}T00:00:00Z</meta></metadata>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">$id</dc:identifier><dc:title>${Marcado.escaparHtml(l.titulo)}</dc:title><dc:creator>${Marcado.escaparHtml(l.autor.ifBlank { "Anónimo" })}</dc:creator><dc:language>es</dc:language><meta property="dcterms:modified">${LocalDate.now()}T00:00:00Z</meta>${if (l.portada != null) "<meta name=\"cover\" content=\"cubierta-img\"/>" else ""}</metadata>
 <manifest>
 $manifiesto
 </manifest>
@@ -254,6 +295,7 @@ $manifiesto
             poner("OEBPS/nav.xhtml", nav)
             poner("OEBPS/estilo.css", CSS)
             todos.forEach { (f, s) -> poner("OEBPS/$f", s) }
+            l.portada?.let { b -> z.putNextEntry(ZipEntry("OEBPS/img/${l.portadaNombre}")); z.write(b); z.closeEntry() }
             imagenes.forEach { (r, b) -> z.putNextEntry(ZipEntry("OEBPS/img/${r.substringAfterLast('/')}")); z.write(b); z.closeEntry() }
         }
     }

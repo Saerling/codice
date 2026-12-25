@@ -23,7 +23,8 @@ El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINO
 **Importar, exportar y respaldos**
 - [x] Importar Word, HTML de AO3, Markdown y texto, varios archivos a la vez y en segundo plano
 - [x] Copiar capítulo o escena en HTML para AO3; exportar DOCX, PDF (A5 o carta), EPUB, HTML, Markdown y texto
-- [x] Certificado de autoría con huella SHA-256
+- [x] Portada y páginas de parte en PDF, Word, EPUB y HTML
+- [x] Certificado de autoría con huella SHA-256, que cuenta también lo importado y lo pegado
 - [x] Copia de todos los proyectos en un archivo de tu Google Drive, que se actualiza sola
 - [x] Respaldo `.codice` con un toque y restaurar; respaldo automático diario en una carpeta
 - [x] Sincronización sin cuenta entre dispositivos por carpeta compartida, con fusión por escena
@@ -32,13 +33,14 @@ El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINO
 - [x] Fichas con foto, galería, rol, color, secciones y campos que se ordenan arrastrando
 - [x] Plantillas que conservan el orden; tipos de ficha propios (cultura, idiomas…)
 - [x] Especies (bestiario y herbario, subespecies), poderes, grupos, documentos, notas, lugares anidados, objetos con dueño
-- [x] Relaciones con tipos propios, mapa de relaciones, árbol familiar y romance
+- [x] Relaciones con tipos propios y dirección, mapa con fotos, árbol familiar con líneas y romance
+- [x] Cómo se reparte la historia: quién habla, desde qué ojos, quién sale en cada escena y quiénes coinciden
 - [x] Comparador de estaturas, canciones con portada, frases sacadas del manuscrito
 - [x] Cronología en lista, horizontal, vertical y calendario, filtrable por personaje
 
 **Leer, practicar y más**
 - [x] Lectura como libro, tarjetas, novela visual y página (el mismo PDF que se exporta)
-- [x] Retos con fechas y palabra del día; sprints, racha y mapa de calor
+- [x] Fecha límite con días de descanso y ritmo; retos a la medida con palabra del día; sprints, racha y mapa de calor
 - [x] Bienvenida, modo sin IA en todo el proyecto, tablet de tres paneles
 - [x] Interfaz en español, inglés y portugués
 

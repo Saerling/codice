@@ -78,6 +78,7 @@ sealed interface Ruta {
     data object LineaTiempo : Ruta
     data class Relaciones(val modo: Int = 0) : Ruta
     data object Estaturas : Ruta
+    data object Reparto : Ruta
     data object Plantillas : Ruta
     data object Musa : Ruta
     data object Modelo : Ruta
@@ -107,7 +108,7 @@ sealed interface Ruta {
         private val SIMPLES: List<Pair<String, Ruta>> by lazy {
             listOf(
                 "Escritorio" to Escritorio, "Biblioteca" to Biblioteca, "Manuscrito" to Manuscrito, "Mundo" to Mundo, "LineaTiempo" to LineaTiempo,
-                "Estaturas" to Estaturas, "Plantillas" to Plantillas, "Musa" to Musa, "Modelo" to Modelo, "Progreso" to Progreso, "Ajustes" to Ajustes,
+                "Estaturas" to Estaturas, "Reparto" to Reparto, "Plantillas" to Plantillas, "Musa" to Musa, "Modelo" to Modelo, "Progreso" to Progreso, "Ajustes" to Ajustes,
                 "Apariencia" to Apariencia, "Papelera" to Papelera, "Respaldos" to Respaldos,
             )
         }
@@ -270,6 +271,7 @@ fun Pantalla(nav: Navegador, r: Ruta) {
         Ruta.LineaTiempo -> PantallaLineaTiempo(nav)
         is Ruta.Relaciones -> PantallaRelaciones(nav, r.modo)
         Ruta.Estaturas -> PantallaEstaturas(nav)
+        Ruta.Reparto -> PantallaReparto(nav)
         Ruta.Plantillas -> PantallaPlantillas(nav)
         Ruta.Musa -> PantallaMusa(nav)
         Ruta.Modelo -> PantallaModelo(nav)
@@ -323,7 +325,7 @@ private enum class Seccion { INICIO, MANUSCRITO, MUNDO, MUSA }
 private fun seccionDe(r: Ruta): Seccion = when (r) {
     Ruta.Escritorio, Ruta.Progreso, Ruta.Ajustes, Ruta.Apariencia, Ruta.Biblioteca, Ruta.Respaldos -> Seccion.INICIO
     Ruta.Manuscrito, is Ruta.Editor, is Ruta.Buscar, is Ruta.Exportar, Ruta.Papelera, is Ruta.Versiones, is Ruta.Lectura -> Seccion.MANUSCRITO
-    Ruta.Mundo, is Ruta.ListaMundo, is Ruta.Ficha, Ruta.LineaTiempo, is Ruta.Relaciones, Ruta.Estaturas, Ruta.Plantillas -> Seccion.MUNDO
+    Ruta.Mundo, is Ruta.ListaMundo, is Ruta.Ficha, Ruta.LineaTiempo, is Ruta.Relaciones, Ruta.Estaturas, Ruta.Reparto, Ruta.Plantillas -> Seccion.MUNDO
     Ruta.Musa, Ruta.Modelo -> Seccion.MUSA
 }
 

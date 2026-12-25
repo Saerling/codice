@@ -58,7 +58,7 @@ class Repositorio(
         private set
 
     // Va después de los campos de arriba: cargar() los usa.
-    private val _proyecto = MutableStateFlow(cargar())
+    private val _proyecto = MutableStateFlow(cargar().let { if (it.pegadasDesde == 0L) it.copy(pegadasDesde = System.currentTimeMillis()) else it })
     val proyecto: StateFlow<Proyecto> = _proyecto.asStateFlow()
     val actual: Proyecto get() = _proyecto.value
 
@@ -515,6 +515,12 @@ class Repositorio(
             hechos = p.hechos.map { if (it.id == hechoId) it.copy(estado = EstadoHecho.CONFIRMADO) else it },
         )
     }
+
+    /** Palabras que entraron pegadas desde otra app (ver el certificado de autoría). */
+    fun sumarPegadas(palabras: Int) = actualizar { it.copy(palabrasPegadas = it.palabrasPegadas + palabras) }
+
+    /** «Maestro de» de A hacia B pasa a ser de B hacia A. */
+    fun voltearRelacion(id: String) = actualizar { p -> p.copy(relaciones = p.relaciones.map { if (it.id == id) it.copy(a = it.b, b = it.a) else it }) }
 
     fun guardarRelacion(r: Relacion) = actualizar { p ->
         if (p.relaciones.any { it.id == r.id }) p.copy(relaciones = p.relaciones.map { if (it.id == r.id) r else it }) else p.copy(relaciones = p.relaciones + r)

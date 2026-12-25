@@ -238,6 +238,11 @@ data class Reto(
 ) {
     fun palabras(p: Proyecto): Int = p.palabrasPorDia.filterKeys { it >= inicio && it <= fin }.values.sum()
     fun activo(hoy: LocalDate = LocalDate.now()): Boolean = hoy.toString() in inicio..fin
+    /** Lo que toca cada día, hoy incluido, para llegar a la meta. */
+    fun porDia(hechas: Int, deHoy: Int = 0, hoy: LocalDate = LocalDate.now()): Int {
+        val d = runCatching { java.time.temporal.ChronoUnit.DAYS.between(hoy, LocalDate.parse(fin)) + 1 }.getOrDefault(1L).coerceAtLeast(1).toInt()
+        return ((meta - hechas + deHoy.coerceAtLeast(0)).coerceAtLeast(0) + d - 1) / d
+    }
 }
 
 /** Algo borrado que se puede recuperar durante 30 días. */
@@ -255,6 +260,9 @@ data class Ajustes(
     val maxTokens: Int = 8192,
     /** Nivel 0: sin IA. La Musa no lee nada y desaparece de la interfaz. */
     val iaApagada: Boolean = false,
+    /** Para cuándo quieres tener el libro (AAAA-MM-DD), y qué días de la semana descansas (1 = lunes). */
+    val fechaLimite: String = "",
+    val descanso: List<Int> = emptyList(),
 )
 
 val TIPOS_VINCULO = listOf(
@@ -262,6 +270,12 @@ val TIPOS_VINCULO = listOf(
     "Amigos", "Mejores amigos", "Rivales", "Enemigos", "Aliados", "Maestro de", "Discípulo de",
     "Adoptó a", "Juramento", "Alter de", "Sirve a", "Creó a", "Otro",
 )
+/** Los que no son iguales mirados desde el otro lado, y cómo se llaman desde allí (si tienen nombre). */
+val VINCULOS_AL_REVES = mapOf("Padre o madre de" to "Hijo o hija de", "Hijo o hija de" to "Padre o madre de", "Maestro de" to "Discípulo de", "Discípulo de" to "Maestro de")
+private val VINCULOS_IGUALES = setOf("Hermanos", "Pareja", "Expareja", "Prometidos", "Amigos", "Mejores amigos", "Rivales", "Enemigos", "Aliados", "Juramento", "Otro", "Primos", "Vecinos", "Compañeros", "Colegas", "Socios", "Gemelos", "Hermanastros")
+/** Los que inventas («Odia», «Protege») van de una ficha a la otra: solo los conocidos son iguales por los dos lados. */
+fun vinculoConSentido(tipo: String): Boolean = tipo !in VINCULOS_IGUALES
+
 val VINCULOS_FAMILIA = setOf("Padre o madre de", "Hijo o hija de", "Hermanos", "Pareja", "Adoptó a", "Prometidos", "Expareja")
 val VINCULOS_ROMANCE = setOf("Pareja", "Expareja", "Amor no correspondido", "Prometidos")
 
@@ -286,6 +300,9 @@ data class Proyecto(
     val papelera: List<ElementoPapelera> = emptyList(),
     val palabrasPorDia: Map<String, Int> = emptyMap(),
     val palabrasImportadas: Int = 0,
+    /** Palabras pegadas desde fuera de Códice, y desde cuándo se cuentan (0 = nunca se han contado). */
+    val palabrasPegadas: Int = 0,
+    val pegadasDesde: Long = 0,
     val ultimaEscenaId: String = "",
     val historiaActual: String = "",
     val ajustes: Ajustes = Ajustes(),
@@ -395,13 +412,13 @@ object Serializacion {
         "version" to 2,
         "id" to p.id, "titulo" to p.titulo, "genero" to p.genero, "resumen" to p.resumen, "autor" to p.autor, "portada" to p.portada,
         "ultimaEscenaId" to p.ultimaEscenaId, "historiaActual" to p.historiaActual, "ejemplo" to p.ejemplo, "rescatado" to p.rescatado,
-        "creado" to p.creado, "modificado" to p.modificado, "palabrasImportadas" to p.palabrasImportadas,
+        "creado" to p.creado, "modificado" to p.modificado, "palabrasImportadas" to p.palabrasImportadas, "palabrasPegadas" to p.palabrasPegadas, "pegadasDesde" to p.pegadasDesde,
         "palabrasPorDia" to p.palabrasPorDia,
         "ajustes" to p.ajustes.let {
             mapOf(
                 "metaDiaria" to it.metaDiaria, "metaProyecto" to it.metaProyecto, "temaClaro" to it.temaClaro,
                 "muletillas" to it.muletillas, "internet" to it.internet, "modoTaller" to it.modoTaller,
-                "gpu" to it.gpu, "maxTokens" to it.maxTokens, "iaApagada" to it.iaApagada,
+                "gpu" to it.gpu, "maxTokens" to it.maxTokens, "iaApagada" to it.iaApagada, "fechaLimite" to it.fechaLimite, "descanso" to it.descanso,
             )
         },
         "historias" to p.historias.map { historia(it) },
@@ -483,7 +500,7 @@ object Serializacion {
             ejemplo = m.logico("ejemplo"), rescatado = m.logico("rescatado"),
             creado = m.largo("creado"),
             modificado = m.largo("modificado"),
-            palabrasImportadas = m.entero("palabrasImportadas"),
+            palabrasImportadas = m.entero("palabrasImportadas"), palabrasPegadas = m.entero("palabrasPegadas"), pegadasDesde = m.largo("pegadasDesde"),
             palabrasPorDia = dias,
             ajustes = Ajustes(
                 metaDiaria = aj.entero("metaDiaria", 750),
@@ -494,7 +511,7 @@ object Serializacion {
                 modoTaller = aj.logico("modoTaller"),
                 gpu = aj.logico("gpu", true),
                 maxTokens = aj.entero("maxTokens", 8192),
-                iaApagada = aj.logico("iaApagada"),
+                iaApagada = aj.logico("iaApagada"), fechaLimite = aj.texto("fechaLimite"), descanso = (aj["descanso"] as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
             ),
             historias = m.objetos("historias").map { historiaDe(it) },
             capitulos = m.objetos("capitulos").map { capituloDe(it) },

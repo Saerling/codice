@@ -537,7 +537,12 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                     }
                     BasicTextField(
                         value = valor,
-                        onValueChange = { n -> poner(pegadoConFormato(ctx, valor, n)) },
+                        onValueChange = { n ->
+                            val antes = valor
+                            val puesto = pegadoConFormato(ctx, valor, n)
+                            poner(puesto)
+                            Pegado.anotar(ctx, repo, escenaId, a.alcance, antes, puesto.text)
+                        },
                         onTextLayout = { trazado[0] = it; if (!trazo) trazo = true },
                         textStyle = estiloProsa,
                         cursorBrush = SolidColor(p.acento),
@@ -681,6 +686,31 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         DialogoElegir(t("Diálogos de la escena"), dialogos, { l -> "${l.hablanteId?.let { pr.entidad(it)?.nombre } ?: "¿?"} — ${l.dicho.take(70)}" }, { verDialogos = false }, extra = {
             Text("Toca uno para cambiar quién lo dice.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(bottom = 6.dp))
         }) { l -> verDialogos = false; elegirHablante = l }
+    }
+}
+
+/** Lleva la cuenta de lo que entra pegado, para el certificado de autoría. */
+private object Pegado {
+    /** Lo último que se quitó: si vuelve, se movió de sitio, no vino de fuera. */
+    private val quitado = java.util.concurrent.ConcurrentLinkedDeque<String>()
+    private fun letras(s: String) = Texto.normalizar(s).filter { it.isLetterOrDigit() }
+
+    fun anotar(ctx: Context, repo: com.saerling.codice.datos.Repositorio, escenaId: String, alcance: kotlinx.coroutines.CoroutineScope, antes: TextFieldValue, despues: String) {
+        val sel = antes.selection
+        val largo = despues.length - antes.text.length + sel.length
+        if (largo < 20 && sel.length < 20 && antes.text.length - despues.length < 20) return
+        val c = Cambio.enSeleccion(antes.text, sel.min, sel.max, despues)
+        if (c.quitado.length >= 20) { quitado.addFirst(letras(c.quitado)); while (quitado.size > 12) quitado.pollLast() }
+        if (c.puesto.length < 20) return
+        // Dictar o deslizar también mete frases enteras: solo cuenta si es lo que hay en el portapapeles.
+        val clip = (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return
+        alcance.launch(Dispatchers.Default) {
+            val puesto = letras(Marcado.textoPlano(c.puesto))
+            val copiado = listOfNotNull(clip.text?.toString(), clip.htmlText?.let { runCatching { Marcado.desdeHtml(it) }.getOrNull() }).map { letras(Marcado.textoPlano(it)) }
+            if (puesto.length < 15 || copiado.none { it.length >= 15 && (puesto in it || it in puesto) }) return@launch
+            val propio = puesto in letras(antes.text) || quitado.any { puesto in it } || repo.actual.escenasOrdenadas().any { it.third.id != escenaId && puesto in letras(Marcado.textoPlano(repo.texto(it.third.id))) }
+            if (!propio) repo.sumarPegadas(Texto.contarPalabras(Marcado.textoPlano(c.puesto)))
+        }
     }
 }
 

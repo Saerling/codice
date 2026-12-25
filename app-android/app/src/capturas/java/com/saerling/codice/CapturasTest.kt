@@ -2,6 +2,7 @@ package com.saerling.codice
 
 import com.saerling.codice.datos.NotaMargen
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
@@ -53,7 +54,7 @@ class CapturasTest {
             "escritorio" to Ruta.Escritorio, "manuscrito" to Ruta.Manuscrito, "editor" to Ruta.Editor("e32"), "mundo" to Ruta.Mundo,
             "personajes" to Ruta.ListaMundo("PERSONAJE"), "ficha" to Ruta.Ficha("kaelen"), "cronologia" to Ruta.LineaTiempo,
             "relaciones" to Ruta.Relaciones(0), "arbol" to Ruta.Relaciones(1), "romance" to Ruta.Relaciones(2), "estaturas" to Ruta.Estaturas,
-            "plantillas" to Ruta.Plantillas, "musa" to Ruta.Musa, "modelo" to Ruta.Modelo, "progreso" to Ruta.Progreso, "ajustes" to Ruta.Ajustes,
+            "plantillas" to Ruta.Plantillas, "musa" to Ruta.Musa, "modelo" to Ruta.Modelo, "progreso" to Ruta.Progreso, "reparto" to Ruta.Reparto, "ajustes" to Ruta.Ajustes,
             "apariencia" to Ruta.Apariencia, "biblioteca" to Ruta.Biblioteca, "libro" to Ruta.Lectura(h, "e32", 0), "tarjetas" to Ruta.Lectura(h, "e32", 1),
             "novelavisual" to Ruta.Lectura(h, "e32", 2), "exportar" to Ruta.Exportar(h), "papelera" to Ruta.Papelera,
             "versiones" to Ruta.Versiones("e32"), "buscar" to Ruta.Buscar("Ilse"), "respaldos" to Ruta.Respaldos,
@@ -194,6 +195,27 @@ class CapturasTest {
         toca("tayer"); foto("1-dia-editorcorrector")
         toca("apagó"); rule.onNodeWithText("Sinónimos").performClick(); avisa(); espera(6); foto("1-dia-editorsinonimos")
         toca("hilo de luz"); rule.onAllNodesWithContentDescription("Nota al margen")[0].performClick(); avisa(); espera(8); foto("1-dia-editornotas")
+    }
+
+    /** Una familia de tres generaciones, la portada, la fecha límite y el reto a la medida. */
+    @Test fun detalles() {
+        Muestra.llenar(app)
+        val foto = android.graphics.Bitmap.createBitmap(300, 400, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A3B1E.toInt()) }.let { b -> java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray() }
+        val gente = listOf("Abel", "Nora", "Tomás", "Ada", "Lía", "Bruno").map { com.saerling.codice.datos.Entidad("z$it", it, com.saerling.codice.datos.TipoEntidad.PERSONAJE) }
+        fun v(a: String, t: String, b: String) = com.saerling.codice.datos.Relacion("$a$t$b", a, b, t)
+        app.repo.actualizar { pr -> pr.copy(portada = app.repo.guardarImagen(foto, "png"), entidades = pr.entidades.map { if (it.id == "kaelen") it.copy(imagen = app.repo.guardarImagen(foto, "png")) else it } + gente,
+            ajustes = pr.ajustes.copy(fechaLimite = java.time.LocalDate.now().plusDays(90).toString(), descanso = listOf(7)),
+            relaciones = pr.relaciones + listOf(v("zAbel", "Pareja", "zNora"), v("zAbel", "Padre o madre de", "zTomás"), v("zNora", "Padre o madre de", "zTomás"), v("zAbel", "Padre o madre de", "zAda"), v("zNora", "Padre o madre de", "zAda"),
+                v("zTomás", "Pareja", "zLía"), v("zTomás", "Padre o madre de", "kaelen"), v("zLía", "Padre o madre de", "kaelen"), v("zTomás", "Adoptó a", "zBruno"), v("zAda", "Maestro de", "kaelen"))) }
+        rule.mainClock.autoAdvance = false
+        var actual by mutableStateOf<Ruta>(Ruta.Relaciones(1))
+        rule.setContent { TemaCodice("veladia") { key(actual) { Principal(actual) } } }
+        espera(); foto("1-dia-arbolfamilia")
+        fun ir(r: Ruta, n: String) { rule.runOnUiThread { actual = r; Snapshot.sendApplyNotifications() }; espera(); foto(n) }
+        ir(Ruta.Relaciones(0), "1-dia-mapafotos"); ir(Ruta.Ficha("kaelen"), "1-dia-fichavinculos"); ir(Ruta.Exportar(app.repo.actual.historia?.id.orEmpty()), "1-dia-exportarportada"); ir(Ruta.Progreso, "1-dia-progresometa")
+        rule.onNodeWithText("Los días que descansas").performScrollTo(); avisa(); espera(5); foto("1-dia-progresofecha")
+        rule.onNodeWithText("Reto").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); avisa(); espera(5)
+        rule.onNodeWithText("Uno a tu medida").performClick(); avisa(); espera(5); rule.onNode(isDialog()).captureRoboImage("build/capturas/1-dia-reto.png")
     }
 
     @Test fun ilegible() {

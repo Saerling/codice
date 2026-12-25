@@ -291,11 +291,15 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
     var formato by remember { mutableStateOf(FormatoExportacion.DOCX) }
     var certificado by remember { mutableStateOf(false) }
     var numerar by remember { mutableStateOf(false) }
+    var conPortada by remember { mutableStateOf(true) }
+    var conPartes by remember { mutableStateOf(true) }
+    val imagenPortada = (pr.historias.firstOrNull { it.id == hid }?.portada.orEmpty().ifBlank { pr.portada }).takeIf { it.isNotBlank() && a.repo.archivo(it).exists() }
+    val elegirPortada = rememberElegirImagen { b -> a.repo.actualizar { it.copy(portada = a.repo.guardarImagen(b)) } }
     var elegidos by remember(hid) { mutableStateOf(pr.capitulosDe(hid).map { it.id }.toSet()) }
     var autor by remember { mutableStateOf(pr.autor) }
     var carta by remember { mutableStateOf(false) }
 
-    fun libro() = Exportador.libro(pr.copy(autor = autor), hid, a.repo::texto, { a.repo.archivo(it).takeIf { f -> f.exists() }?.readBytes() }, elegidos, certificado).copy(numerarCapitulos = numerar, fuente = fuenteDe(prefs.fuente).nombre)
+    fun libro() = Exportador.libro(pr.copy(autor = autor), hid, a.repo::texto, { a.repo.archivo(it).takeIf { f -> f.exists() }?.readBytes() }, elegidos, certificado, conPortada).copy(numerarCapitulos = numerar, conPartes = conPartes, fuente = fuenteDe(prefs.fuente).nombre)
     val guardar = rememberCrearArchivo("*/*") { uri ->
         alcance.launch(Dispatchers.IO) {
             try {
@@ -342,8 +346,17 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
                 Chip("A5", elegido(!carta)) { carta = false }
                 Chip(t("Carta"), elegido(carta)) { carta = true }
             }
+            // La portada, a la vista: así se sabe qué va a salir.
+            if (formato != FormatoExportacion.TXT && formato != FormatoExportacion.MD) {
+                if (imagenPortada != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ImagenArchivo(a.repo.archivo(imagenPortada), Modifier.width(38.dp).height(54.dp).clip(RoundedCornerShape(8.dp)), lado = 160)
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) { FilaInterruptor(t("Portada"), t("Tu imagen, a página entera al principio"), Iconos.imagen, conPortada) { conPortada = it } }
+                } else FilaIr(Iconos.imagen, t("Añadir una portada"), t("Una imagen para la primera página")) { elegirPortada() }
+            }
+            if (pr.capitulosDe(hid).any { it.parte.isNotBlank() }) FilaInterruptor(t("Partes"), t("Cada parte con su propia página"), Iconos.capas, conPartes) { conPartes = it }
             FilaInterruptor(t("Numerar capítulos"), null, Iconos.lineas, numerar) { numerar = it }
-            FilaInterruptor(t("Certificado de autoría"), t("Una página final con cuántas palabras escribiste en Códice, cómo se usó la IA y una huella para comprobar el texto."), Iconos.escudo, certificado) { certificado = it }
+            FilaInterruptor(t("Certificado de autoría"), t("Una página final con lo que Códice sabe de cierto: qué se escribió aquí, qué se importó o se pegó, cómo se usó la IA y una huella para comprobar el texto."), Iconos.escudo, certificado) { certificado = it }
             Etiqueta(t("Capítulos"), Modifier.padding(top = 8.dp, bottom = 4.dp))
             pr.capitulosDe(hid).forEach { c ->
                 Row(Modifier.fillMaxWidth().clickable { elegidos = if (c.id in elegidos) elegidos - c.id else elegidos + c.id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {

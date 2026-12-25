@@ -1,5 +1,19 @@
 package com.saerling.codice.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.saerling.codice.datos.vinculoConSentido
+import com.saerling.codice.estilo.Genealogia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
@@ -93,7 +107,12 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
     val posiciones = remember(ids, aristas) { disponer(ids, aristas.map { it.first to it.second }) }
     var escala by remember { mutableFloatStateOf(1f) }
     var desplazar by remember { mutableStateOf(Offset.Zero) }
+    val a = app()
     val medidor = rememberTextMeasurer()
+    // Las fotos de las fichas, ya reducidas.
+    val fotos by produceState<Map<String, ImageBitmap>>(emptyMap(), ids, pr.entidades) {
+        value = withContext(Dispatchers.IO) { ids.mapNotNull { id -> pr.entidad(id)?.imagen?.takeIf { it.isNotBlank() }?.let { img -> cargarMiniatura(a.repo.archivo(img), 160)?.asImageBitmap()?.let { id to it } } }.toMap() }
+    }
     val colores = remember(pr.entidades, p) { pr.entidades.associate { it.id to colorDe(it, p) } }
     Canvas(
         Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
@@ -124,13 +143,19 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
         val centro = Offset(size.width / 2f, size.height / 2f) + desplazar
         withTransform({ translate(centro.x, centro.y); scale(escala, escala, Offset.Zero) }) {
             val abre = encaje(posiciones, size.width, size.height)
-            val radio = 18.dp.toPx()
+            val radio = 22.dp.toPx()
             aristas.forEachIndexed { i, (x, y, tipo) ->
                 val pa = (posiciones[x] ?: return@forEachIndexed) * abre
                 val pb = (posiciones[y] ?: return@forEachIndexed) * abre
                 val romance = tipo in VINCULOS_ROMANCE
                 val color = when { romance -> p.rojo; tipo in VINCULOS_FAMILIA -> p.verde; tipo.contains("Enemig") || tipo.contains("Rival") -> p.naranja; else -> p.borde }
                 drawLine(color, pa, pb, strokeWidth = 1.5.dp.toPx(), pathEffect = if (tipo.contains("Ex") || tipo.contains("no correspondido")) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null)
+                // La punta dice hacia quién va: «Maestro de» no es lo mismo de un lado que del otro.
+                if (vinculoConSentido(tipo)) {
+                    val d = (pb - pa).let { it / it.getDistance().coerceAtLeast(1f) }
+                    val punta = pb - d * (radio + 3.dp.toPx()); val l = 9.dp.toPx(); val n = Offset(-d.y, d.x) * (l * 0.5f)
+                    drawPath(Path().apply { moveTo(punta.x, punta.y); (punta - d * l + n).let { lineTo(it.x, it.y) }; (punta - d * l - n).let { lineTo(it.x, it.y) }; close() }, color)
+                }
                 // Los letreros van a distinta altura para no taparse, cada uno sobre su propia píldora.
                 val medio = pa + (pb - pa) * (if (i % 2 == 0) 0.42f else 0.6f)
                 val tx = medidor.measure(t(tipo), Tipo.diminuto.copy(color = p.texto2))
@@ -144,8 +169,17 @@ private fun MapaRelaciones(pr: Proyecto, aristas: List<Triple<String, String, St
                 val e = pr.entidad(id) ?: return@forEach
                 drawCircle(p.solido, radio, pos)
                 drawCircle((colores[id] ?: p.acento).copy(alpha = 0.35f), radio, pos)
-                val inicial = medidor.measure(e.nombre.take(1).uppercase(), Tipo.fuerte.copy(color = p.texto))
-                drawText(inicial, topLeft = pos - Offset(inicial.size.width / 2f, inicial.size.height / 2f))
+                val foto = fotos[id]
+                if (foto != null) {
+                    clipPath(Path().apply { addOval(Rect(pos, radio)) }) {
+                        val lado = minOf(foto.width, foto.height)
+                        drawImage(foto, IntOffset((foto.width - lado) / 2, (foto.height - lado) / 2), IntSize(lado, lado), IntOffset((pos.x - radio).toInt(), (pos.y - radio).toInt()), IntSize((radio * 2).toInt(), (radio * 2).toInt()))
+                    }
+                    drawCircle(colores[id] ?: p.acento, radio, pos, style = Stroke(2.dp.toPx()))
+                } else {
+                    val inicial = medidor.measure(e.nombre.take(1).uppercase(), Tipo.fuerte.copy(color = p.texto))
+                    drawText(inicial, topLeft = pos - Offset(inicial.size.width / 2f, inicial.size.height / 2f))
+                }
                 val nombre = medidor.measure(e.nombre, Tipo.pequeno.copy(color = p.texto, textAlign = TextAlign.Center))
                 val bajo = pos + Offset(-nombre.size.width / 2f, radio + 3.dp.toPx())
                 val m = 6.dp.toPx()
@@ -193,49 +227,81 @@ private fun disponer(ids: List<String>, aristas: List<Pair<String, String>>): Ma
     return pos
 }
 
-/** Árbol familiar por generaciones a partir de los vínculos padre/hijo, pareja y adopción. */
+/** Árbol familiar: las parejas juntas, los hijos debajo y las líneas que los unen. Se arrastra en las dos direcciones. */
 @Composable
 private fun ArbolFamiliar(pr: Proyecto, abrir: (String) -> Unit) {
     val p = nord
-    val padres = HashMap<String, MutableSet<String>>() // hijo → padres
-    val parejas = ArrayList<Pair<String, String>>()
-    pr.relaciones.forEach { r ->
-        when (r.tipo) {
-            "Padre o madre de", "Adoptó a" -> padres.getOrPut(r.b) { mutableSetOf() }.add(r.a)
-            "Hijo o hija de" -> padres.getOrPut(r.a) { mutableSetOf() }.add(r.b)
-            "Pareja", "Prometidos", "Expareja" -> parejas.add(r.a to r.b)
-        }
-    }
-    val miembros = (padres.keys + padres.values.flatten() + parejas.flatMap { listOf(it.first, it.second) }).filter { pr.entidad(it) != null }.toSet()
-    if (miembros.isEmpty()) { Vacio("Añade vínculos «Padre o madre de», «Hijo o hija de», «Pareja» o «Adoptó a» en las fichas y aquí aparece el árbol."); return }
-    val gen = HashMap<String, Int>()
-    fun generacion(id: String, visto: Set<String> = emptySet()): Int = gen.getOrPut(id) {
-        if (id in visto) 0 else (padres[id]?.maxOfOrNull { generacion(it, visto + id) + 1 } ?: 0)
-    }
-    miembros.forEach { generacion(it) }
-    // Las parejas quedan en la misma generación.
-    repeat(3) { parejas.forEach { (x, y) -> val g = maxOf(gen[x] ?: 0, gen[y] ?: 0); gen[x] = g; gen[y] = g } }
-    val filas = miembros.groupBy { gen[it] ?: 0 }.toSortedMap()
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        filas.forEach { (g, ids) ->
-            Etiqueta("${t("Generación")} ${g + 1}", Modifier.padding(top = 10.dp, bottom = 6.dp))
-            val ordenados = ids.sortedBy { id -> parejas.indexOfFirst { it.first == id || it.second == id }.let { if (it < 0) 999 else it } }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ordenados.forEachIndexed { i, id ->
-                    val e = pr.entidad(id) ?: return@forEachIndexed
-                    val siguiente = ordenados.getOrNull(i + 1)
-                    Column(Modifier.width(92.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).clickable { abrir(id) }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        MiniaturaFicha(pr, e, 44.dp)
-                        TextoPropio(e.nombre, style = Tipo.pequeno, color = p.texto, maxLines = 2, textAlign = TextAlign.Center)
-                        val de = padres[id]?.mapNotNull { pr.entidad(it)?.nombre }.orEmpty()
-                        if (de.isNotEmpty()) TextoPropio("${t("de")} ${de.joinToString(" y ")}", style = Tipo.diminuto, color = p.tenue, maxLines = 2, textAlign = TextAlign.Center)
+    val arbol = remember(pr.relaciones, pr.entidades) { Genealogia.armar(pr.relaciones) { pr.entidad(it) != null } }
+    if (arbol.lugar.isEmpty()) { Vacio("Añade vínculos «Padre o madre de», «Hijo o hija de», «Pareja» o «Adoptó a» en las fichas y aquí aparece el árbol."); return }
+    val ancho = 104.dp; val alto = 96.dp; val hueco = 54.dp; val margen = 16.dp; val aire = 14.dp
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
+            Box(Modifier.size(ancho * arbol.ancho + margen * 2, alto * arbol.alto + hueco * (arbol.alto - 1).coerceAtLeast(0) + margen * 2)) {
+                Canvas(Modifier.matchParentSize()) {
+                    val an = ancho.toPx(); val al = alto.toPx(); val h = hueco.toPx(); val m = margen.toPx(); val grosor = 1.5.dp.toPx()
+                    val raya = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+                    fun centro(id: String) = arbol.lugar.getValue(id).let { (x, g) -> Offset(m + (x + 0.5f) * an, m + g * (al + h) + al / 2) }
+                    // Pareja: una línea entre las dos tarjetas, partida si ya no lo son.
+                    for (u in arbol.uniones) {
+                        val x = centro(u.a); val y = centro(u.b)
+                        val (i, d) = if (x.x < y.x) x to y else y to x
+                        if (d.x - i.x < an * 1.2f) drawLine(p.rojo, i + Offset(an / 2 - 7.dp.toPx(), 0f), d - Offset(an / 2 - 7.dp.toPx(), 0f), grosor * 1.4f, pathEffect = if (u.tipo == "Expareja") raya else null)
+                        else {
+                            // Con alguien en medio, la línea pasa por encima.
+                            val arriba = minOf(i.y, d.y) - al / 2 - 7.dp.toPx()
+                            drawPath(Path().apply { moveTo(i.x, i.y - al / 2); lineTo(i.x, arriba); lineTo(d.x, arriba); lineTo(d.x, d.y - al / 2) }, p.rojo, style = Stroke(grosor, pathEffect = if (u.tipo == "Expareja") raya else null))
+                        }
                     }
-                    if (siguiente != null && parejas.any { (x, y) -> (x == id && y == siguiente) || (y == id && x == siguiente) }) {
-                        Icon(Iconos.corazon, null, tint = p.rojo, modifier = Modifier.size(16.dp))
+                    // Hijos: se baja desde el punto medio de sus padres hasta una altura común, y de ahí a cada uno.
+                    val niveles = (arbol.descendencias.maxOfOrNull { it.nivel } ?: 0) + 1
+                    for (d in arbol.descendencias) {
+                        val hijo = centro(d.hijo)
+                        val ps = d.padres.map { centro(it) }
+                        val fondo = ps.maxOf { it.y } + al / 2
+                        // Cada familia a su altura, para que las líneas de dos familias vecinas no se confundan.
+                        val barra = fondo + h * (if (niveles == 1) 0.4f else 0.2f + 0.55f * d.nivel / (niveles - 1))
+                        val color = if (d.adoptivo) p.morado else p.verde
+                        val medio = ps.map { it.x }.average().toFloat()
+                        val trazo = Path().apply {
+                            ps.forEach { q -> moveTo(q.x, q.y + al / 2); lineTo(q.x, barra) }
+                            moveTo(minOf(ps.minOf { it.x }, hijo.x, medio), barra); lineTo(maxOf(ps.maxOf { it.x }, hijo.x, medio), barra)
+                            moveTo(hijo.x, barra); lineTo(hijo.x, hijo.y - al / 2)
+                        }
+                        drawPath(trazo, color, style = Stroke(grosor, pathEffect = if (d.adoptivo) raya else null))
+                    }
+                    for ((x, y) in arbol.hermanos) {
+                        val a0 = centro(x); val b0 = centro(y); val arriba = minOf(a0.y, b0.y) - al / 2 - 9.dp.toPx()
+                        drawPath(Path().apply { moveTo(a0.x, a0.y - al / 2); lineTo(a0.x, arriba); lineTo(b0.x, arriba); lineTo(b0.x, b0.y - al / 2) }, p.borde, style = Stroke(grosor, pathEffect = raya))
+                    }
+                }
+                arbol.lugar.forEach { (id, sitio) ->
+                    val e = pr.entidad(id) ?: return@forEach
+                    Column(
+                        Modifier.offset(margen + ancho * sitio.first + aire / 2, margen + (alto + hueco) * sitio.second).size(ancho - aire, alto).clip(RoundedCornerShape(18.dp)).background(p.solido).clickable { abrir(id) }.padding(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        MiniaturaFicha(pr, e, 42.dp)
+                        TextoPropio(e.nombre, style = Tipo.pequeno, color = p.texto, maxLines = 2, textAlign = TextAlign.Center)
                     }
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Leyenda(p.rojo, t("Pareja"), false)
+            if (arbol.uniones.any { it.tipo == "Expareja" }) Leyenda(p.rojo, t("Expareja"), true)
+            if (arbol.descendencias.any { !it.adoptivo }) Leyenda(p.verde, t("Hijos"), false)
+            if (arbol.descendencias.any { it.adoptivo }) Leyenda(p.morado, t("Adopción"), true)
+            if (arbol.hermanos.isNotEmpty()) Leyenda(p.borde, t("Hermanos"), true)
+        }
+    }
+}
+
+@Composable
+private fun Leyenda(color: Color, texto: String, partida: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(22.dp, 10.dp)) { drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(), pathEffect = if (partida) PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())) else null) }
+        Spacer(Modifier.width(6.dp))
+        Text(texto, style = Tipo.diminuto, color = nord.tenue, traducir = false)
     }
 }
 

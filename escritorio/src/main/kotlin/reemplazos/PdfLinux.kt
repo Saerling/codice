@@ -67,6 +67,8 @@ object Pdf {
         val anchoTexto = (f.ancho - 2 * f.margen).toFloat()
         val abajo = (f.alto - f.margen).toFloat()
         var numero = 0
+        /** Páginas del principio que no llevan número. */
+        var cubiertas = 1
         var hoja: PDPageContentStream? = null
         var y = 0f // desde arriba
 
@@ -101,7 +103,7 @@ object Pdf {
 
         fun cerrar() {
             hoja?.let { c ->
-                if (numero > 1) {
+                if (numero > cubiertas) {
                     val tam = f.tamano * 0.8f
                     val t = trocear("$numero", fuentes.letra(false, false), tam)
                     pintar(c, t.first(), (f.ancho - t.first().ancho) / 2f, f.alto - f.margen / 2f, tam, Color.DARK_GRAY)
@@ -178,6 +180,13 @@ object Pdf {
             linea(renglon, primera)
         }
 
+        // La imagen de portada, a página entera y sin número.
+        l.portada?.let { b -> runCatching { imagen(doc, b) }.getOrNull() }?.let { img ->
+            cubiertas = 2; nueva()
+            val e = maxOf(f.ancho.toFloat() / img.width, f.alto.toFloat() / img.height)
+            val an = img.width * e; val al = img.height * e
+            hoja!!.drawImage(img, (f.ancho - an) / 2, (f.alto - al) / 2, an, al)
+        }
         // Portada
         nueva()
         y = f.alto * 0.32f
@@ -207,7 +216,10 @@ object Pdf {
                 }
             }
         }
-        l.capitulos.forEachIndexed { i, c -> capitulo(l.tituloCapitulo(i), c.texto) }
+        l.capitulos.forEachIndexed { i, c ->
+            l.parteEn(i)?.let { parte -> nueva(); y = f.alto * 0.38f; parrafo(listOf(Tramo(parte)), f.tamano * 2f, centrado = true) }
+            capitulo(l.tituloCapitulo(i), c.texto)
+        }
         if (l.certificado.isNotEmpty()) capitulo(l.certificado.first(), l.certificado.drop(1).joinToString("\n\n"))
         cerrar()
         doc.save(salida)
