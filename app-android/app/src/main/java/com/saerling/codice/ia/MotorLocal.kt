@@ -99,6 +99,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             val caidas = if (probando) caidasGpu() else 0
             if (probando) anotarGpu(caidas + 1)
             var bien = false
+            var conCpu = false
             try {
                 motor.createConversation(config).use { conversacion ->
                     val sb = StringBuilder()
@@ -109,8 +110,17 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                     bien = true
                     sb.toString()
                 }
+            } catch (t: Throwable) {
+                // Cargó con GPU pero no sabe responder: se suelta, y la próxima vez carga con CPU.
+                if (probando && t !is kotlinx.coroutines.CancellationException) {
+                    conCpu = true
+                    runCatching { engine?.close() }
+                    engine = null
+                    _estado.value = EstadoMotor.Error("La GPU no pudo responder. Vuelve a intentarlo: ahora irá con CPU.")
+                }
+                throw t
             } finally {
-                if (probando) { anotarGpu(if (bien) 0 else caidas); gpuProbada = bien }
+                if (probando) { anotarGpu(if (bien) 0 else if (conCpu) 2 else caidas); gpuProbada = bien }
             }
         }
     }

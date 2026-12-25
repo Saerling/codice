@@ -35,6 +35,8 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     private var engine: Engine? = null
     private var conVision = false
+    /** Ya respondió bien con GPU desde que se cargó. */
+    private var gpuProbada = false
     private var ultimaCarga: Triple<File, Boolean, Int>? = null
     private val cerrojo = Mutex()
 
@@ -53,6 +55,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
     private fun abrir(archivo: File, gpu: Boolean, maxTokens: Int, vision: Boolean) {
         runCatching { engine?.close() }
         engine = null
+        gpuProbada = false
         _estado.value = EstadoMotor.Cargando
         var ultimoError: Throwable? = null
         for (backend in if (gpu && !marcaGpu.exists()) listOf("GPU", "CPU") else listOf("CPU")) {
@@ -110,13 +113,31 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             systemInstruction = Contents.of(sistema),
             samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
         )
-        return motor.createConversation(config).use { conversacion ->
-            val sb = StringBuilder()
-            conversacion.sendMessageAsync(contenido).collect { trozo ->
-                sb.append(trozo.toString())
-                alAvanzar?.invoke(sb.toString())
+        // La primera respuesta con GPU también puede cerrar la app o fallar: cuenta igual que la carga.
+        val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
+        if (probando) marcaGpu.createNewFile()
+        var falloGpu = false
+        try {
+            val r = motor.createConversation(config).use { conversacion ->
+                val sb = StringBuilder()
+                conversacion.sendMessageAsync(contenido).collect { trozo ->
+                    sb.append(trozo.toString())
+                    alAvanzar?.invoke(sb.toString())
+                }
+                sb.toString()
             }
-            sb.toString()
+            if (probando) gpuProbada = true
+            return r
+        } catch (t: Throwable) {
+            if (probando && t !is kotlinx.coroutines.CancellationException) {
+                falloGpu = true
+                runCatching { engine?.close() }
+                engine = null
+                _estado.value = EstadoMotor.Error("La GPU no pudo responder. Vuelve a intentarlo: ahora irá con CPU.")
+            }
+            throw t
+        } finally {
+            if (probando && !falloGpu) marcaGpu.delete()
         }
     }
 
