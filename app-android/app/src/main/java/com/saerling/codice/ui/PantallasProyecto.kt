@@ -6,15 +6,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -490,8 +494,8 @@ fun PantallaBienvenida() {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    val idiomas: @Composable (Modifier) -> Unit = { m ->
+        Row(m, horizontalArrangement = Arrangement.End) {
             com.saerling.codice.util.Idioma.disponibles.forEach { (c, n) ->
                 Chip(n, elegido(prefs.idioma == c)) {
                     com.saerling.codice.util.Idioma.cargar(a, c); a.preferencias.cambiar { it.copy(idioma = c) }
@@ -499,69 +503,79 @@ fun PantallaBienvenida() {
                 Spacer(Modifier.width(4.dp))
             }
         }
-        Spacer(Modifier.height(30.dp))
-        Signo(112.dp, despierto = paso == 0)
-        Spacer(Modifier.height(16.dp))
-        when (paso) {
-            0 -> {
-                Text("Códice", style = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * 1.3f), color = p.texto)
-                Text("Tu cuarto para escribir: novela, fanfic y AU, con todo tu mundo al lado.", style = Tipo.cuerpo, color = p.texto2, modifier = Modifier.padding(vertical = 10.dp))
-                listOf(
-                    Iconos.candado to "Todo se queda en tu teléfono, cifrado. Sin cuenta, sin anuncios.",
-                    Iconos.mundo to "Personajes, lugares, especies, relaciones, árbol familiar y cronología.",
-                    Iconos.exportar to "Importa de Word o AO3; exporta a AO3, Word, PDF y EPUB.",
-                    Iconos.sincronizar to "Respaldos con un toque y sincronización sin cuenta entre celular y tablet.",
-                ).forEach { (i, tx) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CuadroIcono(i, p.acento, 32.dp); Spacer(Modifier.width(12.dp)); Text(tx, style = Tipo.cuerpo, color = p.texto)
+    }
+    // En tablet y PC la columna no se estira: queda centrada, con los idiomas en la esquina de la ventana.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val ancha = maxWidth >= 600.dp
+        val alto = maxHeight
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = alto), contentAlignment = if (ancha) Alignment.Center else Alignment.TopCenter) {
+            if (ancha) idiomas(Modifier.align(Alignment.TopEnd).padding(horizontal = 26.dp, vertical = 20.dp))
+            Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 26.dp, vertical = if (ancha) 64.dp else 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!ancha) { idiomas(Modifier.fillMaxWidth()); Spacer(Modifier.height(30.dp)) }
+                Signo(112.dp, despierto = paso == 0)
+                Spacer(Modifier.height(16.dp))
+                when (paso) {
+                    0 -> {
+                        Text("Códice", style = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * 1.3f), color = p.texto)
+                        Text("Tu cuarto para escribir: novela, fanfic y AU, con todo tu mundo al lado.", style = Tipo.cuerpo, color = p.texto2, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                        listOf(
+                            Iconos.candado to "Todo se queda en tu teléfono, cifrado. Sin cuenta, sin anuncios.",
+                            Iconos.mundo to "Personajes, lugares, especies, relaciones, árbol familiar y cronología.",
+                            Iconos.exportar to "Importa de Word o AO3; exporta a AO3, Word, PDF y EPUB.",
+                            Iconos.sincronizar to "Respaldos con un toque y sincronización sin cuenta entre celular y tablet.",
+                        ).forEach { (i, tx) ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CuadroIcono(i, p.acento, 32.dp); Spacer(Modifier.width(12.dp)); Text(tx, style = Tipo.cuerpo, color = p.texto)
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Boton("Empezar", Modifier.fillMaxWidth(), principal = true) { paso = 1 }
+                    }
+                    1 -> {
+                        Text("¿Quieres ayuda de IA?", style = Tipo.titulo, color = p.texto)
+                        Text("Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu teléfono y nunca escribe tu historia.", style = Tipo.pequeno, color = p.tenue, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                        listOf(
+                            Triple("Sin IA", "Nada lee tu texto. Solo herramientas: contadores, marcas de estilo, corrector.", 0),
+                            Triple("Musa lectora (recomendado)", "Lee y comenta: continuidad, hechos de tu mundo, lector beta. No escribe.", 1),
+                            Triple("Musa + Taller", "Además propone ideas y nombres aparte, siempre marcados. Nunca en tu texto.", 2),
+                        ).forEach { (titulo0, detalle, n) ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp)).background(if (nivel == n) p.lleno else p.tarjeta)
+                                .clickable { nivel = n }.padding(14.dp)) {
+                                Text(titulo0, style = Tipo.fuerte, color = if (nivel == n) p.sobreLleno else p.texto)
+                                Text(detalle, style = Tipo.pequeno, color = if (nivel == n) p.sobreLleno else p.tenue)
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { aplicarIa(); paso = 2 }
+                    }
+                    2 -> {
+                        Text("Elige cómo se ve", style = Tipo.titulo, color = p.texto)
+                        Spacer(Modifier.height(12.dp))
+                        SelectorTema(prefs.tema) { c -> a.preferencias.cambiar { it.copy(tema = c) } }
+                        Spacer(Modifier.height(16.dp))
+                        Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { paso = 3 }
+                    }
+                    else -> {
+                        Text("¿Cómo empiezas?", style = Tipo.titulo, color = p.texto)
+                        Spacer(Modifier.height(10.dp))
+                        Campo(titulo, { titulo = it }, t("Título de tu historia"), Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(8.dp))
+                        Boton("Proyecto nuevo", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) {
+                            val ejemplo = a.repo.actual.ejemplo
+                            val viejo = a.repo.base.name
+                            a.biblioteca.crear(titulo.ifBlank { t("Mi historia") })
+                            if (ejemplo) a.biblioteca.eliminar(viejo)
+                            aplicarIa(); terminar()
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Boton("Importar mis capítulos (Word, AO3, Markdown…)", Modifier.fillMaxWidth(), icono = Iconos.importar) { importar() }
+                        Spacer(Modifier.height(8.dp))
+                        Boton("Restaurar un respaldo .codice", Modifier.fillMaxWidth(), icono = Iconos.deshacer) { restaurar() }
+                        Spacer(Modifier.height(8.dp))
+                        if (pr.ejemplo) Boton("Ver el proyecto de ejemplo", Modifier.fillMaxWidth(), icono = Iconos.libro) { terminar() }
+                        else Boton("${t("Seguir con")} «${pr.titulo}»", Modifier.fillMaxWidth(), icono = Iconos.libro) { terminar() }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
-                Boton("Empezar", Modifier.fillMaxWidth(), principal = true) { paso = 1 }
-            }
-            1 -> {
-                Text("¿Quieres ayuda de IA?", style = Tipo.titulo, color = p.texto)
-                Text("Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu teléfono y nunca escribe tu historia.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(vertical = 10.dp))
-                listOf(
-                    Triple("Sin IA", "Nada lee tu texto. Solo herramientas: contadores, marcas de estilo, corrector.", 0),
-                    Triple("Musa lectora (recomendado)", "Lee y comenta: continuidad, hechos de tu mundo, lector beta. No escribe.", 1),
-                    Triple("Musa + Taller", "Además propone ideas y nombres aparte, siempre marcados. Nunca en tu texto.", 2),
-                ).forEach { (titulo0, detalle, n) ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp)).background(if (nivel == n) p.lleno else p.tarjeta)
-                        .clickable { nivel = n }.padding(14.dp)) {
-                        Text(titulo0, style = Tipo.fuerte, color = if (nivel == n) p.sobreLleno else p.texto)
-                        Text(detalle, style = Tipo.pequeno, color = if (nivel == n) p.sobreLleno else p.tenue)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { aplicarIa(); paso = 2 }
-            }
-            2 -> {
-                Text("Elige cómo se ve", style = Tipo.titulo, color = p.texto)
-                Spacer(Modifier.height(12.dp))
-                SelectorTema(prefs.tema) { c -> a.preferencias.cambiar { it.copy(tema = c) } }
-                Spacer(Modifier.height(16.dp))
-                Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { paso = 3 }
-            }
-            else -> {
-                Text("¿Cómo empiezas?", style = Tipo.titulo, color = p.texto)
-                Spacer(Modifier.height(10.dp))
-                Campo(titulo, { titulo = it }, t("Título de tu historia"), Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                Boton("Proyecto nuevo", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) {
-                    val ejemplo = a.repo.actual.ejemplo
-                    val viejo = a.repo.base.name
-                    a.biblioteca.crear(titulo.ifBlank { t("Mi historia") })
-                    if (ejemplo) a.biblioteca.eliminar(viejo)
-                    aplicarIa(); terminar()
-                }
-                Spacer(Modifier.height(8.dp))
-                Boton("Importar mis capítulos (Word, AO3, Markdown…)", Modifier.fillMaxWidth(), icono = Iconos.importar) { importar() }
-                Spacer(Modifier.height(8.dp))
-                Boton("Restaurar un respaldo .codice", Modifier.fillMaxWidth(), icono = Iconos.deshacer) { restaurar() }
-                Spacer(Modifier.height(8.dp))
-                if (pr.ejemplo) Boton("Ver el proyecto de ejemplo", Modifier.fillMaxWidth(), icono = Iconos.libro) { terminar() }
-                else Boton("${t("Seguir con")} «${pr.titulo}»", Modifier.fillMaxWidth(), icono = Iconos.libro) { terminar() }
             }
         }
     }
