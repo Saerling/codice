@@ -36,6 +36,7 @@ class CifradorKeystore : Cifrador {
 
     companion object {
         private const val TRANSFORMACION = "AES/GCM/NoPadding"
+        private const val CLAVE = "clave"
         private var enMemoria: ByteArray? = null
 
         private val donde get() = File(Rutas.datos, "clave.donde")
@@ -44,8 +45,9 @@ class CifradorKeystore : Cifrador {
         @Synchronized
         fun obtener(): ByteArray {
             enMemoria?.let { return it }
-            val k = when (donde.takeIf { it.exists() }?.readText()?.trim()) {
-                "llavero" -> leerLlavero() ?: throw LlaveroCerrado("Tu llavero está cerrado o no responde.")
+            val lugar = donde.takeIf { it.exists() }?.readText()?.trim().orEmpty()
+            val k = when (lugar.substringBefore(' ')) {
+                "llavero" -> leerLlavero(lugar.substringAfter(' ', CLAVE)) ?: throw LlaveroCerrado("Tu llavero está cerrado o no responde.")
                 "archivo" -> archivoClave.takeIf { it.exists() }?.readBytes()?.takeIf { it.size == 32 } ?: throw LlaveroCerrado("Falta el archivo de la clave (${archivoClave.path}).")
                 else -> crear()
             }
@@ -73,8 +75,10 @@ class CifradorKeystore : Cifrador {
             // Con textos cifrados y sin su clave, crear otra (o pisar la del llavero) los perdería para siempre.
             if (hayCifrados()) throw LlaveroCerrado("No encuentro la clave en tu llavero.")
             val nueva = ByteArray(32).also { SecureRandom().nextBytes(it) }
-            if (guardarLlavero(nueva) && leerLlavero()?.contentEquals(nueva) == true) {
-                donde.writeText("llavero")
+            // Si hay textos apartados, la suya puede seguir en un llavero que no abrió: la nueva va con otro nombre.
+            val nombre = if (File(Rutas.datos, "ilegibles").exists()) "$CLAVE-${System.currentTimeMillis()}" else CLAVE
+            if (guardarLlavero(nueva, nombre) && leerLlavero(nombre)?.contentEquals(nueva) == true) {
+                donde.writeText("llavero $nombre")
                 return nueva
             }
             val permisos = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
@@ -85,16 +89,16 @@ class CifradorKeystore : Cifrador {
             return nueva
         }
 
-        private fun leerLlavero(): ByteArray? = runCatching {
-            val p = ProcessBuilder("secret-tool", "lookup", "app", "codice", "tipo", "clave").redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        private fun leerLlavero(nombre: String = CLAVE): ByteArray? = runCatching {
+            val p = ProcessBuilder("secret-tool", "lookup", "app", "codice", "tipo", nombre).redirectError(ProcessBuilder.Redirect.DISCARD).start()
             p.outputStream.close()
             val s = p.inputStream.bufferedReader().readText().trim()
             p.waitFor(10, TimeUnit.SECONDS)
             Base64.getDecoder().decode(s).takeIf { it.size == 32 }
         }.getOrNull()
 
-        private fun guardarLlavero(k: ByteArray): Boolean = runCatching {
-            val p = ProcessBuilder("secret-tool", "store", "--label=Códice: clave de tus textos", "app", "codice", "tipo", "clave")
+        private fun guardarLlavero(k: ByteArray, nombre: String): Boolean = runCatching {
+            val p = ProcessBuilder("secret-tool", "store", "--label=Códice: clave de tus textos", "app", "codice", "tipo", nombre)
                 .redirectErrorStream(true).start()
             p.outputStream.use { it.write(Base64.getEncoder().encode(k)) }
             p.inputStream.readBytes()

@@ -14,7 +14,7 @@ import java.io.File
 object Traer {
     fun proyecto(app: CodiceApp, f: File): String {
         val bib = app.biblioteca
-        com.saerling.codice.ui.EditorAbierto.guardar?.invoke()
+        com.saerling.codice.ui.EditorAbierto.guardarTodo()
         bib.repo.guardarAhora()
         val tmp = File(app.cacheDir, "abrir_${System.nanoTime()}")
         try {

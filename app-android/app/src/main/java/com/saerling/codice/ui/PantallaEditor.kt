@@ -123,6 +123,9 @@ fun PantallaEditor(nav: Navegador, escenaId: String, buscar: String = "") {
 /** El editor abierto, para guardar lo último que se tecleó antes de salir, sincronizar o perder la ventana. */
 object EditorAbierto {
     @Volatile var guardar: (() -> Unit)? = null
+    /** Otras pantallas con texto a medio guardar (las fichas). */
+    val pendientes = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+    fun guardarTodo() { guardar?.invoke(); pendientes.forEach { it() } }
     /** Con el modo foco, en pantallas anchas también se esconden los paneles de los lados. */
     var enFoco by mutableStateOf(false)
 }
@@ -623,7 +626,7 @@ private fun BarraTeclado(
 ) {
     val p = nord
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(p.vidrio).padding(horizontal = 6.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().columna(14.dp, 760.dp).padding(vertical = 8.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(p.vidrio).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Siempre a la mano; lo demás se corre.

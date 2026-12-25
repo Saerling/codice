@@ -55,6 +55,16 @@ class EditorSeguroTest {
         rule.mainClock.advanceTimeByFrame()
         rule.runOnUiThread { EditorAbierto.guardar!!.invoke() }
         assertTrue(r.texto(ids[1]).contains("YYY"))
+        // Las fichas igual: lo último queda aunque salgas sin esperar, y borrar una no la revive.
+        val ficha = r.actual.entidades.first { it.descripcion.length > 20 }
+        rule.runOnUiThread { Navegador.principal!!.reemplazar(Ruta.Ficha(ficha.id)) }; espera()
+        rule.onNode(hasSetTextAction() and hasText(ficha.descripcion.take(15), substring = true)).performTextInput("WWW")
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnUiThread { Navegador.principal!!.reemplazar(Ruta.Mundo) }; espera()
+        assertTrue(r.actual.entidad(ficha.id)!!.descripcion.contains("WWW"))
+        rule.runOnUiThread { Navegador.principal!!.reemplazar(Ruta.Ficha(ficha.id)) }; espera()
+        rule.runOnUiThread { r.eliminarEntidad(ficha.id) }; espera()
+        assertEquals(null, r.actual.entidad(ficha.id))
     }
 
     @Test @Config(sdk = [34], application = AppPrueba::class, qualifiers = "w412dp-h915dp-xhdpi")

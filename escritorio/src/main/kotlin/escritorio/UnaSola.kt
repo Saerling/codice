@@ -14,7 +14,12 @@ import kotlin.concurrent.thread
 /** Un solo Códice a la vez (dos escribirían los mismos archivos). El segundo le pasa al primero lo que iba a abrir. */
 object UnaSola {
     private var candado: FileLock? = null
-    @Volatile var alPedir: (List<File>) -> Unit = {}
+    private var alPedir: ((List<File>) -> Unit)? = null
+    private val enEspera = ArrayList<File>()
+
+    /** Lo que se pidió abrir mientras la app arrancaba (o pedía la clave) no se pierde: espera hasta aquí. */
+    fun atender(abrir: (List<File>) -> Unit) { val antes = synchronized(enEspera) { alPedir = abrir; enEspera.toList().also { enEspera.clear() } }; abrir(antes) }
+    private fun pedir(rutas: List<File>) { val f = synchronized(enEspera) { alPedir ?: run { enEspera.addAll(rutas); null } }; f?.invoke(rutas) }
     @Volatile var alFrente: () -> Unit = {}
     @Volatile var alIr: (String) -> Unit = {}
 
@@ -51,7 +56,7 @@ object UnaSola {
                     val lineas = Channels.newInputStream(s).bufferedReader().readLines().filter { it.isNotBlank() }
                     val ir = lineas.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')
                     val rutas = lineas.filterNot { it.startsWith("--") }.map { File(it) }.filter { it.isFile }
-                    java.awt.EventQueue.invokeLater { alFrente(); ir?.let(alIr); alPedir(rutas) }
+                    java.awt.EventQueue.invokeLater { alFrente(); ir?.let(alIr); pedir(rutas) }
                 }
             }
         }

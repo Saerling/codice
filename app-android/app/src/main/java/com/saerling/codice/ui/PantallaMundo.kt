@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -296,7 +297,15 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
     var hechoAFicha by remember { mutableStateOf<String?>(null) }
     var confirmarBorrar by remember { mutableStateOf(false) }
 
-    LaunchedEffect(e) { if (e != original) { delay(450); a.repo.guardarEntidad(e) } }
+    // Se guarda al dejar de escribir y, sin esperar, al salir de la ficha o de la app. Si la borraste, no vuelve.
+    val repo = remember { a.repo }
+    val guardar = remember(entidadId) {
+        var enRepo = original
+        val f: () -> Unit = { if (e != enRepo && repo.actual.entidad(entidadId) != null) { enRepo = e; repo.guardarEntidad(e) } }
+        f
+    }
+    LaunchedEffect(e) { if (e != original) { delay(450); guardar() } }
+    DisposableEffect(guardar) { EditorAbierto.pendientes.add(guardar); onDispose { EditorAbierto.pendientes.remove(guardar); guardar() } }
     val foto = rememberElegirImagen { b -> e = e.copy(imagen = a.repo.guardarImagen(b)) }
     val galeria = rememberElegirImagen { b -> e = e.copy(galeria = e.galeria + a.repo.guardarImagen(b)) }
     val hechos = pr.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }

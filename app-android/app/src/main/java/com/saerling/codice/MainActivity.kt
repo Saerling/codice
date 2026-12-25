@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val app = application as CodiceApp
-        com.saerling.codice.ui.EditorAbierto.guardar?.invoke()
+        com.saerling.codice.ui.EditorAbierto.guardarTodo()
         app.repo.guardarAhora()
         if (app.preferencias.actual.carpetaSync.isNotBlank()) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
     }

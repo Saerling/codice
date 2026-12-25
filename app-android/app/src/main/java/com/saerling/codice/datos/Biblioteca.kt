@@ -165,6 +165,12 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     fun exportarRespaldo(id: String = repo.base.name, salida: OutputStream) {
         val dir = File(carpeta, id)
         if (dir == repo.base) repo.guardarAhora()
+        // Primero entero aparte: si algo no se puede leer, no se toca el respaldo que ya hubiera en el destino.
+        val tmp = File.createTempFile("respaldo", ".tmp", raiz)
+        try { escribirRespaldo(dir, tmp.outputStream().buffered()); tmp.inputStream().use { it.copyTo(salida) }; salida.flush() } finally { tmp.delete() }
+    }
+
+    private fun escribirRespaldo(dir: File, salida: OutputStream) {
         ZipOutputStream(salida).use { zip ->
             zip.putNextEntry(ZipEntry("codice.txt"))
             zip.write("Respaldo de Códice · formato 2\n".toByteArray())

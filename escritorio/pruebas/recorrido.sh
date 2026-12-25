@@ -42,7 +42,7 @@ tecla ctrl+comma; foto 06-ajustes
 tecla Escape F1; foto 07-atajos
 tecla Escape ctrl+e; foto 08-editor 2
 P=$(ls -d $CODICE_DATOS/proyectos/* | head -1)
-clic 700 420; tecla ctrl+End
+clic 700 420; tecla ctrl+115
 # Como en un teclado latinoamericano: la tilde es una tecla muerta y luego la vocal.
 setxkbmap latam; sleep 0.5
 xdotool type --delay 40 ' La kasa ard'; tilde i; xdotool type --delay 40 'a. Prueba con tildes: '; for l in a e i o u; do tilde $l; done
@@ -80,7 +80,7 @@ cerrar
 
 echo "== 4. Vuelve a abrir y todo sigue ahí =="
 if command -v ibus-daemon >/dev/null; then ibus-daemon -drx >/dev/null 2>&1; sleep 2; export XMODIFIERS=@im=ibus GTK_IM_MODULE=ibus; echo "con ibus, como en GNOME"; fi
-abrir; codice --ir=escribir; sleep 6; tecla ctrl+End; xdotool type --delay 40 ' Con ibus: '; tilde o; xdotool type --delay 40 'ptimo'; tecla ctrl+s; foto 16-reabierto 3
+abrir; codice --ir=escribir; sleep 6; tecla ctrl+115; xdotool type --delay 40 ' Con ibus: '; tilde o; xdotool type --delay 40 'ptimo'; tecla ctrl+s; foto 16-reabierto 3
 N=$(grep -l 'ibus' $CODICE_DATOS/proyectos/*/escenas/*.md | head -1); si "tildes con el método de entrada de GNOME" grep -q 'óptimo' "${N:-/nada}"
 si "Ctrl+Fin lleva al final" bash -c "tail -c 40 '${N:-/nada}' | grep -q ibus"
 cerrar

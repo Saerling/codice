@@ -82,7 +82,7 @@ object Respaldos {
             // La hora de empezar: lo que escribas mientras sincroniza cuenta como nuevo la próxima vez.
             val ahora = System.currentTimeMillis()
             val bib = app.biblioteca
-            withContext(Dispatchers.Main) { com.saerling.codice.ui.EditorAbierto.guardar?.invoke() }
+            withContext(Dispatchers.Main) { com.saerling.codice.ui.EditorAbierto.guardarTodo() }
             bib.repo.guardarAhora()
             var traidas = 0; var conflictos = 0; var nuevos = 0
             val fallos = ArrayList<String>()

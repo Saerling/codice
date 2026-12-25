@@ -129,9 +129,9 @@ fun main(args: Array<String>) {
     val v = Ventana(app)
     val atajos = Atajos(app, v)
     val icono = BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(app.assets.open("codice.png").readBytes()).toComposeImageBitmap())
-    UnaSola.alPedir = { archivos -> v.abrir(archivos) }
     UnaSola.alIr = { atajos.irA(it) }
     v.abrir(pedidos)
+    UnaSola.atender { archivos -> v.abrir(archivos) }
 
     application(exitProcessOnExit = false) {
         val repo by app.biblioteca.actual.collectAsState()
@@ -206,7 +206,7 @@ private fun sincronizarSiToca(app: CodiceApp, minutos: Int) {
 }
 
 /** Lo último tecleado y el proyecto, al disco. */
-private fun guardarTodo(app: CodiceApp) { com.saerling.codice.ui.EditorAbierto.guardar?.invoke(); app.repo.guardarAhora() }
+private fun guardarTodo(app: CodiceApp) { com.saerling.codice.ui.EditorAbierto.guardarTodo(); app.repo.guardarAhora() }
 
 /**
  * Con el cifrado activado (o si queda algo cifrado) hace falta la clave antes de abrir nada: empezar sin ella

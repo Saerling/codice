@@ -65,14 +65,16 @@ class ContentResolver {
         return object : java.io.FilterOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(parcial))) {
             private var fallo = false
             private var cerrado = false
-            override fun write(b: Int) = intentar { out.write(b) }
-            override fun write(b: ByteArray, ini: Int, n: Int) = intentar { out.write(b, ini, n) }
+            private var escrito = false
+            override fun write(b: Int) = intentar { escrito = true; out.write(b) }
+            override fun write(b: ByteArray, ini: Int, n: Int) = intentar { escrito = true; out.write(b, ini, n) }
             private fun intentar(f: () -> Unit) = try { f() } catch (e: java.io.IOException) { fallo = true; throw e }
             override fun close() {
                 if (cerrado) return
                 cerrado = true
                 intentar { out.flush(); out.close() }
-                if (fallo) parcial.delete()
+                // Sin un solo byte es que lo de afuera falló antes de empezar: se deja el archivo que había.
+                if (fallo || !escrito) parcial.delete()
                 else java.nio.file.Files.move(parcial.toPath(), destino.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             }
         }

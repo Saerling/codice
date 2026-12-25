@@ -82,6 +82,13 @@ jobs:
         run: |
           dnf install -y -q ./build/salida/*.rpm
           rpm -V codice
+          dnf install -y -q --setopt=install_weak_deps=False xorg-x11-server-Xvfb xdotool
+          export CODICE_DATOS=/tmp/arranque DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1; mkdir -p $CODICE_DATOS
+          echo '{"cifrado":false,"bienvenidaVista":true}' > $CODICE_DATOS/preferencias.json
+          Xvfb :77 -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 2
+          codice > /tmp/codice.log 2>&1 &
+          for i in $(seq 60); do xdotool search --onlyvisible --name 'Códice' >/dev/null 2>&1 && { echo "abre"; exit 0; }; sleep 0.5; done
+          tail -50 /tmp/codice.log; exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: codice-fedora
