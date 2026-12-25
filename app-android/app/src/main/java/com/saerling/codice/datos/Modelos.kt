@@ -230,6 +230,8 @@ data class Proyecto(
     val historiaActual: String = "",
     val ajustes: Ajustes = Ajustes(),
     val ejemplo: Boolean = false,
+    /** Rehecho con los textos sueltos: al sincronizar, manda el orden del otro equipo. */
+    val rescatado: Boolean = false,
     val creado: Long = 0,
     val modificado: Long = 0,
 ) {
@@ -332,7 +334,7 @@ object Serializacion {
     fun aMapa(p: Proyecto): Map<String, Any?> = mapOf(
         "version" to 2,
         "id" to p.id, "titulo" to p.titulo, "genero" to p.genero, "resumen" to p.resumen, "autor" to p.autor, "portada" to p.portada,
-        "ultimaEscenaId" to p.ultimaEscenaId, "historiaActual" to p.historiaActual, "ejemplo" to p.ejemplo,
+        "ultimaEscenaId" to p.ultimaEscenaId, "historiaActual" to p.historiaActual, "ejemplo" to p.ejemplo, "rescatado" to p.rescatado,
         "creado" to p.creado, "modificado" to p.modificado, "palabrasImportadas" to p.palabrasImportadas,
         "palabrasPorDia" to p.palabrasPorDia,
         "ajustes" to p.ajustes.let {
@@ -417,7 +419,7 @@ object Serializacion {
             portada = m.texto("portada"),
             ultimaEscenaId = m.texto("ultimaEscenaId"),
             historiaActual = m.texto("historiaActual"),
-            ejemplo = m.logico("ejemplo"),
+            ejemplo = m.logico("ejemplo"), rescatado = m.logico("rescatado"),
             creado = m.largo("creado"),
             modificado = m.largo("modificado"),
             palabrasImportadas = m.entero("palabrasImportadas"),

@@ -37,6 +37,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** El último cambio en todo el libro, para deshacerlo aunque salgas de la pantalla o gires el teléfono. */
+private object UltimoCambio {
+    var proyecto by mutableStateOf("")
+    /** Escena → lo que había y lo que quedó. */
+    var escenas by mutableStateOf<Map<String, Pair<String, String>>>(emptyMap())
+}
+
 private class Hallado(val escenaId: String, val codigo: String, val titulo: String, val texto: String, val rangos: List<IntRange>)
 
 /** Buscar y reemplazar en todas las escenas. Antes de cambiar, cada escena guarda una versión. */
@@ -54,8 +61,9 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
     var hallados by remember { mutableStateOf<List<Hallado>?>(null) }
     var confirmar by remember { mutableStateOf(false) }
     var trabajando by remember { mutableStateOf(false) }
-    /** Lo que había antes del último cambio, para deshacerlo de una vez. */
-    var antes by remember { mutableStateOf<Map<String, Pair<String, String>>>(emptyMap()) }
+    /** Con qué se buscó lo que está en pantalla: solo se cambia lo que se ve. */
+    var buscado by remember { mutableStateOf<Any?>(null) }
+    val antes = if (UltimoCambio.proyecto == repo.base.name) UltimoCambio.escenas else emptyMap()
     var vuelta by remember { mutableStateOf(0) }
     val hid = pr.historia?.id.orEmpty()
     val foco = remember { FocusRequester() }
@@ -64,14 +72,17 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
     LaunchedEffect(consulta, op, todas, hid, vuelta) {
         if (consulta.isEmpty()) { hallados = null; return@LaunchedEffect }
         delay(220)
+        EditorAbierto.guardarTodo()
         hallados = withContext(Dispatchers.IO) {
             (if (todas) pr.escenasOrdenadas() else pr.escenasDe(hid)).mapNotNull { (cod, _, e) ->
                 val txt = repo.texto(e.id)
                 Busqueda.buscar(txt, consulta, op, Int.MAX_VALUE).takeIf { it.isNotEmpty() }?.let { Hallado(e.id, cod, e.titulo, txt, it) }
             }
         }
+        buscado = listOf(consulta, op, todas, hid)
     }
     val lista = hallados.orEmpty()
+    val alDia = !trabajando && buscado == listOf(consulta, op, todas, hid)
     val total = lista.sumOf { it.rangos.size }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
@@ -88,12 +99,14 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
             Text("Cada una guardó antes una versión, por si quieres volver después.", style = Tipo.pequeno, color = p.tenue)
             Spacer(Modifier.height(10.dp))
             Boton("Deshacer el cambio", pequeno = true, icono = Iconos.deshacer, habilitado = !trabajando) {
+                if (trabajando) return@Boton
                 trabajando = true
+                EditorAbierto.guardarTodo()
                 val previo = antes
                 alcance.launch {
                     // Solo si la escena sigue como quedó: lo escrito después no se pisa.
                     val vueltas = withContext(Dispatchers.IO) { previo.count { (id, par) -> (repo.texto(id) == par.second).also { if (it) repo.cambiarTexto(id, par.first) } }.also { repo.guardarAhora() } }
-                    antes = emptyMap(); vuelta++; trabajando = false
+                    UltimoCambio.escenas = emptyMap(); vuelta++; trabajando = false
                     a.avisar(t("Volvieron {} escenas a como estaban.").replace("{}", "$vueltas"))
                 }
             }
@@ -101,10 +114,10 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
         if (hallados != null) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (total == 0) t("No aparece.") else if (lista.size == 1) t("{} veces en 1 escena").replace("{}", "$total") else t("{} veces en {} escenas").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}"), style = Tipo.fuerte, color = p.texto, traducir = false, modifier = Modifier.weight(1f))
-                if (total > 0 && nuevo != consulta) Boton(if (nuevo.isEmpty()) "Quitar todo" else "Cambiar todo", principal = nuevo.isNotEmpty(), pequeno = true, habilitado = !trabajando) { confirmar = true }
+                if (total > 0 && nuevo != consulta) Boton(if (nuevo.isEmpty()) "Quitar todo" else "Cambiar todo", principal = nuevo.isNotEmpty(), pequeno = true, habilitado = alDia) { confirmar = true }
             }
         } else Text("Toca un resultado para ir a ese punto de la escena.", style = Tipo.pequeno, color = p.tenue)
-        lista.forEach { h ->
+        lista.take(80).forEach { h ->
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(h.codigo, style = Tipo.diminuto, color = p.acento, traducir = false)
                 Spacer(Modifier.width(8.dp))
@@ -117,6 +130,7 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
                     buildAnnotatedString { append(trozo); if (en.last < trozo.length) addStyle(SpanStyle(background = p.lleno, color = p.sobreLleno), en.first, en.last + 1) },
                     style = Tipo.prosa.copy(lineHeight = Tipo.cuerpo.lineHeight), color = p.texto2, maxLines = 3,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                        EditorAbierto.pedido = EditorAbierto.Pedido(h.escenaId, consulta, r.first, r.last + 1)
                         a.posiciones.poner("${repo.base.name}/${h.escenaId}", Posiciones.Lugar(r.first, r.last + 1, (r.first - 160).coerceAtLeast(0)))
                         nav.reemplazar(Ruta.Buscar(consulta)) // al volver, la misma búsqueda
                         nav.ir(Ruta.Editor(h.escenaId, consulta))
@@ -125,17 +139,20 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
             }
             if (h.rangos.size > 12) Text("Y {} más en esta escena.".conNumero(h.rangos.size - 12), style = Tipo.pequeno, color = p.tenue, traducir = false)
         }
+        if (lista.size > 80) Text("Y en {} escenas más.".conNumero(lista.size - 80), style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 12.dp))
     }
 
-    if (confirmar) DialogoConfirmar(
+    if (confirmar && alDia) DialogoConfirmar(
         if (nuevo.isEmpty()) t("¿Quitar «{}»?").replace("{}", consulta) else "«$consulta» → «$nuevo»",
         t("Cambia {} veces en {} escenas. Antes se guarda una versión de cada una y puedes deshacerlo aquí mismo.").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}"),
         if (nuevo.isEmpty()) t("Quitar") else t("Cambiar"), { confirmar = false }, peligroso = nuevo.isEmpty(),
     ) {
+        if (trabajando) return@DialogoConfirmar
         trabajando = true
+        EditorAbierto.guardarTodo()
         val q = consulta; val n = nuevo; val o = op; val ids = lista.map { it.escenaId }
         alcance.launch {
-            antes = withContext(Dispatchers.IO) {
+            val hecho = withContext(Dispatchers.IO) {
                 val m = LinkedHashMap<String, Pair<String, String>>()
                 ids.forEach { id ->
                     val viejo = repo.texto(id)
@@ -145,6 +162,7 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
                 repo.guardarAhora()
                 m
             }
+            UltimoCambio.proyecto = repo.base.name; UltimoCambio.escenas = hecho
             vuelta++; trabajando = false
         }
     }

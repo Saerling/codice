@@ -19,6 +19,8 @@ object Traer {
         val tmp = File(app.cacheDir, "abrir_${System.nanoTime()}")
         try {
             f.inputStream().use { Biblioteca.descomprimir(it, tmp, Almacen()) }
+            // La copia de todos los proyectos en un solo archivo.
+            if (!File(tmp, "proyecto.json").exists() && tmp.listFiles().orEmpty().any { it.extension == "codice" }) { f.inputStream().use { bib.importarRespaldo(it) }; return "Proyectos abiertos." }
             require(File(tmp, "proyecto.json").exists()) { "no es un proyecto de Códice" }
             val remoto = Repositorio(tmp, app.alcance, Almacen())
             val id = remoto.actual.id

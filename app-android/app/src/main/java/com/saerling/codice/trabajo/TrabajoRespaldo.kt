@@ -28,6 +28,7 @@ class TrabajoRespaldo(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         val pr = app.preferencias.actual
         runCatching { if (pr.respaldoAuto && pr.carpetaRespaldo.isNotBlank()) Respaldos.respaldarTodo(app) }
         runCatching { if (pr.carpetaSync.isNotBlank()) Respaldos.sincronizar(app) }
+        runCatching { CopiaNube.siHaceFalta(app, 60) }
         return Result.success()
     }
 
@@ -60,20 +61,26 @@ object Respaldos {
             val (danados, sanos) = app.biblioteca.lista().partition { it.ilegible }
             val fallidos = danados.map { it.titulo }.toMutableList()
             for (r in sanos) {
-                val prefijo = "Codice - ${nombreArchivo(r.titulo)} - "
+                // Con parte del id: dos proyectos que se llaman igual no se pisan ni se borran los respaldos.
+                val prefijo = "Codice - ${nombreArchivo(r.titulo)} - ${r.id.take(8)} - "
                 val nombre = "$prefijo${LocalDate.now()}.codice"
                 // Primero aparte: si algo falla, el respaldo que ya había hoy sigue ahí, y los demás proyectos también se respaldan.
                 val tmp = File(app.cacheDir, "respaldo.codice")
                 val bien = runCatching {
                     tmp.outputStream().use { app.biblioteca.exportarRespaldo(r.id, it) }
+                    dir.findFile("$nombre.nuevo")?.delete()
+                    val f = dir.createFile(BINARIO, "$nombre.nuevo") ?: error("no se pudo escribir")
+                    try {
+                        (app.contentResolver.openOutputStream(f.uri) ?: error("no se pudo escribir")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                        check(CopiaNube.largo(app, f.uri) == tmp.length()) { "quedó incompleto" }
+                    } catch (e: Exception) { f.delete(); throw e }
                     dir.findFile(nombre)?.delete()
-                    val f = dir.createFile(BINARIO, nombre) ?: error("no se pudo escribir")
-                    (app.contentResolver.openOutputStream(f.uri) ?: error("no se pudo escribir")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                    check(f.renameTo(nombre)) { "no se pudo cambiar el nombre" }
                 }.isSuccess
                 tmp.delete()
                 if (!bien) { fallidos += r.titulo; continue }
                 n++
-                dir.listFiles().filter { it.name?.startsWith(prefijo) == true }.sortedByDescending { it.name }.drop(7).forEach { it.delete() }
+                dir.listFiles().filter { f -> f.name.let { it != null && it.startsWith(prefijo) && it.endsWith(".codice") } }.sortedByDescending { it.name }.drop(7).forEach { it.delete() }
             }
             if (fallidos.isNotEmpty()) app.avisar("Sin respaldo nuevo, porque tienen textos que no se pueden leer o no hubo espacio: ${fallidos.joinToString()}. Los respaldos anteriores siguen ahí.")
             n
@@ -94,11 +101,12 @@ object Respaldos {
             val bib = app.biblioteca
             withContext(Dispatchers.Main) { com.saerling.codice.ui.EditorAbierto.guardarTodo() }
             bib.repo.guardarAhora()
+            val alDia = HashMap(app.preferencias.actual.syncDe)
             var traidas = 0; var conflictos = 0; var nuevos = 0
             val fallos = ArrayList<String>()
 
             /** Une el .codice con el proyecto [id] del equipo. */
-            fun fusionar(id: String, tmp: File, desde: Long = ultima) {
+            fun fusionar(id: String, tmp: File, desde: Long = alDia[id] ?: ultima) {
                 val local = if (bib.repo.base.name == id) bib.repo else Repositorio(File(bib.carpeta, id), app.alcance, bib.almacen)
                 val r = Sincronizador.fusionar(local, Repositorio(tmp, app.alcance, Almacen()), desde)
                 traidas += r.escenasDelOtro; conflictos += r.conflictos
@@ -126,11 +134,14 @@ object Respaldos {
                 try {
                     salida.outputStream().use { bib.exportarRespaldo(id, it) }
                     // Si no cambió nada no se reescribe: así Syncthing o Drive no ven cambios de mentira.
-                    if (remoto != null && contenido(salida.inputStream()) == app.contentResolver.openInputStream(remoto.uri)?.let { contenido(it) }) continue
+                    if (remoto != null && contenido(salida.inputStream()) == app.contentResolver.openInputStream(remoto.uri)?.let { contenido(it) }) { alDia[id] = ahora; continue }
                     val destino = remoto ?: dir.createFile(BINARIO, "$id.codice") ?: error("no se pudo escribir en la carpeta")
                     (app.contentResolver.openOutputStream(destino.uri, "wt") ?: error("no se pudo escribir en la carpeta")).use { o -> salida.inputStream().use { it.copyTo(o) } }
+                    alDia[id] = ahora
                 } finally { salida.delete() }
             } catch (e: Exception) {
+                // Se queda con su fecha de antes: la próxima vez se vuelve a comparar desde ahí.
+                alDia.putIfAbsent(id, ultima)
                 fallos.add("${bib.lista().firstOrNull { it.id == id }?.titulo ?: id} (${e.message ?: "error"})")
             }
 
@@ -152,7 +163,7 @@ object Respaldos {
                     fallos.add("${f.name} (${e.message ?: "error"})")
                 } finally { tmp.deleteRecursively() }
             }
-            if (fallos.isEmpty()) app.preferencias.cambiar { it.copy(ultimaSync = ahora) }
+            app.preferencias.cambiar { it.copy(ultimaSync = ahora, syncDe = alDia) }
             buildString {
                 append(if (fallos.isEmpty()) "Sincronizado." else "No se pudo sincronizar: ${fallos.joinToString()}.")
                 if (traidas > 0) append(" $traidas escenas actualizadas.")

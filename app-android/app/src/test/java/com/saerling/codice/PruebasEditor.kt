@@ -218,4 +218,127 @@ class PruebasEditor {
         assertEquals(antes, bib.lista().size)
         assertTrue(bib.carpeta.parentFile!!.listFiles()!!.none { it.name.startsWith("importando_") })
     }
+
+    // ---- Lo que encontró la auditoría ----
+
+    private fun danar(dir: File, copia: Boolean = true) { File(dir, "proyecto.json").writeText("roto"); if (copia) File(dir, Repositorio.ANTERIOR).delete() }
+
+    @Test fun rescatarNoAplanaElProyectoDelOtroEquipo() {
+        val a = Repositorio(carpeta(), alcance); a.guardarAhora()
+        val otro = carpeta(); a.base.copyRecursively(otro, overwrite = true)
+        val b = Repositorio(otro, alcance)
+        val id = a.actual.escenasOrdenadas().first().third.id
+        a.guardarTexto(id, "Lo último, solo en el teléfono."); a.guardarAhora()
+        val orden = b.actual.capitulos.map { c -> c.titulo to c.escenas.map { it.id } }
+        danar(a.base)
+        Repositorio(a.base, alcance).rescatar("Rescatado")
+        val r = Repositorio(a.base, alcance)
+        assertTrue(r.actual.rescatado)
+        r.abrirEscena(id) // tocarlo lo hace «más nuevo», y aun así manda el orden del otro
+        Sincronizador.fusionar(r, b, 0)
+        assertEquals(b.actual.titulo, r.actual.titulo)
+        assertEquals(orden, r.actual.capitulos.map { c -> c.titulo to c.escenas.map { it.id } })
+        assertEquals("Lo último, solo en el teléfono.", r.texto(id))
+        assertFalse(r.actual.rescatado)
+        assertEquals(b.actual.entidades.size, r.actual.entidades.size)
+        // Y del otro lado pasa lo mismo.
+        Sincronizador.fusionar(b, Repositorio(a.base, alcance), 0)
+        assertEquals(orden, b.actual.capitulos.map { c -> c.titulo to c.escenas.map { it.id } })
+    }
+
+    @Test fun alRecuperarDeLaCopiaElTextoNuevoGanaAlSincronizar() {
+        val a = Repositorio(carpeta(), alcance); a.guardarAhora()
+        val id = a.actual.escenasOrdenadas().first().third.id
+        Repositorio(a.base, alcance) // copia de hoy
+        a.guardarTexto(id, "T1 que ya se había sincronizado."); a.guardarAhora()
+        val otro = carpeta(); a.base.copyRecursively(otro, overwrite = true)
+        Thread.sleep(20)
+        a.guardarTexto(id, "T2, lo más nuevo de todo."); a.guardarAhora()
+        danar(a.base, copia = false)
+        val r = Repositorio(a.base, alcance)
+        assertTrue(r.recuperado)
+        Sincronizador.fusionar(r, Repositorio(otro, alcance), 0)
+        assertEquals("T2, lo más nuevo de todo.", r.texto(id))
+        assertEquals(6, r.actual.escena(id)!!.palabras)
+    }
+
+    @Test fun sinProyectoJsonNoApareceElEjemplo() {
+        val raiz = carpeta()
+        val bib = Biblioteca(raiz, alcance, Almacen())
+        val id = bib.crear("Mi novela"); bib.repo.guardarTexto(bib.repo.actual.ultimaEscenaId, "Texto mío."); bib.repo.guardarAhora(); bib.reabrir()
+        File(bib.repo.base, "proyecto.json").delete()
+        val b2 = Biblioteca(raiz, alcance, Almacen())
+        assertEquals(id, b2.repo.base.name); assertTrue(b2.repo.recuperado); assertEquals("Mi novela", b2.repo.actual.titulo)
+        // Sin copia tampoco: se avisa.
+        File(b2.repo.base, "proyecto.json").delete(); File(b2.repo.base, Repositorio.ANTERIOR).delete()
+        assertTrue(Biblioteca(raiz, alcance, Almacen()).repo.ilegible)
+    }
+
+    @Test fun unProyectoIlegibleEnLaPapeleraSeVeYNoSeBorraSolo() {
+        val raiz = carpeta()
+        val bib = Biblioteca(raiz, alcance, Almacen())
+        val id = bib.crear("Uno", abrirlo = false); bib.crear("Dos")
+        danar(File(bib.carpeta, id))
+        bib.eliminar(id)
+        assertEquals(id, bib.papelera().single().id); assertTrue(bib.papelera().single().ilegible)
+        val d = bib.carpetaPapelera.listFiles()!!.single(); d.renameTo(File(bib.carpetaPapelera, "${id}__1000"))
+        val b2 = Biblioteca(raiz, alcance, Almacen())
+        assertEquals("treinta días después sigue ahí", 1, b2.papelera().size)
+        b2.restaurarProyecto(id); assertTrue(File(b2.carpeta, id).exists())
+    }
+
+    @Test fun rescatarConUnaEscenaIlegibleDejaRespaldar() {
+        val raiz = carpeta()
+        val r = Biblioteca(raiz, alcance, Almacen()).let { it.crear("X"); it.repo }
+        val otra = r.nuevaEscena(r.actual.capitulos.first().id, "B"); r.guardarTexto(r.actual.ultimaEscenaId, "Se lee."); r.guardarTexto(otra, "No se leerá"); r.guardarAhora()
+        File(r.base, "escenas/$otra.md").writeBytes(Almacen.MAGIA + ByteArray(40))
+        danar(r.base)
+        val bib = Biblioteca(raiz, alcance, Almacen())
+        assertTrue(bib.repo.ilegible); assertEquals(1 to 2, bib.repo.escenasLegibles())
+        bib.repo.rescatar("X"); bib.reabrir()
+        assertEquals("los dos proyectos se copian", 2, bib.exportarTodo(ByteArrayOutputStream()))
+        assertTrue("lo ilegible sigue en el disco", File(r.base, "escenas").listFiles()!!.any { ".ilegible-" in it.name })
+    }
+
+    @Test fun laPapeleraNoSePierdeAlRecuperar() {
+        val r = Repositorio(carpeta(), alcance); r.guardarAhora()
+        val ids = r.actual.escenasOrdenadas().map { it.third.id }.filter { r.texto(it).isNotBlank() }
+        r.eliminarEscena(ids[0]); r.guardarAhora()
+        Repositorio(r.base, alcance) // la copia sabe que ids[0] está en la papelera
+        r.restaurar(r.actual.papelera.last().id); val t1 = r.texto(ids[1]); r.eliminarEscena(ids[1]); r.guardarAhora()
+        danar(r.base, copia = false)
+        val r2 = Repositorio(r.base, alcance)
+        assertNotNull("restaurada después de la copia", r2.actual.escena(ids[0]))
+        assertTrue(r2.actual.papelera.isEmpty())
+        assertEquals("borrada después de la copia: vuelve con su texto", t1, r2.texto(ids[1]))
+    }
+
+    @Test fun unJsonVacioNoPisaLaCopia() {
+        val r = Repositorio(carpeta(), alcance); r.guardarAhora(); Repositorio(r.base, alcance)
+        for (malo in listOf("{}", "{\"titulo\":\"x\"}", "[]", "")) {
+            File(r.base, "proyecto.json").writeText(malo)
+            val r2 = Repositorio(r.base, alcance)
+            assertTrue(malo, r2.recuperado); assertEquals(r.actual.titulo, r2.actual.titulo); assertEquals(r.actual.capitulos.size, r2.actual.capitulos.size)
+        }
+    }
+
+    @Test fun dosLineasIgualesConservanAQuienHabla() {
+        val r = Repositorio(carpeta(), alcance)
+        val id = r.actual.escenasOrdenadas().first().third.id
+        r.guardarTexto(id, "—Kaelen.\nX\n—Kaelen."); r.asignarDialogo(id, Dialogos.huella("—Kaelen."), "ilse")
+        r.trasladarDialogos(id, "—Kaelen.\nX\n—Kaelen.", "—Ivo.\nX\n—Kaelen.")
+        assertEquals(setOf(Dialogos.huella("—Ivo."), Dialogos.huella("—Kaelen.")), r.actual.escena(id)!!.dialogos.keys)
+        r.trasladarDialogos(id, "—Ivo.\nX\n—Ivo.", "—Kaelen.\nX\n—Kaelen.")
+        assertEquals(setOf(Dialogos.huella("—Kaelen.")), r.actual.escena(id)!!.dialogos.keys)
+    }
+
+    @Test fun unaCopiaConTodosLosProyectosSeRestauraEntera() {
+        val bib = Biblioteca(carpeta(), alcance, Almacen())
+        bib.crear("Uno"); bib.repo.guardarTexto(bib.repo.actual.ultimaEscenaId, "Primero."); bib.crear("Dos"); bib.repo.guardarTexto(bib.repo.actual.ultimaEscenaId, "Segundo.")
+        val zip = ByteArrayOutputStream(); val n = bib.exportarTodo(zip)
+        val otro = Biblioteca(carpeta(), alcance, Almacen()); val antes = otro.lista().size
+        otro.importarRespaldo(ByteArrayInputStream(zip.toByteArray()))
+        assertEquals(antes + n, otro.lista().size)
+        assertTrue(otro.lista().map { it.titulo }.containsAll(listOf("Uno", "Dos")))
+    }
 }

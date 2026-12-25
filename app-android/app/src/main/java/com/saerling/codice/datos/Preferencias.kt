@@ -29,6 +29,13 @@ data class Prefs(
     val carpetaRespaldo: String = "",
     val carpetaSync: String = "",
     val ultimaSync: Long = 0,
+    /** Hasta cuándo está al día cada proyecto: si uno falla, los demás siguen y ese no se da por sincronizado. */
+    val syncDe: Map<String, Long> = emptyMap(),
+    /** La copia en la nube (ver trabajo/CopiaNube.kt): un archivo que se reescribe, o la cuenta de Google. */
+    val archivoNube: String = "",
+    val ultimaNube: Long = 0,
+    val driveActivo: Boolean = false,
+    val ultimaDrive: Long = 0,
     val bienvenidaVista: Boolean = false,
     val colorDialogos: Boolean = true,
 )
@@ -53,6 +60,8 @@ class Preferencias(private val archivo: File) {
             idioma = m.texto("idioma", d.idioma), corrector = m.logico("corrector", true), diccionario = m.textos("diccionario"),
             cifrado = m.logico("cifrado", true), respaldoAuto = m.logico("respaldoAuto"), carpetaRespaldo = m.texto("carpetaRespaldo"),
             carpetaSync = m.texto("carpetaSync"), ultimaSync = m.decimal("ultimaSync").toLong(),
+            syncDe = (m["syncDe"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Number)?.let { "$k" to it.toLong() } }.toMap(),
+            archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
             bienvenidaVista = m.logico("bienvenidaVista"), colorDialogos = m.logico("colorDialogos", true),
         )
     }
@@ -68,7 +77,8 @@ class Preferencias(private val archivo: File) {
                     "sangria" to p.sangria, "espacioParrafos" to p.espacioParrafos, "anchoTexto" to p.anchoTexto,
                     "fuenteInterfaz" to p.fuenteInterfaz, "idioma" to p.idioma, "corrector" to p.corrector, "diccionario" to p.diccionario,
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,
-                    "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "bienvenidaVista" to p.bienvenidaVista,
+                    "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "syncDe" to p.syncDe,
+                    "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
                     "colorDialogos" to p.colorDialogos,
                 ),
                 bonito = true,

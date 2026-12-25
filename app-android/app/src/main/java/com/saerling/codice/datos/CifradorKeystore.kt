@@ -9,11 +9,14 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** AES-256-GCM con una clave que nunca sale del Android Keystore. Formato: IV (12 bytes) + datos. */
-class CifradorKeystore : Cifrador {
+class CifradorKeystore(private val hayCifrados: () -> Boolean = { false }) : Cifrador {
 
     private val clave: SecretKey by lazy {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+        val guardada = ks.getKey(ALIAS, null) as? SecretKey
+        // Si el sistema no entrega la clave y ya hay textos cifrados, crear otra los dejaría ilegibles para siempre.
+        if (guardada == null && hayCifrados()) error("el sistema no entregó la clave")
+        guardada ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(
                 KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)

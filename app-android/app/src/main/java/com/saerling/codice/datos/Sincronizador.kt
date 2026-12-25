@@ -32,13 +32,15 @@ object Sincronizador {
     private fun intentar(local: Repositorio, remoto: Repositorio, ultimaSync: Long, forzar: Boolean): Pair<Resultado, Boolean> {
         val a = local.actual
         val b = remoto.actual
-        val base = if (b.modificado > a.modificado) b else a
+        // Uno rescatado solo tiene los textos: los capítulos, el título y el mundo se toman del otro, aunque sea más viejo.
+        val base = if (a.rescatado != b.rescatado) (if (a.rescatado) b else a) else if (b.modificado > a.modificado) b else a
         val otro = if (base === b) a else b
         val borradosBase = base.papelera.flatMap { idsBorrados(it) }.toSet()
         val borradosOtro = otro.papelera.flatMap { idsBorrados(it) }.toSet()
 
         // Historias y capítulos
-        val historias = base.historias + otro.historias.filter { h -> base.historias.none { it.id == h.id } && h.id !in borradosBase }
+        val rehacer = a.rescatado != b.rescatado
+        val historias = base.historias + if (rehacer) emptyList() else otro.historias.filter { h -> base.historias.none { it.id == h.id } && h.id !in borradosBase }
         val escenasA = a.capitulos.flatMap { it.escenas }.associateBy { it.id }
         val escenasB = b.capitulos.flatMap { it.escenas }.associateBy { it.id }
         val capitulos = base.capitulos.map { c ->
@@ -47,7 +49,9 @@ object Sincronizador {
             c.copy(escenas = (c.escenas.filter { it.id !in borradosOtro || (escenasA[it.id]?.modificada ?: 0) > ultimaSync && (escenasB[it.id]?.modificada ?: 0) > ultimaSync } + delOtro))
         }.toMutableList()
         otro.capitulos.filter { c -> capitulos.none { it.id == c.id } && c.id !in borradosBase }.forEach { c ->
-            capitulos.add(c.copy(escenas = c.escenas.filter { e -> capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }))
+            val propias = c.escenas.filter { e -> capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }
+            if (!rehacer) capitulos.add(c.copy(escenas = propias))
+            else if (propias.isNotEmpty()) capitulos.add(c.copy(escenas = propias, historiaId = base.historia?.id.orEmpty()))
         }
 
         // Texto de las escenas
@@ -116,7 +120,8 @@ object Sincronizador {
             papelera = union(base.papelera, otro.papelera) { it.id },
             palabrasPorDia = dias,
             ultimaEscenaId = a.ultimaEscenaId,
-            historiaActual = a.historiaActual,
+            historiaActual = if (historias.any { it.id == a.historiaActual }) a.historiaActual else base.historiaActual,
+            rescatado = a.rescatado && b.rescatado,
             modificado = maxOf(a.modificado, b.modificado),
         )
         val listo = if (forzar) { local.reemplazar(fusion); true } else local.reemplazarSi(a, fusion)

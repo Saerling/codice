@@ -197,7 +197,8 @@ fun AppRaiz() {
 
     TemaCodice(prefs.tema) {
         // Al cambiar de proyecto, de fuente o de idioma se recompone todo desde aquí.
-        key(repo, prefs.fuenteInterfaz, prefs.idioma) {
+        // Con el nombre y no el objeto: así, si el sistema cierra la app, lo recordado vuelve también.
+        key(repo.base.name, a.biblioteca.aperturas, prefs.fuenteInterfaz, prefs.idioma) {
             if (!prefs.bienvenidaVista) {
                 Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaBienvenida() } }
             } else if (repo.ilegible) {

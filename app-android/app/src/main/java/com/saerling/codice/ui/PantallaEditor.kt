@@ -1,6 +1,7 @@
 package com.saerling.codice.ui
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -64,7 +65,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,6 +128,9 @@ object EditorAbierto {
     fun guardarTodo() { guardar?.invoke(); pendientes.forEach { it() } }
     /** Con el modo foco, en pantallas anchas también se esconden los paneles de los lados. */
     var enFoco by mutableStateOf(false)
+    /** Ir a un punto de una escena con su búsqueda puesta, aunque ya esté abierta al lado (pantallas anchas). */
+    class Pedido(val escenaId: String, val consulta: String, val ini: Int, val fin: Int)
+    var pedido by mutableStateOf<Pedido?>(null)
 }
 
 /** El historial de deshacer de las últimas escenas, mientras la app siga viva: salir y volver no lo pierde. */
@@ -192,7 +195,6 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     var consulta by rememberSaveable { mutableStateOf(buscar) }
     var nuevo by rememberSaveable { mutableStateOf("") }
     var opciones by remember { mutableStateOf(Busqueda.Opciones()) }
-    val textoActual by rememberUpdatedState(valor.text)
     // Lo último que se leyó o guardó en disco: así se nota si la sincronización trajo otro texto con el editor abierto.
     val enDisco = remember(escenaId) { arrayOf(valor.text) }
     val corrector = remember { Corrector(ctx) }
@@ -215,6 +217,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             if (c.pos in l.inicio..l.fin && c.pos + c.quitado.length <= l.fin && '\n' !in c.puesto) l.copy(fin = l.fin + d)
             else c.mover(l.inicio, l.fin)?.let { (i, f) -> l.copy(inicio = i, fin = f) }
         }
+        ultimaMano = ultimaMano?.let { m -> c.mover(m.first, m.last + 1)?.let { (i, f) -> i until f } }
         pasos++
     }
     /** Todo cambio del texto pasa por aquí. [suelto]: se deshace solo, sin juntarse con lo tecleado. */
@@ -235,6 +238,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     }
     fun volverA(e: Historial.Estado?) {
         if (e == null) return
+        repo.trasladarDialogos(escenaId, valor.text, e.texto) // quién habla, asignado a mano, vuelve con su línea
         correr(Cambio.entre(valor.text, e.texto))
         valor = TextFieldValue(e.texto, TextRange(e.ini, e.fin))
         mostrar(e.ini)
@@ -283,12 +287,15 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     }
     DisposableEffect(escenaId) {
         val guardar = {
-            if (enSuSitio) {
+            // Primero el texto; el sitio es lo de menos.
+            val ahora = valor.text
+            if (ahora != enDisco[0]) { repo.guardarTexto(escenaId, ahora); enDisco[0] = ahora }
+            if (enSuSitio) runCatching {
                 val s = desplaza.value - yCampo[0]
                 val arriba = trazado[0]?.takeIf { s > 0 }?.let { it.getLineStart(it.getLineForVerticalPosition(s + 1)) } ?: 0
                 a.posiciones.poner(clave, Posiciones.Lugar(valor.selection.start, valor.selection.end, arriba))
             }
-            val t = textoActual; if (t != enDisco[0]) { repo.guardarTexto(escenaId, t); enDisco[0] = t }
+            Unit
         }
         EditorAbierto.guardar = guardar
         onDispose { guardar(); if (EditorAbierto.guardar === guardar) EditorAbierto.guardar = null; corrector.cerrar() }
@@ -317,6 +324,17 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         buscando = true
     }
     BackHandler(enabled = buscando) { buscando = false }
+    val pedido = EditorAbierto.pedido
+    LaunchedEffect(pedido) {
+        if (pedido == null || pedido.escenaId != escenaId) return@LaunchedEffect
+        EditorAbierto.pedido = null
+        if (pedido.fin > valor.text.length) return@LaunchedEffect
+        consulta = pedido.consulta; buscando = true
+        valor = valor.copy(selection = TextRange(pedido.ini, pedido.fin))
+        snapshotFlow { enSuSitio && trazo }.first { it }
+        mostrar(pedido.ini, siempre = true)
+    }
+    var ultimoTodo by remember { mutableLongStateOf(0L) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancha = maxWidth >= 520.dp
@@ -356,7 +374,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             if (buscando) BarraBuscar(
                 consulta, { consulta = it }, nuevo, { nuevo = it }, opciones, { opciones = it }, cual, hallados.size, { anterior() }, { siguiente() },
                 alCambiar = {
-                    val x = hallados.getOrNull(cual)
+                    // Se busca otra vez aquí: con dos toques seguidos, lo pintado puede ir un paso atrás del texto.
+                    val x = Busqueda.buscar(valor.text, consulta, opciones).firstOrNull { it.first == valor.selection.min && it.last + 1 == valor.selection.max }
                     if (x == null) siguiente() else {
                         val puesto = Busqueda.reemplazo(valor.text.substring(x.first, x.last + 1), nuevo, consulta, opciones)
                         val texto = valor.text.replaceRange(x.first, x.last + 1, puesto)
@@ -368,7 +387,9 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                 },
                 alCambiarTodo = {
                     val (texto, veces) = Busqueda.cambiarTodo(valor.text, consulta, nuevo, opciones)
-                    if (veces > 0) {
+                    val seguido = System.currentTimeMillis() - ultimoTodo < 700
+                    if (veces > 0 && !seguido) {
+                        ultimoTodo = System.currentTimeMillis()
                         repo.guardarTexto(escenaId, valor.text); enDisco[0] = valor.text
                         repo.guardarVersion(escenaId, "antes de cambiar")
                         repo.trasladarDialogos(escenaId, valor.text, texto)
@@ -758,7 +779,9 @@ private class Resaltado(
         }
         for (e in errores) if (e.fin <= n && e.inicio < e.fin) b.addStyle(SpanStyle(textDecoration = TextDecoration.Underline, background = p.rojo.copy(alpha = 0.16f)), e.inicio, e.fin)
         for (r in avisos) if (r.last < n) b.addStyle(SpanStyle(background = p.rojo.copy(alpha = 0.25f)), r.first, r.last + 1)
-        hallados.forEachIndexed { i, r -> if (r.last < n) b.addStyle(if (i == cual) SpanStyle(background = p.lleno, color = p.sobreLleno) else SpanStyle(background = p.amarillo.copy(alpha = 0.38f)), r.first, r.last + 1) }
+        // Con miles de coincidencias, pintar solo las cercanas: cada una es un estilo que hay que componer.
+        val desde = (cual - 150).coerceAtLeast(0)
+        for (i in desde until minOf(hallados.size, desde + 300)) hallados[i].let { r -> if (r.last < n) b.addStyle(if (i == cual) SpanStyle(background = p.lleno, color = p.sobreLleno) else SpanStyle(background = p.amarillo.copy(alpha = 0.38f)), r.first, r.last + 1) }
         return TransformedText(b.toAnnotatedString(), OffsetMapping.Identity)
     }
 

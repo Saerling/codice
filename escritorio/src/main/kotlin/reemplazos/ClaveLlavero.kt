@@ -19,7 +19,8 @@ class LlaveroCerrado(mensaje: String) : Exception(mensaje)
  * que solo tu usuario puede leer. «clave.donde» recuerda cuál de los dos se usó: si el llavero está cerrado
  * se avisa, nunca se crea otra clave (dejaría ilegible lo ya escrito).
  */
-class CifradorKeystore : Cifrador {
+@Suppress("UNUSED_PARAMETER")
+class CifradorKeystore(hayCifrados: () -> Boolean = { false }) : Cifrador {
     private val clave = SecretKeySpec(obtener(), "AES")
 
     override fun cifrar(datos: ByteArray): ByteArray {

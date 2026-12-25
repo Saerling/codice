@@ -52,6 +52,7 @@ kotlin {
             "com/saerling/codice/formato/Pdf.kt",
             "com/saerling/codice/ia/GestorModelo.kt",
             "com/saerling/codice/ia/MotorLocal.kt",
+            "com/saerling/codice/trabajo/CuentaGoogle.kt",
             "com/saerling/codice/ui/Lapiz.kt",
             "com/saerling/codice/ui/Plataforma.kt",
             "com/saerling/codice/util/Actualizador.kt",

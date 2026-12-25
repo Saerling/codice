@@ -59,7 +59,7 @@ internal fun PantallaIlegible() {
             }
             Spacer(Modifier.height(8.dp))
             Boton("Intentar leerlo otra vez", Modifier.fillMaxWidth(), icono = Iconos.sincronizar) {
-                alcance.launch(Dispatchers.IO) { a.biblioteca.reabrir(); if (a.repo.ilegible) a.avisar("Sigue sin poderse leer.") }
+                alcance.launch(Dispatchers.IO) { a.biblioteca.reabrir(); if (a.repo.ilegible) a.avisarYa("Sigue sin poderse leer.") }
             }
         }
         Spacer(Modifier.height(12.dp))

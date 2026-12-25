@@ -67,14 +67,16 @@ class Repositorio(
         carpetaEscenas.mkdirs()
         if (archivo.exists()) {
             leerDe(archivo)?.let { p ->
-                // Copia de la última vez que abrió bien, por si algún día este archivo no se puede leer.
-                if (!anterior.exists() || anterior.length() != archivo.length() || anterior.lastModified() < archivo.lastModified()) runCatching { archivo.copyTo(anterior, overwrite = true) }
+                if (p.capitulos.isNotEmpty() || !anterior.exists()) renovarCopia()
                 return purgarPapelera(p)
             }
+        }
+        // El archivo está dañado o se perdió: primero la copia, y si no, se avisa. Nunca el ejemplo encima de una novela.
+        if (archivo.exists() || hayRestos(base)) {
             leerDe(anterior)?.let { p ->
                 apartarDanado()
                 recuperado = true
-                return conEscenasSueltas(p).also { escribir(it) }
+                return ponerAlDia(p).also { escribir(it) }
             }
             // Ni el archivo ni su copia: no se toca nada. La pantalla de ayuda ofrece qué hacer.
             ilegible = true
@@ -87,16 +89,40 @@ class Repositorio(
         return p
     }
 
-    private fun leerDe(f: File): Proyecto? = runCatching {
-        @Suppress("UNCHECKED_CAST")
-        Serializacion.desdeMapa(Json.parse(almacen.leer(f)!!) as Map<String, Any?>)
-    }.getOrNull()
+    private fun leerDe(f: File): Proyecto? = leerProyecto(f, almacen)
 
-    private fun apartarDanado() { runCatching { archivo.copyTo(File(base, "proyecto.dañado.${System.currentTimeMillis()}.json"), overwrite = true) } }
+    /** Copia de un proyecto.json que se leyó bien, por si algún día el principal no se puede leer. */
+    private fun renovarCopia() {
+        runCatching {
+            if (anterior.exists() && anterior.length() == archivo.length() && anterior.lastModified() >= archivo.lastModified()) return
+            val tmp = File(base, "$ANTERIOR.tmp")
+            archivo.copyTo(tmp, overwrite = true)
+            if (!tmp.renameTo(anterior)) { tmp.copyTo(anterior, overwrite = true); tmp.delete() }
+        }
+    }
+
+    /**
+     * La copia puede tener horas o días; los textos están al día en su archivo. Cada escena toma la fecha y las palabras
+     * de su texto (si no, sincronizar creería que lo de otro equipo es más nuevo), y las que falten vuelven.
+     */
+    private fun ponerAlDia(p: Proyecto): Proyecto {
+        val caps = p.capitulos.map { c ->
+            c.copy(escenas = c.escenas.map { e ->
+                val f = File(carpetaEscenas, "${e.id}.md")
+                // Se borró después de la copia: su texto está en la papelera del proyecto y nada más lo recuerda.
+                if (!f.exists()) recuperarTexto(e.id)
+                val t = almacen.leer(f)
+                if (t == null || f.lastModified() <= e.modificada) e else e.copy(modificada = f.lastModified(), palabras = Texto.contarPalabras(t))
+            })
+        }
+        return conEscenasSueltas(p.copy(capitulos = caps))
+    }
+
+    private fun apartarDanado() { if (archivo.exists()) runCatching { archivo.copyTo(File(base, "proyecto.dañado.${System.currentTimeMillis()}.json"), overwrite = true) } }
 
     /** Los textos que están en disco y no salen en la estructura (se perdió su sitio) van a un capítulo aparte. */
     private fun conEscenasSueltas(p: Proyecto): Proyecto {
-        val conocidas = p.capitulos.flatMap { it.escenas }.map { it.id }.toSet() + p.papelera.flatMap { idsDeEscenas(it) }
+        val conocidas = p.capitulos.flatMap { it.escenas }.map { it.id }.toSet()
         val sueltas = carpetaEscenas.listFiles { f -> f.extension == "md" }.orEmpty().filter { it.nameWithoutExtension !in conocidas }.sortedBy { it.lastModified() }.mapNotNull { f ->
             val t = almacen.leer(f)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val titulo = Marcado.textoPlano(t).lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().split(' ').take(6).joinToString(" ").take(48)
@@ -104,7 +130,8 @@ class Repositorio(
         }
         if (sueltas.isEmpty()) return p
         val h = p.historia?.id.orEmpty()
-        return p.copy(capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Escenas recuperadas", historiaId = h, escenas = sueltas), ultimaEscenaId = p.ultimaEscenaId.ifBlank { sueltas.last().id })
+        val ids = sueltas.map { it.id }.toSet()
+        return p.copy(papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in ids }, capitulos = p.capitulos + Capitulo(Texto.nuevoId(), "Escenas recuperadas", historiaId = h, escenas = sueltas), ultimaEscenaId = p.ultimaEscenaId.ifBlank { sueltas.last().id })
     }
 
     /** Cuántas escenas hay en disco y cuántas se pueden leer (para la pantalla de ayuda). */
@@ -119,8 +146,10 @@ class Repositorio(
     fun rescatar(titulo: String) {
         if (!ilegible) return
         apartarDanado()
+        // Las que no se leen se apartan: dentro de escenas/ impedirían respaldar y sincronizar lo demás.
+        carpetaEscenas.listFiles { f -> f.extension == "md" }.orEmpty().filter { almacen.leer(it) == null }.forEach { it.renameTo(File(carpetaEscenas, "${it.name}.ilegible-${System.currentTimeMillis()}")) }
         val h = Historia(Texto.nuevoId(), titulo)
-        val p = conEscenasSueltas(Proyecto(base.name, titulo, historias = listOf(h), historiaActual = h.id, creado = System.currentTimeMillis(), modificado = System.currentTimeMillis()))
+        val p = conEscenasSueltas(Proyecto(base.name, titulo, rescatado = true, historias = listOf(h), historiaActual = h.id, creado = System.currentTimeMillis(), modificado = System.currentTimeMillis()))
         ilegible = false
         _proyecto.value = p
         escribir(p)
@@ -154,7 +183,10 @@ class Repositorio(
     }
 
     private fun escribir(p: Proyecto) = synchronized(cerrojo) {
-        if (!ilegible) almacen.escribir(archivo, Json.stringify(Serializacion.aMapa(p), bonito = true))
+        if (ilegible) return@synchronized
+        // Cada pocas horas, lo que había (que se escribió bien) pasa a ser la copia.
+        if (archivo.exists() && System.currentTimeMillis() - anterior.lastModified() > 3 * 3600_000L) renovarCopia()
+        almacen.escribir(archivo, Json.stringify(Serializacion.aMapa(p), bonito = true))
     }
 
     // ---------------- Texto de escenas ----------------
@@ -210,7 +242,9 @@ class Repositorio(
         if (a.size != b.size) return
         val huellas = a.indices.filter { a[it] != b[it] }.associate { Dialogos.huella(a[it]) to Dialogos.huella(b[it]) }
         if (huellas.keys.none { it in manuales }) return
-        editarEscena(escenaId) { e -> e.copy(dialogos = e.dialogos.mapKeys { huellas[it.key] ?: it.key }) }
+        // Si queda otra línea igual a la vieja, esa conserva a quien habla.
+        val quedan = b.map { Dialogos.huella(it) }.toSet()
+        editarEscena(escenaId) { e -> e.copy(dialogos = e.dialogos.filterKeys { it !in huellas || it in quedan } + e.dialogos.filterKeys { it in huellas }.mapKeys { huellas.getValue(it.key) }) }
     }
 
     fun abrirEscena(escenaId: String) = actualizar { p ->
@@ -693,5 +727,16 @@ class Repositorio(
     companion object {
         /** Copia del proyecto de la última vez que se abrió bien. No viaja en respaldos ni en la sincronización. */
         const val ANTERIOR = "proyecto.anterior.json"
+
+        /** null si no es un proyecto entero: un JSON válido pero vacío tampoco vale. */
+        fun leerProyecto(f: File, almacen: Almacen): Proyecto? = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            val m = Json.parse(almacen.leer(f)!!) as Map<String, Any?>
+            require("id" in m && "capitulos" in m)
+            Serializacion.desdeMapa(m)
+        }.getOrNull()
+
+        /** Sin proyecto.json, pero con su copia o con textos: sigue siendo un proyecto. */
+        fun hayRestos(dir: File): Boolean = File(dir, ANTERIOR).exists() || File(dir, "escenas").listFiles { f -> ".md" in f.name }.orEmpty().isNotEmpty()
     }
 }

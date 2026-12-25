@@ -13,6 +13,7 @@ import com.saerling.codice.ia.GestorModelo
 import com.saerling.codice.ia.MotorLocal
 import com.saerling.codice.ia.Musa
 import com.saerling.codice.ia.Prompts
+import com.saerling.codice.trabajo.CopiaNube
 import com.saerling.codice.trabajo.TrabajoMusa
 import com.saerling.codice.trabajo.TrabajoRespaldo
 import com.saerling.codice.util.Idioma
@@ -54,20 +55,22 @@ open class CodiceApp : Application() {
         private set
 
     /** La clave, aunque el cifrado esté apagado: puede quedar algo cifrado de antes. */
-    private val llave by lazy { runCatching { CifradorKeystore() }.getOrNull() }
+    private val llave by lazy { runCatching { CifradorKeystore(::hayCifrados) }.getOrNull() }
+
+    private fun hayCifrados() = listOf("proyectos", "papelera_proyectos").any { c -> File(filesDir, c).walkTopDown().any { it.isFile && (it.extension == "json" || it.extension == "md") && Almacen().estaCifrado(it) } }
 
     override fun onCreate() {
         super.onCreate()
         preferencias = Preferencias(File(filesDir, "preferencias.json"))
         Idioma.cargar(this, preferencias.actual.idioma)
         posiciones = Posiciones(File(filesDir, "posiciones.json"))
-        almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore() }.getOrNull() else null) { llave }
+        almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore(::hayCifrados) }.getOrNull() else null) { llave }
         biblioteca = Biblioteca(filesDir, alcance, almacen)
         motor = MotorLocal(this)
         modelos = GestorModelo(this, alcance)
         musa = Musa({ biblioteca.repo }, motor, Prompts { nombre -> assets.open("prompts/$nombre").bufferedReader().use { it.readText() } })
         TrabajoMusa.programar(this)
-        TrabajoRespaldo.programar(this, preferencias.actual.respaldoAuto || preferencias.actual.carpetaSync.isNotBlank())
+        TrabajoRespaldo.programar(this, preferencias.actual.respaldoAuto || preferencias.actual.carpetaSync.isNotBlank() || CopiaNube.activa(this))
     }
 
     private val cambioCifrado = Mutex()

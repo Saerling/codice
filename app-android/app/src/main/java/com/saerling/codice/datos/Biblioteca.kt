@@ -37,6 +37,10 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     val carpetaPapelera = File(raiz, "papelera_proyectos")
     private val archivoUltimo = File(raiz, "ultimo_proyecto.txt")
 
+    /** Cuántas veces se cambió de proyecto desde que arrancó la app. */
+    var aperturas = 0
+        private set
+
     private val _actual = MutableStateFlow(abrirInicial())
     val actual: StateFlow<Repositorio> = _actual.asStateFlow()
     val repo: Repositorio get() = _actual.value
@@ -54,15 +58,22 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             viejo.renameTo(File(carpeta, id))
         }
         purgarPapelera()
+        // Restos de un respaldo que se cortó: van sin cifrar.
+        raiz.listFiles { f -> f.name.startsWith("respaldo") && f.name.endsWith(".tmp") }?.forEach { it.delete() }
+        raiz.listFiles { f -> f.isDirectory && f.name.startsWith("importando_") }?.forEach { it.deleteRecursively() }
         val ultimo = archivoUltimo.takeIf { it.exists() }?.readText()?.trim().orEmpty()
-        val dir = File(carpeta, ultimo).takeIf { ultimo.isNotBlank() && File(it, "proyecto.json").exists() }
-            ?: carpeta.listFiles { f -> File(f, "proyecto.json").exists() }?.maxByOrNull { it.lastModified() }
+        val dir = File(carpeta, ultimo).takeIf { ultimo.isNotBlank() && esProyecto(it) }
+            ?: carpeta.listFiles { f -> esProyecto(f) }?.maxByOrNull { it.lastModified() }
         if (dir != null) return Repositorio(dir, alcance, almacen)
         // Primera vez: proyecto de ejemplo (la bienvenida deja elegir otra cosa).
         val id = Texto.nuevoId()
         archivoUltimo.writeText(id)
         return Repositorio(File(carpeta, id), alcance, almacen) { Demo.crear().let { (p, t) -> p.copy(id = id) to t } }
     }
+
+    private fun esProyecto(dir: File) = File(dir, "proyecto.json").exists() || Repositorio.hayRestos(dir)
+
+    private fun abrirRepo(r: Repositorio) { aperturas++; _actual.value = r; _version.value++ }
 
     private fun idDe(dir: File): String? {
         val txt = almacen.leer(File(dir, "proyecto.json")) ?: return null
@@ -71,14 +82,13 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     }
 
     fun lista(): List<ResumenProyecto> =
-        carpeta.listFiles { f -> File(f, "proyecto.json").exists() }.orEmpty().map { resumen(it) ?: ilegible(it) }.sortedByDescending { it.modificado }
+        carpeta.listFiles { f -> esProyecto(f) }.orEmpty().map { resumen(it) ?: ilegible(it) }.sortedByDescending { it.modificado }
 
     private fun ilegible(dir: File) = ResumenProyecto(dir.name, "Proyecto que no se pudo leer", 0, 0, null, File(dir, "proyecto.json").lastModified(), false, ilegible = true)
 
     private fun resumen(dir: File, borrado: Long = 0): ResumenProyecto? = runCatching {
         val p = if (dir == repo.base) repo.actual.also { check(!repo.ilegible) } else {
-            @Suppress("UNCHECKED_CAST")
-            Serializacion.desdeMapa(Json.parse(almacen.leer(File(dir, "proyecto.json"))!!) as Map<String, Any?>)
+            Repositorio.leerProyecto(File(dir, "proyecto.json"), almacen)!!
         }
         ResumenProyecto(
             id = dir.name.substringBefore("__"), titulo = p.titulo, palabras = p.palabrasTotales, historias = p.historias.size,
@@ -90,18 +100,16 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
     fun abrir(id: String) {
         if (repo.base.name == id) return
         val dir = File(carpeta, id)
-        if (!File(dir, "proyecto.json").exists()) return
+        if (!esProyecto(dir)) return
         repo.guardarAhora()
         archivoUltimo.writeText(id)
-        _actual.value = Repositorio(dir, alcance, almacen)
-        _version.value++
+        abrirRepo(Repositorio(dir, alcance, almacen))
     }
 
     /** Vuelve a leer del disco el proyecto abierto (reintentar uno que no se pudo leer). */
     fun reabrir() {
         repo.guardarAhora()
-        _actual.value = Repositorio(repo.base, alcance, almacen)
-        _version.value++
+        abrirRepo(Repositorio(repo.base, alcance, almacen))
     }
 
     fun crear(titulo: String, abrirlo: Boolean = true): String {
@@ -130,18 +138,21 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             val otro = lista().firstOrNull { !it.ilegible }?.id
             if (otro != null) {
                 archivoUltimo.writeText(otro)
-                _actual.value = Repositorio(File(carpeta, otro), alcance, almacen)
+                abrirRepo(Repositorio(File(carpeta, otro), alcance, almacen))
             } else {
                 val (p, t) = proyectoVacio("Mi historia")
                 archivoUltimo.writeText(p.id)
-                _actual.value = Repositorio(File(carpeta, p.id), alcance, almacen) { p to t }
+                abrirRepo(Repositorio(File(carpeta, p.id), alcance, almacen) { p to t })
             }
         }
         _version.value++
     }
 
     fun papelera(): List<ResumenProyecto> =
-        carpetaPapelera.listFiles().orEmpty().mapNotNull { d -> resumen(d, d.name.substringAfter("__").toLongOrNull() ?: 0L) }.sortedByDescending { it.borrado }
+        carpetaPapelera.listFiles().orEmpty().map { d ->
+            val momento = d.name.substringAfter("__").toLongOrNull() ?: 0L
+            resumen(d, momento) ?: ilegible(d).copy(id = d.name.substringBefore("__"), borrado = momento)
+        }.sortedByDescending { it.borrado }
 
     fun restaurarProyecto(id: String) {
         val d = carpetaPapelera.listFiles().orEmpty().firstOrNull { it.name.substringBefore("__") == id } ?: return
@@ -157,7 +168,8 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
 
     private fun purgarPapelera() {
         val limite = System.currentTimeMillis() - 30L * 24 * 3600 * 1000
-        carpetaPapelera.listFiles().orEmpty().filter { (it.name.substringAfter("__").toLongOrNull() ?: 0L) < limite }.forEach { it.deleteRecursively() }
+        // Uno que no se puede leer no se borra solo: puede que mañana sí se lea.
+        carpetaPapelera.listFiles().orEmpty().filter { (it.name.substringAfter("__").toLongOrNull() ?: 0L) < limite && Repositorio.leerProyecto(File(it, "proyecto.json"), almacen) != null }.forEach { it.deleteRecursively() }
     }
 
     // ---------------- Respaldos .codice (ZIP en claro, portable) ----------------
@@ -168,6 +180,21 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         // Primero entero aparte: si algo no se puede leer, no se toca el respaldo que ya hubiera en el destino.
         val tmp = File.createTempFile("respaldo", ".tmp", raiz)
         try { escribirRespaldo(dir, tmp.outputStream().buffered()); tmp.inputStream().use { it.copyTo(salida) }; salida.flush() } finally { tmp.delete() }
+    }
+
+    /** Todos los proyectos que se pueden leer en un solo archivo: un .codice con un .codice por proyecto. Devuelve cuántos. */
+    fun exportarTodo(salida: OutputStream): Int {
+        var n = 0
+        ZipOutputStream(salida).use { zip ->
+            zip.putNextEntry(ZipEntry("codice.txt")); zip.write("Copia de todos los proyectos de Códice · formato 2\n".toByteArray()); zip.closeEntry()
+            for (r in lista().filter { !it.ilegible }) {
+                zip.putNextEntry(ZipEntry("${r.id}.codice"))
+                exportarRespaldo(r.id, object : java.io.FilterOutputStream(zip) { override fun close() = Unit; override fun write(b: ByteArray, o: Int, l: Int) = zip.write(b, o, l) })
+                zip.closeEntry()
+                n++
+            }
+        }
+        return n
     }
 
     private fun escribirRespaldo(dir: File, salida: OutputStream) {
@@ -193,8 +220,16 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
 
     /** Restaura un respaldo como proyecto nuevo (si ya existe ese id, queda como copia). Devuelve el id. */
     fun importarRespaldo(entrada: InputStream, abrirlo: Boolean = true): String {
-        val tmp = File(raiz, "importando_${System.currentTimeMillis()}")
+        val tmp = File(raiz, "importando_${System.nanoTime()}")
         descomprimir(entrada, tmp, almacen)
+        // La copia de todos los proyectos: se abre cada uno.
+        val varios = tmp.listFiles { f -> f.extension == "codice" }.orEmpty()
+        if (varios.isNotEmpty() && !File(tmp, "proyecto.json").exists()) try {
+            val ids = varios.map { f -> f.inputStream().use { importarRespaldo(it, abrirlo = false) } }
+            if (abrirlo) abrir(ids.first())
+            return ids.first()
+        } finally { tmp.deleteRecursively() }
+        if (!File(tmp, "proyecto.json").exists()) tmp.deleteRecursively()
         require(File(tmp, "proyecto.json").exists()) { "El archivo no es un respaldo de Códice." }
         if (Repositorio(tmp, alcance, almacen).ilegible) { tmp.deleteRecursively(); error("el respaldo está dañado") }
         File(tmp, Repositorio.ANTERIOR).delete()

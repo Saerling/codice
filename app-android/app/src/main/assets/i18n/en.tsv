@@ -677,3 +677,8 @@ Empezar uno nuevo	Start a new one
 Este se queda en Proyectos; puedes volver a él cuando quieras.	This one stays in Projects; you can come back to it anytime.
 Recuperé tu proyecto	I recovered your project
 El archivo principal estaba dañado y usé la copia de la última vez que lo abriste. Tus textos están completos. Mira si falta algún cambio reciente en capítulos o fichas; si hay un capítulo «Escenas recuperadas», ahí quedó lo que no supe dónde iba.	The main file was damaged, so I used the copy from the last time you opened it. Your texts are complete. Check whether any recent change to chapters or entries is missing; if there is a chapter called “Escenas recuperadas”, that's where I put what I couldn't place.
+Y en {} escenas más.	And in {} more scenes.
+No se pudo guardar el respaldo: {}	Couldn't save the backup: {}
+no se pudo abrir el archivo	the file couldn't be opened
+el respaldo está dañado	the backup is damaged
+hay textos que no se pueden leer con la clave de este equipo	some texts can't be read with this device's key
