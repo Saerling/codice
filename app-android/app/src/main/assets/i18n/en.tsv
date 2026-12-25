@@ -682,3 +682,25 @@ No se pudo guardar el respaldo: {}	Couldn't save the backup: {}
 no se pudo abrir el archivo	the file couldn't be opened
 el respaldo está dañado	the backup is damaged
 hay textos que no se pueden leer con la clave de este equipo	some texts can't be read with this device's key
+Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo	Uses its own Spanish dictionary, offline; it doesn't flag names from your world
+En tu Google Drive	In your Google Drive
+Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.	A copy of all your projects in your Drive, with no extra account. The phone's file picker opens: tap the menu at the top left, choose Drive and save. From then on it updates by itself as you write. It is not encrypted, so you can open it on another device: your Google account protects it.
+Elegir dónde en Drive	Choose where in Drive
+Última copia	Last copy
+Todavía sin copiar	Not copied yet
+Se reescribe sola al salir de la app o cada pocas horas, si cambiaste algo. Para recuperarla en otro teléfono, usa Restaurar y ábrela desde Drive.	It rewrites itself when you leave the app or every few hours, if something changed. To recover it on another phone, use Restore and open it from Drive.
+Copiando…	Copying…
+Copiar ahora	Copy now
+Cambiar de sitio	Change location
+Dejar de copiar	Stop copying
+Copia al día: 1 proyecto.	Copy up to date: 1 project.
+Copia al día: {} proyectos.	Copy up to date: {} projects.
+No se pudo copiar: {}	Couldn't copy: {}
+Elige primero dónde guardarla.	Choose where to save it first.
+Se perdió el permiso para escribir esa copia. Elige otra vez dónde guardarla.	Permission to write that copy was lost. Choose again where to save it.
+la copia quedó incompleta	the copy is incomplete
+Mis palabras	My words
+Toca una para quitarla de tu diccionario.	Tap one to remove it from your dictionary.
+Cada día, una copia de todos tus proyectos en la carpeta que elijas (del teléfono o de la tarjeta SD). Se guardan las 7 más recientes.	Every day, a copy of all your projects in the folder you choose (on the phone or SD card). The 7 most recent are kept.
+La copia se quedó como estaba, porque no se puede leer: {}.	The copy was left as it was, because this can't be read: {}.
+Proyectos restaurados, menos {} que venían dañados.	Projects restored, except {} that were damaged.

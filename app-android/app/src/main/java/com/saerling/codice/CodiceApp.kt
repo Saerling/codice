@@ -69,6 +69,9 @@ open class CodiceApp : Application() {
         motor = MotorLocal(this)
         modelos = GestorModelo(this, alcance)
         musa = Musa({ biblioteca.repo }, motor, Prompts { nombre -> assets.open("prompts/$nombre").bufferedReader().use { it.readText() } })
+        CopiaNube.limpiar(this)
+        // Una copia que se cortó a medias se repite al abrir.
+        if (preferencias.actual.nubeAMedias) alcance.launch { CopiaNube.siHaceFalta(this@CodiceApp, 60) }
         TrabajoMusa.programar(this)
         TrabajoRespaldo.programar(this, preferencias.actual.respaldoAuto || preferencias.actual.carpetaSync.isNotBlank() || CopiaNube.activa(this))
     }

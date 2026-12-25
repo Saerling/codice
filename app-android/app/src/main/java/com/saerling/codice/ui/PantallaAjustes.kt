@@ -52,6 +52,10 @@ fun PantallaAjustes(nav: Navegador) {
     var resumen by remember { mutableStateOf(pr.resumen) }
     var autor by remember { mutableStateOf(pr.autor) }
     var muletillas by remember { mutableStateOf(pr.ajustes.muletillas.joinToString(", ")) }
+    var misPalabras by remember { mutableStateOf(false) }
+    if (misPalabras) DialogoElegir(t("Mis palabras"), prefs.diccionario.sortedBy { it.lowercase() }, { it }, { misPalabras = false }, extra = {
+        Text("Toca una para quitarla de tu diccionario.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(bottom = 6.dp))
+    }) { w -> a.preferencias.cambiar { it.copy(diccionario = it.diccionario - w) } }
     val nivel = if (pr.ajustes.iaApagada) 0 else if (pr.ajustes.modoTaller) 2 else 1
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -87,9 +91,9 @@ fun PantallaAjustes(nav: Navegador) {
 
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Escritura"), Modifier.padding(bottom = 4.dp))
-            FilaInterruptor(t("Corrector ortográfico"), t("Usa el del teclado, sin conexión; no marca los nombres de tu mundo"), Iconos.corrector, prefs.corrector) { v -> a.preferencias.cambiar { it.copy(corrector = v) } }
+            FilaInterruptor(t("Corrector ortográfico"), t("Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo"), Iconos.corrector, prefs.corrector) { v -> a.preferencias.cambiar { it.copy(corrector = v) } }
+            if (prefs.diccionario.isNotEmpty()) FilaIr(Iconos.libro, t("Mis palabras"), "${prefs.diccionario.size}") { misPalabras = true }
             FilaInterruptor(t("Colorear diálogos"), t("Cada personaje con su color en el editor"), Iconos.dialogo, prefs.colorDialogos) { v -> a.preferencias.cambiar { it.copy(colorDialogos = v) } }
-            if (prefs.diccionario.isNotEmpty()) Text("${t("Diccionario personal")}: ${prefs.diccionario.joinToString()}", style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.clickable { a.preferencias.cambiar { it.copy(diccionario = emptyList()) } })
             Spacer(Modifier.height(6.dp))
             Campo(muletillas, { muletillas = it }, t("Muletillas que marca el editor, separadas por comas"), Modifier.fillMaxWidth(), unaLinea = false)
             Spacer(Modifier.height(8.dp))
@@ -131,7 +135,7 @@ fun PantallaAjustes(nav: Navegador) {
         TarjetaActualizaciones()
 
         Text(
-            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA)",
+            "Códice ${Actualizador.nombreInstalado(LocalContext.current)} · Geist, Instrument Serif, Inter, Literata y fuentes del editor (SIL OFL 1.1) · Gemma 4 (Apache 2.0) · Wikipedia (CC BY-SA) · Diccionario del corrector: RLA-ES (MPL 1.1) con las palabras más comunes de wordfreq (CC BY-SA 4.0)",
             style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 6.dp), traducir = false,
         )
     }

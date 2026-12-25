@@ -130,6 +130,19 @@ fun rememberCrearArchivo(mime: String, alCrear: (Uri) -> Unit): (String) -> Unit
     return { nombre -> lanzador.launch(nombre) }
 }
 
+/** Crea un archivo donde elijas (Drive incluido) y conserva el permiso para reescribirlo solo después. */
+@Composable
+fun rememberCrearArchivoFijo(alCrear: (Uri) -> Unit): (String) -> Unit {
+    val ctx = LocalContext.current
+    val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) {
+            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            alCrear(uri)
+        }
+    }
+    return { nombre -> lanzador.launch(nombre) }
+}
+
 /** Elige una carpeta y conserva el permiso para escribir en ella después (respaldo y sync). */
 @Composable
 fun rememberElegirCarpeta(alElegir: (Uri) -> Unit): () -> Unit {

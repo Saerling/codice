@@ -64,6 +64,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -441,9 +442,10 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             }
 
             if (errorEnCursor != null) {
+                val sugerencias by produceState(errorEnCursor.sugerencias, errorEnCursor.palabra) { value = errorEnCursor.sugerencias; value = corrector.sugerencias(errorEnCursor) }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Iconos.corrector, null, tint = p.rojo, modifier = Modifier.size(16.dp))
-                    errorEnCursor.sugerencias.forEach { s -> Chip(s, TonoChip.ACENTO) { poner(reemplazar(valor, errorEnCursor.inicio, errorEnCursor.fin, s), suelto = true) } }
+                    sugerencias.forEach { s -> Chip(s, TonoChip.ACENTO) { poner(reemplazar(valor, errorEnCursor.inicio, errorEnCursor.fin, s), suelto = true) } }
                     Chip(t("Añadir al diccionario")) { a.preferencias.cambiar { it.copy(diccionario = (it.diccionario + errorEnCursor.palabra).distinct()) } }
                 }
             } else if (!foco && (dialogoEnCursor != null || fichaEnCursor != null)) {

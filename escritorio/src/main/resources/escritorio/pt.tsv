@@ -1,4 +1,4 @@
-Usa el del teclado, sin conexión; no marca los nombres de tu mundo	Usa o Hunspell, sem conexão; não marca os nomes do seu mundo
+Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo	Usa o Hunspell, sem conexão; não marca os nomes do seu mundo
 AES-256, la clave no sale del teléfono	AES-256, com a chave no chaveiro da sua sessão
 AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.	AES-256 com uma chave que nunca sai deste computador. Os backups .codice não são cifrados para que você possa abri-los em outro dispositivo.
 Celular y tablet sin cuenta	PC, celular e tablet sem conta
@@ -23,3 +23,6 @@ Salir	Sair
 También puedes soltar archivos sobre la ventana y volver con el botón lateral del ratón.	Você também pode soltar arquivos na janela e voltar com o botão lateral do mouse.
 Leyendo tu letra…	Lendo sua letra…
 Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.	Aproxime com a roda, arraste para mover e clique num personagem para abrir a ficha.
+En tu Google Drive	Numa pasta da sua nuvem
+Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.	Uma cópia de todos os seus projetos num só arquivo. Salve-a numa pasta que já suba para a sua nuvem (a do Google Drive em Arquivos, Nextcloud, Dropbox). Daí em diante ela se atualiza sozinha quando você escreve. Vai sem criptografia, para que você possa abri-la em outro aparelho.
+Elegir dónde en Drive	Escolher onde

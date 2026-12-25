@@ -41,6 +41,7 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import com.saerling.codice.CodiceApp
 import com.saerling.codice.datos.CifradorKeystore
+import com.saerling.codice.trabajo.CopiaNube
 import com.saerling.codice.trabajo.Respaldos
 import com.saerling.codice.ui.Acciones
 import com.saerling.codice.ui.AppRaiz
@@ -190,6 +191,7 @@ fun main(args: Array<String>) {
     guardarTodo(app)
     UnaSola.cerrando()
     if (app.preferencias.actual.carpetaSync.isNotBlank()) runBlocking { withTimeoutOrNull(20_000) { runCatching { Respaldos.sincronizar(app) } } }
+    runBlocking { withTimeoutOrNull(20_000) { CopiaNube.siHaceFalta(app, 0) } }
     app.motor.liberar()
     exitProcess(0)
 }

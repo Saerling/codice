@@ -34,6 +34,10 @@ data class Prefs(
     /** La copia en la nube (ver trabajo/CopiaNube.kt): un archivo que se reescribe, o la cuenta de Google. */
     val archivoNube: String = "",
     val ultimaNube: Long = 0,
+    /** Por qué falló la última vez; vacío si salió bien. */
+    val falloNube: String = "",
+    /** Se empezó a escribir y no consta que acabara: se repite cuanto antes. */
+    val nubeAMedias: Boolean = false,
     val driveActivo: Boolean = false,
     val ultimaDrive: Long = 0,
     val bienvenidaVista: Boolean = false,
@@ -61,7 +65,7 @@ class Preferencias(private val archivo: File) {
             cifrado = m.logico("cifrado", true), respaldoAuto = m.logico("respaldoAuto"), carpetaRespaldo = m.texto("carpetaRespaldo"),
             carpetaSync = m.texto("carpetaSync"), ultimaSync = m.decimal("ultimaSync").toLong(),
             syncDe = (m["syncDe"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Number)?.let { "$k" to it.toLong() } }.toMap(),
-            archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
+            archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), falloNube = m.texto("falloNube"), nubeAMedias = m.logico("nubeAMedias"), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
             bienvenidaVista = m.logico("bienvenidaVista"), colorDialogos = m.logico("colorDialogos", true),
         )
     }
@@ -78,7 +82,7 @@ class Preferencias(private val archivo: File) {
                     "fuenteInterfaz" to p.fuenteInterfaz, "idioma" to p.idioma, "corrector" to p.corrector, "diccionario" to p.diccionario,
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,
                     "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "syncDe" to p.syncDe,
-                    "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
+                    "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "falloNube" to p.falloNube, "nubeAMedias" to p.nubeAMedias, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
                     "colorDialogos" to p.colorDialogos,
                 ),
                 bonito = true,

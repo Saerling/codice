@@ -159,6 +159,8 @@ class Ortografia(entrada: InputStream) {
                 if (linea.isNotBlank() && !linea.trimStart().startsWith("![")) for (m in Texto.palabra.findAll(linea)) {
                     val w = m.value
                     if (w.length < 2 || w.any { it.isDigit() }) continue
+                    // Tildes sueltas (texto pegado de un Mac): no se puede juzgar la palabra partida.
+                    if (w.any(::suelta) || linea.getOrNull(m.range.last + 1)?.let(::suelta) == true || linea.getOrNull(m.range.first - 1)?.let(::suelta) == true) continue
                     if (vistas.getOrPut(w) { dic.conoce(w) }) continue
                     if (w[0].isUpperCase() && !empiezaFrase(linea, m.range.first)) continue
                     if (Texto.normalizar(w) in ignorar) continue
@@ -168,6 +170,8 @@ class Ortografia(entrada: InputStream) {
             }
             return res
         }
+
+        private fun suelta(c: Char) = c in '\u0300'..'\u036F'
 
         private fun empiezaFrase(l: String, i: Int): Boolean {
             var j = i - 1

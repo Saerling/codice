@@ -1,5 +1,5 @@
 # Palabras del celular que en el PC son otras: «texto original<TAB>texto en el PC».
-Usa el del teclado, sin conexión; no marca los nombres de tu mundo	Con Hunspell, sin conexión; no marca los nombres de tu mundo
+Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo	Con Hunspell, sin conexión; no marca los nombres de tu mundo
 AES-256, la clave no sale del teléfono	AES-256, con la clave en el llavero de tu sesión
 AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.	AES-256 con una clave que nunca sale de este equipo. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.
 Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en otro teléfono para seguir allí.	Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en el celular o en otro PC para seguir allí.
@@ -18,3 +18,6 @@ Ancho del texto en tablet	Ancho del texto
 Permite a Códice instalar apps y vuelve a tocar el botón.	Este Códice no se instaló con el paquete de Fedora: descárgalo desde la página que acabo de abrir.
 Descargada. Confirma la instalación.	Descargada. Escribe tu contraseña en la ventana del sistema.
 Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.	Acerca con la rueda, arrastra para mover y haz clic en un personaje para abrir su ficha.
+En tu Google Drive	En una carpeta de tu nube
+Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.	Una copia de todos tus proyectos en un solo archivo. Guárdala en una carpeta que ya suba a tu nube (la de Google Drive en Archivos, Nextcloud, Dropbox). Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo.
+Elegir dónde en Drive	Elegir dónde

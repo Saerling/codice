@@ -1,4 +1,4 @@
-Usa el del teclado, sin conexión; no marca los nombres de tu mundo	Uses Hunspell, offline; ignores the names of your world
+Con su propio diccionario de español, sin conexión; no marca los nombres de tu mundo	Uses Hunspell, offline; ignores the names of your world
 AES-256, la clave no sale del teléfono	AES-256, key kept in your session keyring
 AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo.	AES-256 with a key that never leaves this computer. .codice backups are not encrypted so you can open them on another device.
 Celular y tablet sin cuenta	PC, phone and tablet, no account
@@ -31,3 +31,6 @@ También puedes soltar archivos sobre la ventana y volver con el botón lateral 
 Leyendo tu letra…	Reading your handwriting…
 Para leer tu letra, descarga el modelo en Musa › Modelo.	To read your handwriting, download the model in Muse › Model.
 Pellizca para acercar, arrastra para mover y toca un personaje para abrir su ficha.	Zoom with the wheel, drag to move and click a character to open their profile.
+En tu Google Drive	In a folder of your cloud
+Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.	A copy of all your projects in a single file. Save it in a folder that already syncs to your cloud (Google Drive in Files, Nextcloud, Dropbox). From then on it updates by itself as you write. It is not encrypted, so you can open it on another device.
+Elegir dónde en Drive	Choose where

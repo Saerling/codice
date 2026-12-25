@@ -41,7 +41,7 @@ internal fun PantallaIlegible() {
     var nombre by remember { mutableStateOf(false) }
     val restaurar = rememberAbrirArchivo { uri ->
         alcance.launch(Dispatchers.IO) {
-            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar("Proyecto restaurado.") }
+            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar(a.biblioteca.mensajeRestaurado()) }
             catch (e: Exception) { a.avisar("No se pudo restaurar: ${e.message}") }
         }
     }

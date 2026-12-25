@@ -182,12 +182,17 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         try { escribirRespaldo(dir, tmp.outputStream().buffered()); tmp.inputStream().use { it.copyTo(salida) }; salida.flush() } finally { tmp.delete() }
     }
 
-    /** Todos los proyectos que se pueden leer en un solo archivo: un .codice con un .codice por proyecto. Devuelve cuántos. */
+    /** Hay proyectos que no se pueden leer: copiar solo los demás taparía una copia que quizá sí los tiene. */
+    class CopiaIncompleta(val titulos: List<String>) : Exception(titulos.joinToString())
+
+    /** Todos los proyectos en un solo archivo: un .codice con un .codice por proyecto. Todos o ninguno. Devuelve cuántos. */
     fun exportarTodo(salida: OutputStream): Int {
         var n = 0
+        val todos = lista()
+        if (todos.isEmpty() || todos.any { it.ilegible }) throw CopiaIncompleta(todos.filter { it.ilegible }.map { it.titulo })
         ZipOutputStream(salida).use { zip ->
             zip.putNextEntry(ZipEntry("codice.txt")); zip.write("Copia de todos los proyectos de Códice · formato 2\n".toByteArray()); zip.closeEntry()
-            for (r in lista().filter { !it.ilegible }) {
+            for (r in todos) {
                 zip.putNextEntry(ZipEntry("${r.id}.codice"))
                 exportarRespaldo(r.id, object : java.io.FilterOutputStream(zip) { override fun close() = Unit; override fun write(b: ByteArray, o: Int, l: Int) = zip.write(b, o, l) })
                 zip.closeEntry()
@@ -218,14 +223,23 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         }
     }
 
+    /** De la última copia restaurada, cuántos proyectos venían dañados. Los demás sí entraron. */
+    var danadosAlRestaurar = 0
+        private set
+
+    fun mensajeRestaurado() = if (danadosAlRestaurar > 0) "Proyectos restaurados, menos $danadosAlRestaurar que venían dañados." else "Proyecto restaurado."
+
     /** Restaura un respaldo como proyecto nuevo (si ya existe ese id, queda como copia). Devuelve el id. */
     fun importarRespaldo(entrada: InputStream, abrirlo: Boolean = true): String {
+        danadosAlRestaurar = 0
         val tmp = File(raiz, "importando_${System.nanoTime()}")
         descomprimir(entrada, tmp, almacen)
         // La copia de todos los proyectos: se abre cada uno.
         val varios = tmp.listFiles { f -> f.extension == "codice" }.orEmpty()
         if (varios.isNotEmpty() && !File(tmp, "proyecto.json").exists()) try {
-            val ids = varios.map { f -> f.inputStream().use { importarRespaldo(it, abrirlo = false) } }
+            val ids = varios.mapNotNull { f -> runCatching { f.inputStream().use { importarRespaldo(it, abrirlo = false) } }.getOrNull() }
+            danadosAlRestaurar = varios.size - ids.size
+            check(ids.isNotEmpty()) { "el respaldo está dañado" }
             if (abrirlo) abrir(ids.first())
             return ids.first()
         } finally { tmp.deleteRecursively() }

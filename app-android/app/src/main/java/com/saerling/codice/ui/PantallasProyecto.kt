@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.datos.ResumenProyecto
+import com.saerling.codice.trabajo.CopiaNube
 import com.saerling.codice.trabajo.Respaldos
 import com.saerling.codice.trabajo.TrabajoRespaldo
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,7 @@ fun PantallaBiblioteca(nav: Navegador) {
     }
     val restaurar = rememberAbrirArchivo { uri ->
         alcance.launch(Dispatchers.IO) {
-            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar("Proyecto restaurado.") }
+            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar(a.biblioteca.mensajeRestaurado()) }
             catch (e: Exception) { a.avisar("No se pudo restaurar: ${e.message}") }
         }
     }
@@ -351,7 +352,7 @@ fun PantallaRespaldos(nav: Navegador) {
     }
     val restaurar = rememberAbrirArchivo { uri ->
         alcance.launch(Dispatchers.IO) {
-            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar("Proyecto restaurado.") }
+            try { a.contentResolver.openInputStream(uri)?.use { a.biblioteca.importarRespaldo(it) }; a.avisar(a.biblioteca.mensajeRestaurado()) }
             catch (e: Exception) { a.avisar("No se pudo restaurar: ${e.message}") }
         }
     }
@@ -377,11 +378,12 @@ fun PantallaRespaldos(nav: Navegador) {
                 Boton(t("Restaurar"), icono = Iconos.importar) { restaurar() }
             }
         }
+        TarjetaNube()
         Tarjeta(Modifier.fillMaxWidth()) {
             Etiqueta(t("Respaldo automático"), Modifier.padding(bottom = 4.dp))
-            Text("Cada día, una copia de todos tus proyectos en la carpeta que elijas (puede ser Google Drive, OneDrive o la tarjeta SD). Se guardan las 7 más recientes.", style = Tipo.pequeno, color = p.tenue)
+            Text("Cada día, una copia de todos tus proyectos en la carpeta que elijas (del teléfono o de la tarjeta SD). Se guardan las 7 más recientes.", style = Tipo.pequeno, color = p.tenue)
             FilaInterruptor(t("Activado"), if (prefs.carpetaRespaldo.isBlank()) t("Sin carpeta") else t("Carpeta elegida"), Iconos.nube, prefs.respaldoAuto && prefs.carpetaRespaldo.isNotBlank()) { v ->
-                if (v && prefs.carpetaRespaldo.isBlank()) carpetaRespaldo() else { a.preferencias.cambiar { it.copy(respaldoAuto = v) }; TrabajoRespaldo.programar(a, v || prefs.carpetaSync.isNotBlank()) }
+                if (v && prefs.carpetaRespaldo.isBlank()) carpetaRespaldo() else { a.preferencias.cambiar { it.copy(respaldoAuto = v) }; TrabajoRespaldo.programar(a, v || prefs.carpetaSync.isNotBlank() || prefs.archivoNube.isNotBlank()) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Boton(t("Elegir carpeta"), pequeno = true, icono = Iconos.carpeta) { carpetaRespaldo() }
@@ -408,6 +410,44 @@ fun PantallaRespaldos(nav: Navegador) {
             Etiqueta(t("Privacidad"), Modifier.padding(bottom = 4.dp))
             FilaInterruptor(t("Cifrar mis textos"), t("AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo."), Iconos.candado, prefs.cifrado) { a.cambiarCifrado(it) }
             Text("Sin cuentas, sin anuncios y sin rastreadores. Internet solo se usa si tú lo pides: descargar el modelo, Wikipedia, portadas de canciones, actualizaciones y la carpeta de sincronización.", style = Tipo.pequeno, color = p.tenue)
+        }
+    }
+}
+
+/** La copia que vive en tu Google Drive: se elige una vez y se reescribe sola. */
+@Composable
+private fun TarjetaNube() {
+    val a = app()
+    val p = nord
+    val alcance = rememberCoroutineScope()
+    val prefs by a.preferencias.prefs.collectAsState()
+    var trabajando by remember { mutableStateOf(false) }
+    fun copiar() { if (!trabajando) { trabajando = true; alcance.launch { a.avisar(CopiaNube.archivo(a)); trabajando = false } } }
+    val elegir = rememberCrearArchivoFijo { uri ->
+        a.preferencias.cambiar { it.copy(archivoNube = uri.toString(), ultimaNube = 0, falloNube = "", nubeAMedias = false) }
+        TrabajoRespaldo.programar(a, true)
+        copiar()
+    }
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Etiqueta(t("En tu Google Drive"), Modifier.padding(bottom = 4.dp))
+        if (prefs.archivoNube.isBlank()) {
+            Text("Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.", style = Tipo.pequeno, color = p.tenue)
+            Spacer(Modifier.height(10.dp))
+            Boton(t("Elegir dónde en Drive"), principal = true, icono = Iconos.nube) { elegir("Codice - copia.codice") }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val bien = prefs.ultimaNube > 0 && prefs.falloNube.isEmpty()
+                Icon(if (bien) Iconos.ok else Iconos.reloj, null, tint = if (bien) p.verde else p.tenue, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (prefs.ultimaNube > 0) "${t("Última copia")}: ${fecha(prefs.ultimaNube)}" else t("Todavía sin copiar"), style = Tipo.cuerpo, color = p.texto, traducir = false)
+            }
+            if (prefs.falloNube.isNotEmpty()) Text(prefs.falloNube, style = Tipo.pequeno, color = p.rojo, modifier = Modifier.padding(top = 4.dp))
+            Text("Se reescribe sola al salir de la app o cada pocas horas, si cambiaste algo. Para recuperarla en otro teléfono, usa Restaurar y ábrela desde Drive.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Boton(if (trabajando) t("Copiando…") else t("Copiar ahora"), principal = true, pequeno = true, icono = Iconos.nube, habilitado = !trabajando) { copiar() }
+                Boton(t("Cambiar de sitio"), pequeno = true, habilitado = !trabajando) { elegir("Codice - copia.codice") }
+                Boton(t("Dejar de copiar"), pequeno = true) { a.preferencias.cambiar { it.copy(archivoNube = "", ultimaNube = 0, falloNube = "", nubeAMedias = false) } }
+            }
         }
     }
 }

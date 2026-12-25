@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.saerling.codice.trabajo.CopiaNube
 import com.saerling.codice.trabajo.Respaldos
 import com.saerling.codice.ui.AppRaiz
 import kotlinx.coroutines.launch
@@ -31,5 +32,7 @@ class MainActivity : ComponentActivity() {
         com.saerling.codice.ui.EditorAbierto.guardarTodo()
         app.repo.guardarAhora()
         if (app.preferencias.actual.carpetaSync.isNotBlank()) app.alcance.launch { runCatching { Respaldos.sincronizar(app) } }
+        // La copia en tu Drive, si cambiaste algo y la última tiene más de una hora.
+        if (CopiaNube.activa(app)) app.alcance.launch { CopiaNube.siHaceFalta(app, 60) }
     }
 }

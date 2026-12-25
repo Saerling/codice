@@ -79,6 +79,9 @@ class Corrector(ctx: Context) {
         }
     }
 
+    /** Hunspell ya las da al revisar. */
+    suspend fun sugerencias(e: Error): List<String> = e.sugerencias
+
     fun cerrar() { proceso?.destroy(); proceso = null }
 
     companion object {

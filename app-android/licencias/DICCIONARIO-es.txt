@@ -1,0 +1,10 @@
+El corrector de Códice usa app/src/main/assets/es.dic, hecho con app-android/diccionario/hacer.py a partir de dos obras:
+
+1. Las palabras: diccionarios de español RLA-ES 2.8 (España, Colombia, México y Argentina), de Santiago Bosio y colaboradores.
+   https://github.com/sbosio/rla-es — licencia triple GPL 3+ / LGPL 3+ / MPL 1.1+. Aquí se usan bajo la MPL.
+2. El nivel de 0 a 3 de cada palabra (lo común que es): sacado de wordfreq 3.1.1, de Robyn Speer.
+   https://github.com/rspeer/wordfreq — datos CC BY-SA 4.0. Cambio hecho: sus frecuencias se agrupan en cuatro niveles.
+   https://creativecommons.org/licenses/by-sa/4.0/
+
+es.dic se distribuye bajo esas mismas condiciones: las palabras, MPL 1.1; los niveles, CC BY-SA 4.0. El resto de la app no
+cambia de licencia por usarlo.

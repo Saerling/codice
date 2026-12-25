@@ -3,7 +3,9 @@ package com.saerling.codice.trabajo
 import android.content.Context
 import android.net.Uri
 import com.saerling.codice.CodiceApp
+import com.saerling.codice.datos.Biblioteca
 import com.saerling.codice.datos.Drive
+import com.saerling.codice.datos.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,7 +29,12 @@ object CopiaNube {
     suspend fun siHaceFalta(app: CodiceApp, minutos: Int) {
         val p = app.preferencias.actual
         val ahora = System.currentTimeMillis()
-        if (p.archivoNube.isNotBlank() && ahora - p.ultimaNube > minutos * 60_000L && hayCambios(app, p.ultimaNube)) runCatching { archivo(app) }
+        if (p.archivoNube.isNotBlank() && (p.nubeAMedias || ahora - p.ultimaNube > minutos * 60_000L && hayCambios(app, p.ultimaNube))) {
+            val r = runCatching { archivo(app) }.getOrElse { "No se pudo copiar: ${it.message}" }
+            // El mismo fallo se dice una vez; mientras dure, se ve en Respaldos.
+            val fallo = app.preferencias.actual.falloNube
+            if (fallo.isNotEmpty() && fallo != p.falloNube) app.avisar(r)
+        }
         if (p.driveActivo && ahora - p.ultimaDrive > minutos * 60_000L && hayCambios(app, p.ultimaDrive)) runCatching { drive(app) }
     }
 
@@ -41,30 +48,42 @@ object CopiaNube {
     /** Reescribe el archivo elegido y lo vuelve a leer para comprobar que quedó entero. Devuelve qué decir. */
     suspend fun archivo(app: CodiceApp): String = withContext(Dispatchers.IO) {
         cerrojo.withLock {
-            val uri = app.preferencias.actual.archivoNube.takeIf { it.isNotBlank() }?.let { Uri.parse(it) } ?: return@withLock "Elige primero dónde guardarla."
+            val destino = app.preferencias.actual.archivoNube.ifBlank { return@withLock "Elige primero dónde guardarla." }
+            val uri = Uri.parse(destino)
             val ahora = System.currentTimeMillis()
-            val tmp = File(app.cacheDir, "copia_$ahora.codice")
+            val tmp = File(app.cacheDir, "$TEMPORAL$ahora.codice")
+            // Si entretanto elegiste otro sitio, lo que pase con este ya no cuenta.
+            fun anotar(cambio: (Prefs) -> Prefs) = app.preferencias.cambiar { if (it.archivoNube == destino) cambio(it) else it }
+            fun fallo(porque: String) = porque.also { anotar { p -> p.copy(falloNube = porque) } }
             try {
+                // Primero entera aquí. Si algo no se puede leer, la copia de antes se queda como está.
                 val n = tmp.outputStream().use { app.biblioteca.exportarTodo(it) }
+                anotar { it.copy(nubeAMedias = true) }
                 (app.contentResolver.openOutputStream(uri, "wt") ?: error("no se pudo abrir el archivo")).use { o -> tmp.inputStream().use { it.copyTo(o) } }
                 check(largo(app, uri) == tmp.length()) { "la copia quedó incompleta" }
-                app.preferencias.cambiar { it.copy(ultimaNube = ahora) }
+                anotar { it.copy(ultimaNube = ahora, falloNube = "", nubeAMedias = false) }
                 if (n == 1) "Copia al día: 1 proyecto." else "Copia al día: $n proyectos."
+            } catch (e: Biblioteca.CopiaIncompleta) {
+                fallo("La copia se quedó como estaba, porque no se puede leer: ${e.message}.")
             } catch (e: SecurityException) {
-                app.preferencias.cambiar { it.copy(archivoNube = "") }
-                "Se perdió el permiso para escribir esa copia. Elige otra vez dónde guardarla."
+                fallo("Se perdió el permiso para escribir esa copia. Elige otra vez dónde guardarla.")
             } catch (e: Exception) {
-                "No se pudo copiar: ${e.message}"
+                fallo("No se pudo copiar: ${e.message}")
             } finally { tmp.delete() }
         }
     }
+
+    /** Copias que se cortaron al prepararlas: van sin cifrar. */
+    fun limpiar(ctx: Context) { ctx.cacheDir.listFiles { f -> f.name.startsWith(TEMPORAL) }?.forEach { it.delete() } }
+
+    private const val TEMPORAL = "copia_nube_"
 
     /** Una copia de hoy por proyecto en la cuenta de Google; se guardan los 7 días más recientes de cada uno. */
     suspend fun drive(app: CodiceApp, d: Drive = Drive { CuentaGoogle.token(app) }): String = withContext(Dispatchers.IO) {
         cerrojo.withLock {
             val ahora = System.currentTimeMillis()
             val hoy = LocalDate.now().toString()
-            val tmp = File(app.cacheDir, "drive_$ahora.codice")
+            val tmp = File(app.cacheDir, "${TEMPORAL}drive_$ahora.codice")
             try {
                 val hay = d.listar()
                 val desde = app.preferencias.actual.ultimaDrive
