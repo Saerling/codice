@@ -14,7 +14,7 @@ El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINO
 
 **Escribir**
 - [x] Negrita y cursiva que se ven, cortes de escena centrados, imágenes en capítulos, pegado con formato
-- [x] Corrector ortográfico (el del teclado, sin conexión) que reconoce los nombres del mundo y tiene diccionario propio
+- [x] Corrector ortográfico con su propio diccionario de español (700 000 formas, sin conexión), que sugiere, reconoce los nombres del mundo y aprende tus palabras
 - [x] Diálogos: quién habla (inciso, turnos o a mano), color por personaje, la Musa resuelve los dudosos
 - [x] POV por escena, escaleta, tablero, orden de capítulos y escenas arrastrando
 - [x] Escritura a mano con lápiz (ML Kit Digital Ink, sin Google Play Services)
@@ -24,6 +24,7 @@ El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINO
 - [x] Importar Word, HTML de AO3, Markdown y texto, varios archivos a la vez y en segundo plano
 - [x] Copiar capítulo o escena en HTML para AO3; exportar DOCX, PDF (A5 o carta), EPUB, HTML, Markdown y texto
 - [x] Certificado de autoría con huella SHA-256
+- [x] Copia de todos los proyectos en un archivo de tu Google Drive, que se actualiza sola
 - [x] Respaldo `.codice` con un toque y restaurar; respaldo automático diario en una carpeta
 - [x] Sincronización sin cuenta entre dispositivos por carpeta compartida, con fusión por escena
 

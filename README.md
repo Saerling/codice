@@ -44,7 +44,7 @@ Para llevar un proyecto de un equipo a otro: *Exportar › Respaldo .codice* y �
 | En el celular | En el PC |
 |---|---|
 | Clave guardada en el sistema seguro de Android | Clave guardada en el llavero de GNOME |
-| Corrector del teclado y del sistema | Hunspell en español |
+| Corrector con su propio diccionario de español | Hunspell en español |
 | Escritura a mano reconocida por Google | La lee la Musa (necesita el modelo; no ofrece otras lecturas) |
 | Fijar la pantalla | Pantalla completa siempre al frente |
 | Revisiones y respaldos en segundo plano | Mientras Códice está abierto |
