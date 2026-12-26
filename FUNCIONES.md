@@ -103,3 +103,4 @@ Lo del primer video (perfil, retos, publicar y leer a otros). Requiere servidor,
 - Se selecciona un fragmento, «Relación», y la flecha queda ligada a ese texto.
 - En el mapa se escoge la clase de flecha y se arrastra de un personaje a otro.
 - Estante de novelas, botón «Crear», carpetas en Mundo y Musa como esfera de puntos.
+- En el editor, el botón del libro muestra u oculta la lista de capítulos; sale sola en ventanas muy anchas, para que la hoja quede grande.
