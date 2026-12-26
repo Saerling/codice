@@ -139,9 +139,9 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
         fotos++
     }
     repo.guardarAhora()
-    if (nuevas > 0) partes.add("$nuevas fichas nuevas")
-    if (completadas > 0) partes.add("$completadas fichas que ya tenías, completadas en un apartado con el nombre del archivo")
-    if (fotos > 0) partes.add("$fotos fotos")
+    if (nuevas > 0) partes.add(if (nuevas == 1) "1 ficha nueva" else "$nuevas fichas nuevas")
+    if (completadas > 0) partes.add((if (completadas == 1) "1 ficha que ya tenías, completada" else "$completadas fichas que ya tenías, completadas") + " en un apartado con el nombre del archivo")
+    if (fotos > 0) partes.add(if (fotos == 1) "1 foto" else "$fotos fotos")
     if (nuevas > 0 && lista.any { it.clase == Clase.MUNDO }) partes.add("Lo nuevo del contexto te espera en Mundo para que lo apruebes")
     if (sinMusa) partes.add("Ordenado por los títulos del archivo, sin la Musa")
     if (fallos.isNotEmpty()) partes.add("No se pudo: " + fallos.joinToString())
