@@ -16,7 +16,7 @@ object Menciones {
     }
 
     private fun nombres(entidades: List<Entidad>) =
-        entidades.filter { !it.propuesta }.flatMap { e -> e.nombres.map { it.trim() }.filter { it.length > 1 }.map { it to e } }.sortedByDescending { it.first.length }
+        entidades.filter { !it.propuesta && it.tipo != com.saerling.codice.datos.TipoEntidad.DOCUMENTO }.flatMap { e -> e.nombres.map { it.trim() }.filter { it.length > 1 }.map { it to e } }.sortedByDescending { it.first.length }
 
     /** La ficha cuyo nombre está justo en el cursor, si hay alguna. El nombre más largo gana. */
     fun enCursor(texto: String, cursor: Int, entidades: List<Entidad>): Entidad? {

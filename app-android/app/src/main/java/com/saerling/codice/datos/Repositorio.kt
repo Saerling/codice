@@ -570,7 +570,7 @@ class Repositorio(
      * y a lo que ya existe solo se le añade, en un apartado con el nombre del archivo.
      * Devuelve (fichas nuevas, fichas completadas).
      */
-    fun importarMundo(mundo: MundoImportado, propuesta: Boolean, archivo: String): Pair<Int, Int> {
+    fun importarMundo(mundo: MundoImportado, propuesta: Boolean, archivo: String, deMusa: Boolean = false): Pair<Int, Int> {
         var nuevas = 0
         var completadas = 0
         actualizar { p ->
@@ -578,7 +578,13 @@ class Repositorio(
             nuevas = 0; completadas = 0
             for (f in mundo.fichas) {
                 val campos = f.campos.map { CampoFicha(it.first, it.second) }
-                val vieja = pr.entidadPorNombre(f.nombre)
+                // Los documentos y notas no son la cosa que nombran: nunca reciben sus datos.
+                val buscado = Texto.normalizar(f.nombre).trim()
+                val vieja = pr.entidades.firstOrNull { e ->
+                    e.tipo != TipoEntidad.DOCUMENTO && e.tipo != TipoEntidad.NOTA && e.nombres.any { Texto.normalizar(it).trim() == buscado }
+                }
+                // Lo que escribe la Musa nunca cambia una ficha que ya aprobaste.
+                if (deMusa && vieja != null && !vieja.propuesta) continue
                 if (vieja == null) {
                     nuevas++
                     pr = pr.copy(entidades = pr.entidades + Entidad(
@@ -594,10 +600,12 @@ class Repositorio(
                     if (!repetida && vieja.descripcion.isNotBlank()) mas = mas + CampoFicha("Nota", desc)
                     val reglas = (vieja.reglas + f.reglas).distinctBy { Texto.normalizar(it) }
                     val ponerDesc = !repetida && vieja.descripcion.isBlank()
-                    if (mas.isEmpty() && !ponerDesc && reglas.size == vieja.reglas.size) continue
+                    // Si tú subes la ficha de algo que solo estaba propuesto, queda aprobada.
+                    val aprobar = vieja.propuesta && !propuesta
+                    if (mas.isEmpty() && !ponerDesc && reglas.size == vieja.reglas.size && !aprobar) continue
                     completadas++
                     val nueva = vieja.copy(
-                        descripcion = if (ponerDesc) desc else vieja.descripcion, reglas = reglas,
+                        descripcion = if (ponerDesc) desc else vieja.descripcion, reglas = reglas, propuesta = vieja.propuesta && propuesta,
                         secciones = if (mas.isEmpty()) vieja.secciones else vieja.secciones + Seccion("De $archivo", mas),
                         modificada = System.currentTimeMillis(),
                     )
@@ -606,7 +614,7 @@ class Repositorio(
             }
             var orden = pr.eventos.maxOfOrNull { it.orden } ?: 0.0
             val hay = pr.eventos.map { Texto.normalizar(it.titulo) }.toSet()
-            pr.copy(eventos = pr.eventos + mundo.eventos.filter { Texto.normalizar(it.first) !in hay }.map { Evento(Texto.nuevoId(), it.first, it.second, ++orden) })
+            pr.copy(eventos = pr.eventos + mundo.eventos.filter { Texto.normalizar(it.first) !in hay }.map { Evento(Texto.nuevoId(), it.first, it.second, ++orden, deMusa = deMusa) })
         }
         return nuevas to completadas
     }
@@ -621,7 +629,7 @@ class Repositorio(
     fun ponerFoto(entidadId: String, bytes: ByteArray) {
         val e = actual.entidad(entidadId) ?: return
         val ruta = guardarImagen(bytes)
-        guardarEntidad(if (e.imagen.isBlank()) e.copy(imagen = ruta) else e.copy(galeria = e.galeria + ruta))
+        guardarEntidad((if (e.imagen.isBlank()) e.copy(imagen = ruta) else e.copy(galeria = e.galeria + ruta)).copy(propuesta = false))
     }
 
     // ---------------- Imágenes ----------------

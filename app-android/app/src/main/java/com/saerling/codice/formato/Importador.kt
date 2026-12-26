@@ -22,10 +22,10 @@ object Importador {
         val base = nombreArchivo.substringBeforeLast('.').ifBlank { "Capítulo" }
         val caps = when (ext) {
             "docx" -> docx(bytes, base)
-            "html", "htm" -> html(bytes.toString(Charsets.UTF_8), base)
-            "md", "markdown" -> markdown(bytes.toString(Charsets.UTF_8), base)
+            "html", "htm" -> html(Documentos.decodificar(bytes), base)
+            "md", "markdown" -> markdown(Documentos.decodificar(bytes), base)
             "odt", "rtf" -> markdown(Documentos.texto(nombreArchivo, bytes), base)
-            else -> texto(bytes.toString(Charsets.UTF_8), base)
+            else -> texto(Documentos.decodificar(bytes), base)
         }
         return caps.filter { it.texto.isNotBlank() || it.titulo.isNotBlank() }.ifEmpty { listOf(CapituloImportado(base, "")) }
     }

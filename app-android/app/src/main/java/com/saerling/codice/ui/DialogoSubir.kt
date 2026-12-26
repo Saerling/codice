@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,8 @@ object Subida {
     var archivos by mutableStateOf<List<Subido>>(emptyList())
     var avance by mutableStateOf<String?>(null)
     var resumen by mutableStateOf<String?>(null)
+    /** Pedido de dejar de leer con la Musa; lo ya guardado se queda. */
+    @Volatile var parar = false
 
     fun abrir(app: CodiceApp, uris: List<Uri> = emptyList()) {
         if (avance == null) { if (!abierta || resumen != null) archivos = emptyList(); resumen = null; anadir(app, uris) }
@@ -74,7 +77,11 @@ private fun leer(a: CodiceApp, s: Subido): ByteArray = a.contentResolver.openInp
 
 private fun textoDe(a: CodiceApp, s: Subido): String =
     (if (Documentos.extension(s.nombre) == "pdf") Documentos.unirRenglones(LectorPdf.texto(a, leer(a, s))) else Documentos.texto(s.nombre, leer(a, s)))
-        .also { require(it.isNotBlank()) { "no tiene texto" } }
+        .also {
+            require(it.isNotBlank()) { "no tiene texto" }
+            // El texto queda dentro del proyecto: uno enorme lo volvería lento de guardar y abrir.
+            require(it.length <= 1_000_000) { "tiene demasiado texto; súbelo en partes" }
+        }
 
 private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withContext(Dispatchers.IO) {
     val repo = a.repo
@@ -88,25 +95,29 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
         try { hacer() } catch (e: Exception) { fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})") } catch (e: OutOfMemoryError) { fallos.add("${s.nombre} (demasiado grande)") }
     }
     lista.filter { it.clase == Clase.CAPITULOS || it.clase == Clase.PROYECTO }.takeIf { it.isNotEmpty() }?.let { l ->
-        partes.add(Acciones.importar(a, l.map { it.uri }, repo.actual.historia?.id.orEmpty()) { Subida.avance = it })
+        partes.add(Acciones.importar(a, l.map { it.uri }, repo.actual.historia?.id.orEmpty(), repo) { Subida.avance = it })
     }
     for (s in lista.filter { it.clase == Clase.FICHA || it.clase == Clase.MUNDO }) {
         Subida.avance = s.nombre
         try {
             val texto = textoDe(a, s)
             val mundo = s.clase == Clase.MUNDO
-            var leido = Organizador.organizar(texto, if (mundo) null else s.base to s.tipo)
+            // Primero se guarda el texto y lo que dicen sus títulos; la Musa completa después.
+            repo.guardarDocumento(s.base, texto)
+            val (n, c) = repo.importarMundo(Organizador.organizar(texto, if (mundo) null else s.base to s.tipo), propuesta = mundo, archivo = s.nombre)
+            nuevas += n; completadas += c
+            repo.guardarAhora()
             if (mundo) {
-                val conMusa = !repo.actual.ajustes.iaApagada && a.repo === repo && runCatching { a.asegurarMotor() }.getOrDefault(false)
+                val conMusa = !Subida.parar && !repo.actual.ajustes.iaApagada && a.repo === repo && runCatching { a.asegurarMotor() }.getOrDefault(false)
                 if (conMusa) {
                     Subida.avance = "${s.nombre} · la Musa está leyendo"
-                    runCatching { a.musa.organizar(texto, s.nombre) }.onSuccess { leido = Organizador.juntar(leido, it) }.onFailure { sinMusa = true }
+                    runCatching {
+                        a.musa.organizar(texto, s.nombre, { !Subida.parar && a.repo === repo }) {
+                            nuevas += repo.importarMundo(it, propuesta = true, archivo = s.nombre, deMusa = true).first
+                        }
+                    }.onFailure { sinMusa = true }
                 } else sinMusa = true
             }
-            val (n, c) = repo.importarMundo(leido, propuesta = mundo, archivo = s.nombre)
-            nuevas += n; completadas += c
-            // El texto entero queda guardado: lo que no se haya sabido ordenar sigue ahí.
-            repo.guardarDocumento(s.base, texto)
         } catch (e: Exception) {
             fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})")
         } catch (e: OutOfMemoryError) {
@@ -117,20 +128,20 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
     for (s in lista.filter { it.clase == Clase.FOTO }) intento(s) {
         Subida.avance = s.nombre
         val bytes = prepararImagen(a, s.uri) ?: error("este equipo no abre ese tipo de imagen")
-        val destino = repo.actual.entidad(s.de)?.id ?: fichaDeFoto(repo.actual.entidades.map { it.id to it.nombres }, s.base)
+        val destino = repo.actual.entidad(s.de)?.id ?: fichaDeFoto(repo.actual.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA }.map { it.id to it.nombres }, s.base)
         val id = destino ?: run {
             repo.importarMundo(com.saerling.codice.formato.MundoImportado(listOf(com.saerling.codice.formato.FichaImportada(s.base, TipoEntidad.PERSONAJE))), false, s.nombre)
             nuevas++
-            repo.actual.entidadPorNombre(s.base)?.id ?: error("no se pudo crear la ficha")
+            repo.actual.entidades.firstOrNull { it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA && Texto.normalizar(it.nombre) == Texto.normalizar(s.base) }?.id ?: error("no se pudo crear la ficha")
         }
         repo.ponerFoto(id, bytes)
         fotos++
     }
     repo.guardarAhora()
     if (nuevas > 0) partes.add("$nuevas fichas nuevas")
-    if (completadas > 0) partes.add("$completadas fichas completadas")
+    if (completadas > 0) partes.add("$completadas fichas que ya tenías, completadas en un apartado con el nombre del archivo")
     if (fotos > 0) partes.add("$fotos fotos")
-    if (lista.any { it.clase == Clase.MUNDO }) partes.add("Lo nuevo del contexto te espera en Mundo para que lo apruebes")
+    if (nuevas > 0 && lista.any { it.clase == Clase.MUNDO }) partes.add("Lo nuevo del contexto te espera en Mundo para que lo apruebes")
     if (sinMusa) partes.add("Ordenado por los títulos del archivo, sin la Musa")
     if (fallos.isNotEmpty()) partes.add("No se pudo: " + fallos.joinToString())
     partes.joinToString(". ").ifBlank { "No había nada que añadir." }
@@ -162,13 +173,21 @@ fun DialogoSubir() {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 val resumen = Subida.resumen
                 if (resumen != null) Text(resumen, style = Tipo.cuerpo, color = p.texto, traducir = false)
-                else if (ocupada) Text(Subida.avance.orEmpty(), style = Tipo.cuerpo, color = p.texto, traducir = false)
+                else if (ocupada) {
+                    Text(Subida.avance.orEmpty(), style = Tipo.cuerpo, color = p.texto, traducir = false)
+                    val musa by a.musa.tarea.collectAsState()
+                    musa?.let {
+                        Text(it, style = Tipo.pequeno, color = p.tenue, traducir = false)
+                        Spacer(Modifier.height(8.dp))
+                        Boton("Detener la Musa") { Subida.parar = true }
+                    }
+                }
                 else {
                     Text("Word, PDF, texto, Markdown, ODT, RTF, AO3 (HTML), imágenes y proyectos .codice.", style = Tipo.pequeno, color = p.tenue)
                     Spacer(Modifier.height(10.dp))
                     Etiqueta("Novela", Modifier.padding(bottom = 4.dp))
                     Fila {
-                        a.biblioteca.lista().filter { !it.ilegible }.forEach { n ->
+                        remember(a.biblioteca.aperturas) { a.biblioteca.lista().filter { !it.ilegible } }.forEach { n ->
                             Chip(n.titulo, elegido(n.id == a.repo.base.name), traducir = false) {
                                 Subida.archivos = Subida.archivos.map { it.copy(de = "") }
                                 a.biblioteca.abrir(n.id)
@@ -188,7 +207,7 @@ fun DialogoSubir() {
                         when (s.clase) {
                             Clase.PROYECTO -> Text("Proyecto de Códice: se añade a tus novelas.", style = Tipo.diminuto, color = p.tenue)
                             Clase.FOTO -> Fila {
-                                val auto = fichaDeFoto(pr.entidades.map { it.id to it.nombres }, s.base)
+                                val auto = fichaDeFoto(pr.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA }.map { it.id to it.nombres }, s.base)
                                 Chip(if (auto == null) "Automático: ficha nueva «${s.base}»" else "Automático: ${pr.entidad(auto)?.nombre}", elegido(s.de.isEmpty()), traducir = false) { cambiar(s, s.copy(de = "")) }
                                 pr.entidades.filter { !it.propuesta && it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA }.forEach { e ->
                                     Chip(e.nombre, elegido(s.de == e.id), traducir = false) { cambiar(s, s.copy(de = e.id)) }
@@ -210,6 +229,7 @@ fun DialogoSubir() {
             else if (!ocupada && Subida.archivos.isNotEmpty()) TextButton(onClick = {
                 val lista = Subida.archivos
                 Subida.avance = "Leyendo…"
+                Subida.parar = false
                 a.alcance.launch {
                     val r = runCatching { subir(a, lista) }.getOrElse { "No se pudo: ${it.message}" }
                     withContext(Dispatchers.Main) { Subida.archivos = emptyList(); Subida.resumen = r; Subida.avance = null }

@@ -33,15 +33,28 @@ def apuntes(rnd: random.Random):
         ],
         "eventos": [{"titulo": f"Arde {lugar}", "momento": f"Año {anio}"}],
     }
-    return texto, salida
+    # No siempre salen los tres, y a veces alguno ya existe: que no aprenda a repetir siempre lo mismo.
+    partes = rnd.choice(["todo", "todo", "persona", "magia", "nada"])
+    existentes = ""
+    if partes == "persona":
+        texto = f"{nombre} es {oficio} y tiene {edad} años."
+        salida = {"fichas": [{"nombre": nombre, "tipo": "personaje", "descripcion": f"{oficio.capitalize()}.", "campos": [{"campo": "Edad", "valor": str(edad)}], "reglas": []}], "eventos": []}
+        existentes = rnd.choice(["", nombre, lugar])
+    elif partes == "magia":
+        texto = f"{sistema}: {reglas[0]} {reglas[1]}"
+        salida = {"fichas": [{"nombre": sistema, "tipo": "sistema", "descripcion": "Sistema de magia.", "campos": [], "reglas": reglas}], "eventos": []}
+    elif partes == "nada":
+        texto = rnd.choice(["Revisar el ritmo del capítulo y acortar diálogos.", "Ideas pendientes: pensar un título mejor."])
+        salida = {"fichas": [], "eventos": []}
+    return texto, existentes, salida
 
 
 def main(cuantos: int = 400):
     rnd = random.Random(config.SEMILLA)
     ejemplos = []
     for _ in range(cuantos):
-        texto, salida = apuntes(rnd)
-        ejemplos.append(ejemplo(llenar("organizar", proyecto="Novela · Fantasía.", existentes="", texto=texto), salida, "organizar"))
+        texto, existentes, salida = apuntes(rnd)
+        ejemplos.append(ejemplo(llenar("organizar", proyecto="Novela · Fantasía.", existentes=existentes, texto=texto), salida, "organizar"))
     n = escribir_jsonl(config.DATOS / "ej_organizar.jsonl", ejemplos)
     print(f"{n} ejemplos de organizar")
 

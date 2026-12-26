@@ -20,7 +20,7 @@ object Acciones {
      * Importa varios archivos a la vez, uno detrás de otro y fuera del hilo principal (así no se
      * cierra la app con muchos capítulos). Devuelve un resumen.
      */
-    suspend fun importar(app: CodiceApp, uris: List<Uri>, historiaId: String, progreso: (String) -> Unit = {}): String = withContext(Dispatchers.IO) {
+    suspend fun importar(app: CodiceApp, uris: List<Uri>, historiaId: String, repo: com.saerling.codice.datos.Repositorio = app.repo, progreso: (String) -> Unit = {}): String = withContext(Dispatchers.IO) {
         var caps = 0
         var palabras = 0
         val fallos = ArrayList<String>()
@@ -33,14 +33,17 @@ object Acciones {
                     return@forEachIndexed
                 }
                 val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("no se pudo leer")
+                require(bytes.size <= 40_000_000) { "pesa más de 40 MB" }
                 require(Documentos.extension(nombre) !in Documentos.imagenes) { "es una imagen" }
                 val lista = if (Documentos.extension(nombre) == "pdf") Importador.texto(Documentos.unirRenglones(LectorPdf.texto(app, bytes)), nombre.substringBeforeLast('.'))
                     .also { c -> require(c.any { it.texto.isNotBlank() }) { "el PDF no tiene texto" } }
                 else Importador.importar(nombre, bytes)
-                palabras += app.repo.importarCapitulos(historiaId, lista)
+                palabras += repo.importarCapitulos(historiaId, lista)
                 caps += lista.size
             } catch (e: Exception) {
                 fallos.add("$nombre (${e.message ?: "formato no reconocido"})")
+            } catch (e: OutOfMemoryError) {
+                fallos.add("$nombre (demasiado grande)")
             }
         }
         buildString {

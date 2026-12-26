@@ -18,12 +18,19 @@ object Documentos {
         "docx" -> docx(bytes)
         "odt" -> odt(bytes)
         "rtf" -> rtf(bytes.toString(Charsets.ISO_8859_1))
-        "html", "htm" -> html(bytes.toString(Charsets.UTF_8))
+        "html", "htm" -> html(decodificar(bytes))
         else -> {
-            val s = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+            val s = decodificar(bytes)
             require(ext in extensiones || s.take(2000).none { it == '\u0000' }) { "formato no reconocido" }
             s.replace("\r\n", "\n").replace('\r', '\n')
         }
+    }
+
+    /** UTF-8, UTF-16 o el «ANSI» de Windows: que no salgan las tildes rotas. */
+    fun decodificar(bytes: ByteArray): String {
+        if (bytes.size >= 2 && (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() || bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte())) return bytes.toString(Charsets.UTF_16)
+        val s = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+        return if ('\uFFFD' in s) bytes.toString(charset("windows-1252")) else s
     }
 
     /** Los PDF cortan las frases al final de cada renglón: se vuelven a unir. */
@@ -31,6 +38,13 @@ object Documentos {
         val res = StringBuilder()
         var anterior = ""
         for (l in s.replace("\r", "").split('\n').map { it.trim() }) {
+            // Una palabra partida con guion al final del renglón.
+            if (anterior.length > 1 && anterior.last() == '-' && anterior[anterior.length - 2].isLetter() && l.firstOrNull()?.isLowerCase() == true) {
+                res.setLength(res.length - 1)
+                res.append(l)
+                anterior = l
+                continue
+            }
             val sigue = anterior.length > 45 && l.isNotEmpty() && anterior.last() !in ".?!:»\"”" && l.first().isLowerCase()
             if (res.isNotEmpty()) res.append(if (sigue) " " else "\n")
             res.append(l)
@@ -43,7 +57,18 @@ object Documentos {
         ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
             var e = z.nextEntry
             while (e != null) {
-                if (e.name == nombre) return z.readBytes().toString(Charsets.UTF_8)
+                if (e.name == nombre) {
+                    // Con tope: un archivo tramposo no debe llenar la memoria.
+                    val res = java.io.ByteArrayOutputStream()
+                    val trozo = ByteArray(65536)
+                    while (true) {
+                        val n = z.read(trozo)
+                        if (n < 0) break
+                        res.write(trozo, 0, n)
+                        require(res.size() <= 30_000_000) { "el documento es demasiado grande" }
+                    }
+                    return res.toByteArray().toString(Charsets.UTF_8)
+                }
                 e = z.nextEntry
             }
         }
@@ -56,7 +81,7 @@ object Documentos {
         return doc.getElementsByTag("w:p").joinToString("\n") { p ->
             val estilo = p.getElementsByTag("w:pStyle").firstOrNull()?.attr("w:val").orEmpty().lowercase()
             val t = p.getElementsByTag("w:r").joinToString("") { r ->
-                r.children().joinToString("") { c -> when (c.tagName()) { "w:t" -> c.wholeText(); "w:tab", "w:br" -> " "; else -> "" } }
+                r.children().joinToString("") { c -> when (c.tagName()) { "w:t" -> c.wholeText(); "w:tab" -> " "; "w:br" -> "\n"; else -> "" } }
             }.trim()
             val n = nivel.find(estilo)?.groupValues?.get(1)?.toInt() ?: if (estilo == "title") 1 else 0
             when {
@@ -70,6 +95,10 @@ object Documentos {
 
     private fun odt(bytes: ByteArray): String {
         val doc = Jsoup.parse(entradaZip(bytes, "content.xml"), "", Parser.xmlParser())
+        doc.select("text|tracked-changes, text|note").remove()
+        doc.getElementsByTag("text:line-break").forEach { it.text("\n") }
+        doc.getElementsByTag("text:tab").forEach { it.text(" ") }
+        doc.getElementsByTag("text:s").forEach { it.text(" ") }
         return doc.getElementsByTag("office:text").flatMap { it.allElements }
             .filter { it.tagName() == "text:h" || it.tagName() == "text:p" }
             .joinToString("\n") { e ->
@@ -79,16 +108,10 @@ object Documentos {
     }
 
     private fun html(s: String): String {
-        val doc = Jsoup.parse(s)
-        return doc.body().select("h1, h2, h3, h4, p, li, tr, pre").joinToString("\n") { e ->
-            val t = e.text().trim()
-            when {
-                t.isEmpty() || (e.tagName() == "p" && e.parents().any { it.tagName() == "li" }) -> ""
-                e.tagName().startsWith("h") -> "#".repeat(e.tagName().drop(1).toInt()) + " " + t
-                e.tagName() == "li" -> "- $t"
-                else -> t
-            }
-        }.ifBlank { doc.body().wholeText() }.replace(Regex("\n{3,}"), "\n\n").trim()
+        val cuerpo = Jsoup.parse(s).body()
+        cuerpo.select("h1, h2, h3, h4").forEach { it.prependText("#".repeat(it.tagName().drop(1).toInt()) + " ") }
+        cuerpo.select("li").forEach { it.prependText("- ") }
+        return Marcado.desdeElemento(cuerpo).replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
     /** RTF sencillo (WordPad, LibreOffice, Word): se queda con el texto y los párrafos. */
@@ -99,6 +122,8 @@ object Documentos {
         var fuera = false
         val token = Regex("\\\\([a-z]+)(-?\\d+)? ?|\\\\'([0-9a-fA-F]{2})|\\\\(.)|([{}])|([^\\\\{}\r\n]+)", RegexOption.DOT_MATCHES_ALL)
         var saltar = 0
+        var porUnicode = 1
+        val signos = mapOf("emdash" to "—", "endash" to "–", "ldblquote" to "“", "rdblquote" to "”", "lquote" to "‘", "rquote" to "’", "bullet" to "•")
         for (m in token.findAll(s)) {
             val (palabra, num, hex, simbolo, llave, plano) = m.destructured
             when {
@@ -107,9 +132,14 @@ object Documentos {
                 simbolo == "*" -> fuera = true
                 palabra in ignorar -> fuera = true
                 fuera -> Unit
+                palabra in signos -> res.append(signos[palabra])
+                palabra == "uc" -> porUnicode = num.toIntOrNull() ?: 1
+                // macOS marca los párrafos con una barra al final del renglón.
+                simbolo == "\n" || simbolo == "\r" -> res.append('\n')
+                simbolo == "~" -> res.append(' ')
                 palabra == "par" || palabra == "line" -> res.append('\n')
                 palabra == "tab" -> res.append(' ')
-                palabra == "u" -> { num.toIntOrNull()?.let { res.append((if (it < 0) it + 65536 else it).toChar()) }; saltar = 1 }
+                palabra == "u" -> { num.toIntOrNull()?.let { res.append((if (it < 0) it + 65536 else it).toChar()) }; saltar = porUnicode }
                 hex.isNotEmpty() -> if (saltar > 0) saltar-- else res.append(String(byteArrayOf(hex.toInt(16).toByte()), charset("windows-1252")))
                 simbolo in listOf("{", "}", "\\") -> res.append(simbolo)
                 plano.isNotEmpty() -> { res.append(plano.drop(saltar)); saltar = 0 }

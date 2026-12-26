@@ -87,4 +87,38 @@ class PruebasSubir {
         assertEquals(listOf("6", "7", "Otra historia."), k.secciones.flatMap { it.campos }.map { it.valor })
         assertEquals(1, r.actual.eventos.size)
     }
+
+    @Test
+    fun unaFichaCompletaNoSeParteEnDos() {
+        val hoja = "# Kaelen\n## Datos\nNombre: Kaelen Voss\nEdad: 6\nHabilidades:\n- Ver maná\nArmas:\nNinguna\n## Historia\nNació dos veces."
+        val f = Organizador.organizar(hoja, "ficha_kaelen" to TipoEntidad.PERSONAJE).fichas.single()
+        assertEquals("Kaelen Voss", f.nombre)
+        assertEquals(listOf("Edad", "Habilidades", "Armas", "Historia"), f.campos.map { it.first })
+    }
+
+    @Test
+    fun losSeparadoresNoRompenYLasSangriasNoCreanFichas() {
+        val m = Organizador.organizar("## Personajes\n____\n- Kaelen: niño\n  - Edad: 6\n****\n---")
+        assertEquals("Kaelen", m.fichas.single().nombre)
+        assertEquals(listOf("Edad" to "6"), m.fichas.single().campos)
+    }
+
+    @Test
+    fun unDocumentoNoRecibeLaFichaYSubirlaApruebaLaPropuesta() {
+        val r = Repositorio(Files.createTempDirectory("subir").toFile(), CoroutineScope(Dispatchers.Unconfined))
+        r.guardarDocumento("Ilse", "Apuntes sueltos")
+        val ilse = Organizador.organizar("Edad: 40", "Ilse" to TipoEntidad.PERSONAJE)
+        assertEquals(1 to 0, r.importarMundo(ilse, propuesta = true, archivo = "a.txt"))
+        assertEquals(0 to 1, r.importarMundo(ilse, propuesta = false, archivo = "a.txt"))
+        assertTrue(r.actual.entidades.none { it.propuesta })
+        // La Musa no toca lo que ya aprobaste.
+        val otra = Organizador.organizar("Edad: 99", "Ilse" to TipoEntidad.PERSONAJE)
+        assertEquals(0 to 0, r.importarMundo(otra, propuesta = true, archivo = "a.txt", deMusa = true))
+    }
+
+    @Test
+    fun rtfDeWordYDeMacConservanRayasYParrafos() {
+        val rtf = "{\\rtf1\\ansi\\uc0 \\emdash  Hola \\u8212Adi\\'f3s\\\nFin}"
+        assertEquals("— Hola —Adiós\nFin", Documentos.texto("m.rtf", rtf.toByteArray()))
+    }
 }

@@ -106,7 +106,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     // El motor de la Musa, en su versión para PC. El Gemma 4 E2B que publica Hugging Face pide 0.20 o más nuevo.
     implementation("com.google.ai.edge.litertlm:litertlm-jvm:0.20.1")
-    implementation("org.apache.pdfbox:pdfbox:3.0.5")
     implementation("org.jsoup:jsoup:1.18.3")
     // Modo página: pinta en pantalla el PDF exportado.
     implementation("org.apache.pdfbox:pdfbox:3.0.5")

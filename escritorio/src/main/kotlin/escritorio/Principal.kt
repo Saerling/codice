@@ -104,6 +104,7 @@ class Ventana(private val app: CodiceApp) {
     /** Abre proyectos .codice e importa capítulos de Word, texto, HTML o EPUB. */
     fun abrir(archivos: List<File>) {
         if (archivos.isEmpty()) return
+        if (Subida.avance != null) { app.avisarYa("Espera a que termine la subida"); return }
         app.alcance.launch(Dispatchers.IO) {
             val (proyectos, textos) = archivos.partition { it.extension.equals("codice", true) }
             proyectos.forEach { f ->

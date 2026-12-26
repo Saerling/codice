@@ -193,15 +193,15 @@ class Musa(
     }
 
     /** Ordena apuntes del autor en fichas. Lo que no sepa contestar se salta. */
-    suspend fun organizar(texto: String, archivo: String): MundoImportado = ocupada("Ordenando $archivo") {
-        val partes = porPartes(archivo, Texto.partes(texto)) { parte ->
-            pedirJson(
+    suspend fun organizar(texto: String, archivo: String, seguir: () -> Boolean = { true }, alLeer: (MundoImportado) -> Unit) = ocupada("Ordenando $archivo") {
+        porPartes(archivo, Texto.partes(texto)) { parte ->
+            if (!seguir()) return@porPartes null
+            // Cada parte se guarda al salir: si una falla o se corta, lo anterior ya está.
+            val r = runCatching { pedirJson(
                 "organizar",
-                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.joinToString("; ") { it.nombre }, "texto" to parte),
-            )
-        }
-        Organizador.juntar(*partes.map { r ->
-            MundoImportado(
+                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO }.joinToString("; ") { it.nombre }.take(2000), "texto" to parte),
+            ) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull() ?: return@porPartes null
+            alLeer(Organizador.juntar(MundoImportado(
                 r.objetos("fichas").mapNotNull { f ->
                     val nombre = f.texto("nombre").trim()
                     if (nombre.isBlank() || nombre.length > 80) null
@@ -212,8 +212,9 @@ class Musa(
                     )
                 },
                 r.objetos("eventos").map { it.texto("titulo").trim() to it.texto("momento").trim() },
-            )
-        }.toTypedArray())
+            )))
+            r
+        }
     }
 
     // =============================================================
@@ -427,7 +428,7 @@ class Musa(
 
     private fun entidadesEn(texto: String): List<Entidad> {
         val norm = Texto.normalizar(texto)
-        return p.entidades.filter { e -> !e.propuesta && e.nombres.any { n -> n.length > 2 && norm.contains(Texto.normalizar(n)) } }
+        return p.entidades.filter { e -> !e.propuesta && e.tipo != TipoEntidad.DOCUMENTO && e.nombres.any { n -> n.length > 2 && norm.contains(Texto.normalizar(n)) } }
     }
 
     private fun fichas(entidades: List<Entidad>): String = entidades.joinToString("\n") { e ->
