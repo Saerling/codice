@@ -71,6 +71,9 @@ object Organizador {
             if (limpia.none { it.isLetterOrDigit() }) continue
             val dentro = actual
             when {
+                // «Habilidades:» o «#### Poderes» dentro de una ficha es un apartado suyo, no otra categoría.
+                cat != null && dentro != null && (nivel > 0 && dentro.nivel in 1..6 && nivel > dentro.nivel ||
+                    nivel == 0 && dentro.tipo == TipoEntidad.PERSONAJE && (cat.second == TipoEntidad.PODER || cat.second == TipoEntidad.OBJETO)) -> dentro.descripcion.add("$titulo:")
                 cat != null -> { enCategoria = true; tipo = cat.second; nivelCategoria = nivel; actual = null; tituloCategoria = titulo; trasBlanco = true }
                 // Un subtítulo dentro de una ficha («#### Historia») es parte de ella.
                 nivel > 0 && dentro != null && dentro.nivel in 1..6 && nivel > dentro.nivel -> dentro.descripcion.add("$titulo:")
@@ -105,7 +108,7 @@ object Organizador {
                 }
                 else -> {
                     // Un nombre suelto: tras un renglón en blanco, corto y con mayúsculas.
-                    val palabras = limpia.split(' ')
+                    val palabras = limpia.split(Regex("\\s+"))
                     val corta = !vineta && primero && limpia.length <= 40 && limpia.last() !in ".,;:!?" && palabras.size <= 4 &&
                         palabras.all { it.first().isUpperCase() || it.lowercase() in setOf("de", "del", "la", "el", "los", "las", "y") }
                     val a = actual
@@ -144,7 +147,7 @@ object Organizador {
             when {
                 nivel == 1 && titulo.isEmpty() -> titulo = limpia.trimEnd(':')
                 nivel > 0 -> apartado = limpia.trimEnd(':')
-                c != null && c.groupValues[1].equals("nombre", true) && c.groupValues[2].isNotBlank() -> nombre = c.groupValues[2].trim()
+                c != null && c.groupValues[1].equals("nombre", true) && c.groupValues[2].isNotBlank() && nombre.isEmpty() -> nombre = c.groupValues[2].trim()
                 c != null && c.groupValues[2].isNotBlank() -> campos.add(c.groupValues[1].trim() to c.groupValues[2].trim())
                 c != null -> apartado = c.groupValues[1].trim()
                 vineta && (tipo == TipoEntidad.SISTEMA || tipo == TipoEntidad.PODER) -> reglas.add(limpia)

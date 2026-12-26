@@ -46,7 +46,7 @@ object Subida {
     var avance by mutableStateOf<String?>(null)
     var resumen by mutableStateOf<String?>(null)
     /** Pedido de dejar de leer con la Musa; lo ya guardado se queda. */
-    @Volatile var parar = false
+    var parar by mutableStateOf(false)
 
     fun abrir(app: CodiceApp, uris: List<Uri> = emptyList()) {
         if (avance == null) { if (!abierta || resumen != null) archivos = emptyList(); resumen = null; anadir(app, uris) }
@@ -112,9 +112,10 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
                 if (conMusa) {
                     Subida.avance = "${s.nombre} · la Musa está leyendo"
                     runCatching {
-                        a.musa.organizar(texto, s.nombre, { !Subida.parar && a.repo === repo }) {
+                        val leidas = a.musa.organizar(texto, s.nombre, { !Subida.parar && a.repo === repo }) {
                             nuevas += repo.importarMundo(it, propuesta = true, archivo = s.nombre, deMusa = true).first
                         }
+                        if (leidas.isEmpty()) sinMusa = true
                     }.onFailure { sinMusa = true }
                 } else sinMusa = true
             }
@@ -179,7 +180,8 @@ fun DialogoSubir() {
                     musa?.let {
                         Text(it, style = Tipo.pequeno, color = p.tenue, traducir = false)
                         Spacer(Modifier.height(8.dp))
-                        Boton("Detener la Musa") { Subida.parar = true }
+                        if (Subida.parar) Text("Se detiene al terminar esta parte.", style = Tipo.pequeno, color = p.tenue)
+                        else Boton("Detener la Musa") { Subida.parar = true }
                     }
                 }
                 else {

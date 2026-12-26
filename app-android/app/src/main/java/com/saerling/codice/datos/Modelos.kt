@@ -349,7 +349,8 @@ data class Proyecto(
     fun entidadPorNombre(nombre: String): Entidad? {
         val n = Texto.normalizar(nombre).trim()
         if (n.isEmpty()) return null
-        return entidades.firstOrNull { e -> e.nombres.any { Texto.normalizar(it).trim() == n } }
+        // Un documento o una nota que se llame igual no es la cosa nombrada.
+        return entidades.firstOrNull { e -> e.tipo != TipoEntidad.DOCUMENTO && e.tipo != TipoEntidad.NOTA && e.nombres.any { Texto.normalizar(it).trim() == n } }
     }
     fun personajes(): List<Entidad> = entidades.filter { it.tipo == TipoEntidad.PERSONAJE && !it.propuesta }
     fun relacionesDe(id: String): List<Relacion> = relaciones.filter { it.a == id || it.b == id }

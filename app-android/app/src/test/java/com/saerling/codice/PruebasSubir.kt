@@ -1,5 +1,7 @@
 package com.saerling.codice
 
+import com.saerling.codice.datos.Historia
+import com.saerling.codice.datos.Proyecto
 import com.saerling.codice.datos.Repositorio
 import com.saerling.codice.datos.TipoEntidad
 import com.saerling.codice.formato.Documentos
@@ -36,6 +38,11 @@ class PruebasSubir {
         ## Cronología
         - Año 0: Nace Kaelen
     """.trimIndent()
+
+    /** Sin el proyecto de ejemplo, que ya trae a Kaelen. */
+    private fun vacio() = Repositorio(Files.createTempDirectory("subir").toFile(), CoroutineScope(Dispatchers.Unconfined), inicial = {
+        Proyecto("p", "Prueba", historias = listOf(Historia("h", "Prueba")), historiaActual = "h") to emptyMap()
+    })
 
     private fun zip(entrada: String, xml: String) = ByteArrayOutputStream().also { o ->
         ZipOutputStream(o).use { it.putNextEntry(ZipEntry(entrada)); it.write(xml.toByteArray()); it.closeEntry() }
@@ -75,7 +82,7 @@ class PruebasSubir {
 
     @Test
     fun loSubidoNoPisaLoQueYaHabia() {
-        val r = Repositorio(Files.createTempDirectory("subir").toFile(), CoroutineScope(Dispatchers.Unconfined))
+        val r = vacio()
         val m = Organizador.organizar(apuntes)
         assertEquals(4 to 0, r.importarMundo(m, propuesta = true, archivo = "mundo.md"))
         assertTrue(r.actual.entidades.all { it.propuesta })
@@ -105,7 +112,7 @@ class PruebasSubir {
 
     @Test
     fun unDocumentoNoRecibeLaFichaYSubirlaApruebaLaPropuesta() {
-        val r = Repositorio(Files.createTempDirectory("subir").toFile(), CoroutineScope(Dispatchers.Unconfined))
+        val r = vacio()
         r.guardarDocumento("Ilse", "Apuntes sueltos")
         val ilse = Organizador.organizar("Edad: 40", "Ilse" to TipoEntidad.PERSONAJE)
         assertEquals(1 to 0, r.importarMundo(ilse, propuesta = true, archivo = "a.txt"))
@@ -120,5 +127,12 @@ class PruebasSubir {
     fun rtfDeWordYDeMacConservanRayasYParrafos() {
         val rtf = "{\\rtf1\\ansi\\uc0 \\emdash  Hola \\u8212Adi\\'f3s\\\nFin}"
         assertEquals("— Hola —Adiós\nFin", Documentos.texto("m.rtf", rtf.toByteArray()))
+    }
+
+    @Test
+    fun losApartadosDeUnPersonajeNoSeComenALosDemas() {
+        val m = Organizador.organizar("## Personajes\n### Kaelen\nHabilidades:\n- Ver maná\n### Ilse\nEdad: 40\n\nEl  reino")
+        assertEquals(listOf("Kaelen", "Ilse"), m.fichas.map { it.nombre }.take(2))
+        assertTrue(m.fichas.all { it.tipo == TipoEntidad.PERSONAJE })
     }
 }

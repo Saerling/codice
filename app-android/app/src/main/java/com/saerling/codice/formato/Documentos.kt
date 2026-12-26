@@ -30,7 +30,9 @@ object Documentos {
     fun decodificar(bytes: ByteArray): String {
         if (bytes.size >= 2 && (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() || bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte())) return bytes.toString(Charsets.UTF_16)
         val s = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
-        return if ('\uFFFD' in s) bytes.toString(charset("windows-1252")) else s
+        // Un byte suelto dañado no cambia todo el archivo; muchos quieren decir que no era UTF-8.
+        val malos = s.count { it == '\uFFFD' }
+        return if (malos > s.count { it.code >= 0x80 && it != '\uFFFD' }) bytes.toString(charset("windows-1252")) else s
     }
 
     /** Los PDF cortan las frases al final de cada renglón: se vuelven a unir. */
@@ -110,7 +112,9 @@ object Documentos {
     private fun html(s: String): String {
         val cuerpo = Jsoup.parse(s).body()
         cuerpo.select("h1, h2, h3, h4").forEach { it.prependText("#".repeat(it.tagName().drop(1).toInt()) + " ") }
+        cuerpo.select("li > p").forEach { it.unwrap() }
         cuerpo.select("li").forEach { it.prependText("- ") }
+        cuerpo.select("td, th").forEach { it.appendText(" ") }
         return Marcado.desdeElemento(cuerpo).replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
