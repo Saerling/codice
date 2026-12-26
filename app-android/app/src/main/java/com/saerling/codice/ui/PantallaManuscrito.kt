@@ -64,6 +64,13 @@ fun PantallaManuscrito(nav: Navegador) {
         }
     }
 
+    // En el PC un capítulo nuevo se abre ya en su hoja.
+    fun nuevoCapitulo() {
+        val cid = a.repo.nuevoCapitulo(historiaId = hid)
+        abierto = cid
+        if (ES_PC) nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(cid)))
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado("Manuscrito") {
             BotonIcono(Iconos.buscar, t("Buscar en el libro")) { nav.ir(Ruta.Buscar()) }
@@ -72,7 +79,7 @@ fun PantallaManuscrito(nav: Navegador) {
             MenuPuntos(
                 listOf(
                     t("Importar capítulos (Word, AO3, Markdown, texto)") to { importar() },
-                    t("Nuevo capítulo") to { abierto = a.repo.nuevoCapitulo(historiaId = hid) },
+                    t("Nuevo capítulo") to { nuevoCapitulo() },
                     (t("Papelera") + if (pr.papelera.isNotEmpty()) " (${pr.papelera.size})" else "") to { nav.ir(Ruta.Papelera) },
                     t("Proyectos e historias") to { nav.ir(Ruta.Biblioteca) },
                 ),
@@ -97,7 +104,7 @@ fun PantallaManuscrito(nav: Navegador) {
         if (capitulos.isEmpty()) {
             Vacio("Esta historia no tiene capítulos. Crea uno o importa tus archivos.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Boton("Nuevo capítulo", principal = true, icono = Iconos.mas) { abierto = a.repo.nuevoCapitulo(historiaId = hid) }
+                Boton("Nuevo capítulo", principal = true, icono = Iconos.mas) { nuevoCapitulo() }
                 Boton("Importar", icono = Iconos.importar) { importar() }
             }
         }
@@ -124,9 +131,9 @@ fun PantallaManuscrito(nav: Navegador) {
                         ("!" + t("Eliminar capítulo")) to { borrarCap = c },
                     ),
                 )
-                if (ES_PC && a.repo.sePuedeDesunir(c.id)) Boton("Separar otra vez", pequeno = true, icono = Iconos.deshacer) { a.repo.desunirCapitulo(c.id) }
+                if (ES_PC && a.repo.sePuedeDesunir(c.id)) Boton("Separar otra vez", pequeno = true, icono = Iconos.deshacer) { EditorAbierto.guardarTodo(); if (a.repo.desunirCapitulo(c.id)) abierto = c.id }
                 if (ES_PC && c.escenas.size > 1) Row(Modifier.padding(start = 40.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Boton("Unir en un solo texto", pequeno = true, principal = true) { a.repo.unirCapitulo(c.id); abierto = "" }
+                    Boton("Unir en un solo texto", pequeno = true, principal = true) { EditorAbierto.guardarTodo(); a.repo.unirCapitulo(c.id)?.let { abierto = ""; nav.ir(Ruta.Editor(it)) } }
                     Spacer(Modifier.width(10.dp))
                     Text("Está en ${c.escenas.size} partes. Las sueltas quedan 30 días en la papelera.", style = Tipo.diminuto, color = p.tenue)
                 }

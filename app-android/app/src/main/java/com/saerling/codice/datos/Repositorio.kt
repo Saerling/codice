@@ -210,6 +210,8 @@ class Repositorio(
         val f = File(carpetaEscenas, "$escenaId.md")
         val anterior = almacen.leer(f) ?: ""
         if (anterior == texto) return
+        // Un editor que se cierra después de unir o borrar no vuelve a crear la parte que ya no está.
+        if (actual.escena(escenaId) == null) return
         apartarSiIlegible(f)
         versionAutomatica(escenaId, anterior)
         almacen.escribir(f, texto)
@@ -403,65 +405,118 @@ class Repositorio(
     }
 
     /**
-     * Junta en un solo texto las partes de un capítulo, separadas por «* * *». Las partes sueltas van a la papelera
-     * (30 días) y la primera guarda antes una versión, así que nada se pierde.
+     * Junta las partes de un capítulo en una hoja nueva, separadas por «* * *». Las partes van a la papelera (30 días),
+     * sus versiones pasan a la hoja y todo lo que apuntaba a ellas apunta a la hoja. La hoja estrena id para que un
+     * equipo que aún las tenga separadas no la pise. Devuelve el id de la hoja, o null si no se tocó nada.
      */
-    fun unirCapitulo(capituloId: String) {
-        val c = actual.capitulos.firstOrNull { it.id == capituloId } ?: return
-        if (c.escenas.size < 2) return
+    fun unirCapitulo(capituloId: String): String? {
+        val antes = actual
+        val c = antes.capitulos.firstOrNull { it.id == capituloId } ?: return null
+        if (c.escenas.size < 2) return null
         // Si alguna parte no se puede leer, no se toca nada.
-        if (c.escenas.any { !tieneTexto(it.id) }) return
-        val primera = c.escenas.first()
-        val resto = c.escenas.drop(1)
-        guardarVersion(primera.id, "antes de unir")
-        unionReciente = Triple(c, texto(primera.id), actual.avisos.filter { a -> resto.any { it.id == a.escenaId } } to actual.relaciones)
-        val junto = c.escenas.map { texto(it.id).trim('\n') }.filter { it.isNotBlank() }.joinToString("\n\n* * *\n\n")
-        escribirTextoCrudo(primera.id, junto)
-        val ids = resto.map { it.id }.toSet()
+        if (c.escenas.any { !tieneTexto(it.id) }) return null
+        val textos = c.escenas.map { texto(it.id) }
+        val hoja = Texto.nuevoId()
+        val junto = StringBuilder()
+        val notas = mutableListOf<NotaMargen>()
+        c.escenas.forEachIndexed { i, e ->
+            val t = textos[i].trim('\n')
+            val quitado = textos[i].length - textos[i].trimStart('\n').length
+            if (t.isNotBlank() && junto.isNotEmpty()) junto.append("\n\n* * *\n\n")
+            val base = junto.length
+            notas += e.notas.map { it.copy(pos = base + (it.pos - quitado).coerceAtLeast(0)) }
+            if (t.isNotBlank()) junto.append(t)
+        }
+        val entero = junto.toString()
+        escribirTextoCrudo(hoja, entero)
+        File(carpetaVersiones, hoja).mkdirs()
+        c.escenas.forEachIndexed { i, e ->
+            File(carpetaVersiones, e.id).listFiles()?.forEach { it.copyTo(File(File(carpetaVersiones, hoja), it.name), overwrite = true) }
+            guardarVersion(hoja, "antes de unir ${i + 1}", textos[i])
+        }
+        val ids = c.escenas.map { it.id }.toSet()
         val momento = System.currentTimeMillis()
-        resto.forEach { moverTextoAPapelera(it.id) }
+        c.escenas.forEach { moverTextoAPapelera(it.id) }
+        fun a(x: String) = if (x in ids) hoja else x
+        val unida = c.escenas.first().copy(
+            id = hoja, titulo = c.titulo, estado = c.escenas.minOf { it.estado }, pov = c.escenas.firstOrNull { it.pov.isNotBlank() }?.pov.orEmpty(),
+            sinopsis = c.escenas.map { it.sinopsis }.filter { it.isNotBlank() }.joinToString(" "),
+            palabras = Texto.contarPalabras(entero), modificada = momento,
+            notas = notas, dialogos = c.escenas.fold(emptyMap()) { m, e -> m + e.dialogos },
+        )
         actualizar { p ->
-            val unida = primera.copy(
-                titulo = c.titulo, pov = c.escenas.firstOrNull { it.pov.isNotBlank() }?.pov.orEmpty(),
-                sinopsis = c.escenas.map { it.sinopsis }.filter { it.isNotBlank() }.joinToString(" "),
-                palabras = Texto.contarPalabras(junto), modificada = momento,
-                notas = primera.notas + resto.flatMap { it.notas }, dialogos = resto.fold(primera.dialogos) { m, e -> m + e.dialogos },
-            )
             p.copy(
                 capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = listOf(unida)) else it },
-                avisos = p.avisos.map { if (it.escenaId in ids) it.copy(escenaId = primera.id) else it },
-                relaciones = p.relaciones.map { if (it.escena in ids) it.copy(escena = primera.id) else it },
-                ultimaEscenaId = if (p.ultimaEscenaId in ids) primera.id else p.ultimaEscenaId,
-                papelera = p.papelera + resto.map { e ->
-                    ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, Serializacion.escena(e) + mapOf("capituloId" to capituloId, "indice" to c.escenas.indexOf(e)), momento)
+                avisos = p.avisos.map { it.copy(escenaId = a(it.escenaId)) },
+                hechos = p.hechos.map { it.copy(escenaId = a(it.escenaId)) },
+                eventos = p.eventos.map { it.copy(escenaId = a(it.escenaId)) },
+                entidades = p.entidades.map { en -> en.copy(origen = a(en.origen), secciones = en.secciones.map { s -> s.copy(campos = s.campos.map { it.copy(escenaId = a(it.escenaId)) }) }) },
+                relaciones = p.relaciones.map { it.copy(escena = a(it.escena)) },
+                ultimaEscenaId = a(p.ultimaEscenaId),
+                papelera = p.papelera + c.escenas.mapIndexed { i, e ->
+                    ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, Serializacion.escena(e) + mapOf("capituloId" to capituloId, "indice" to i, "unida" to e.modificada.toString()), momento)
                 },
             )
         }
+        guardarAhora()
+        unionReciente = Union(antes, capituloId, hoja, textos, entero, notas)
+        return hoja
     }
 
-    private var unionReciente: Triple<Capitulo, String, Pair<List<Aviso>, List<Relacion>>>? = null
+    private class Union(val antes: Proyecto, val capituloId: String, val hoja: String, val textos: List<String>, val entero: String, val notas: List<NotaMargen>)
+    private var unionReciente: Union? = null
 
-    fun sePuedeDesunir(capituloId: String) = unionReciente?.first?.id == capituloId
+    /** Solo mientras la hoja unida siga tal cual: así separar no se lleva nada escrito después. */
+    fun sePuedeDesunir(capituloId: String): Boolean {
+        val u = unionReciente?.takeIf { it.capituloId == capituloId } ?: return false
+        val e = actual.capitulos.firstOrNull { it.id == capituloId }?.escenas?.singleOrNull() ?: return false
+        return e.id == u.hoja && e.notas == u.notas && texto(u.hoja) == u.entero
+    }
 
-    /** Deja el capítulo como estaba antes de unirlo (mientras la app siga abierta). Lo escrito después queda en una versión. */
-    fun desunirCapitulo(capituloId: String) {
-        val (c, textoPrimera, antes) = unionReciente?.takeIf { it.first.id == capituloId } ?: return
-        val primera = c.escenas.first()
-        val resto = c.escenas.drop(1)
-        val ids = resto.map { it.id }.toSet()
-        guardarVersion(primera.id, "antes de separar")
-        escribirTextoCrudo(primera.id, textoPrimera)
-        resto.forEach { recuperarTexto(it.id) }
-        val idsAvisos = antes.first.map { it.id }.toSet()
+    /** Devuelve las partes (con id nuevo, para que sincronizar no las vuelva a quitar) y todo lo que apuntaba a ellas. */
+    fun desunirCapitulo(capituloId: String): Boolean {
+        if (!sePuedeDesunir(capituloId)) return false
+        val u = unionReciente ?: return false
+        val viejas = u.antes.capitulos.first { it.id == capituloId }.escenas
+        val nuevo = viejas.associate { it.id to Texto.nuevoId() }
+        val momento = System.currentTimeMillis()
+        val partes = viejas.mapIndexed { i, e ->
+            val id = nuevo.getValue(e.id)
+            escribirTextoCrudo(id, u.textos[i])
+            File(carpetaVersiones, e.id).listFiles()?.forEach { File(carpetaVersiones, id).mkdirs(); it.copyTo(File(File(carpetaVersiones, id), it.name), overwrite = true) }
+            e.copy(id = id, modificada = momento)
+        }
+        moverTextoAPapelera(u.hoja)
+        val primera = partes.first().id
+        fun volver(ahora: String, antes: String?) = if (ahora != u.hoja) ahora else antes?.let { nuevo[it] } ?: primera
         actualizar { p ->
+            val avisos = u.antes.avisos.associateBy { it.id }
+            val hechos = u.antes.hechos.associateBy { it.id }
+            val eventos = u.antes.eventos.associateBy { it.id }
+            val relaciones = u.antes.relaciones.associateBy { it.id }
+            val entidades = u.antes.entidades.associateBy { it.id }
             p.copy(
-                capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = c.escenas.map { e -> e.copy(modificada = System.currentTimeMillis()) }) else it },
-                avisos = p.avisos.map { a -> antes.first.firstOrNull { it.id == a.id } ?: a }.filter { true } + antes.first.filter { v -> v.id in idsAvisos && p.avisos.none { it.id == v.id } },
-                relaciones = p.relaciones.map { r -> antes.second.firstOrNull { it.id == r.id && it.escena in ids }?.let { r.copy(escena = it.escena) } ?: r },
-                papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in ids },
+                capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = partes) else it },
+                avisos = p.avisos.map { it.copy(escenaId = volver(it.escenaId, avisos[it.id]?.escenaId)) },
+                hechos = p.hechos.map { it.copy(escenaId = volver(it.escenaId, hechos[it.id]?.escenaId)) },
+                eventos = p.eventos.map { it.copy(escenaId = volver(it.escenaId, eventos[it.id]?.escenaId)) },
+                entidades = p.entidades.map { en ->
+                    val v = entidades[en.id]
+                    en.copy(
+                        origen = volver(en.origen, v?.origen),
+                        secciones = en.secciones.map { s -> s.copy(campos = s.campos.map { f -> f.copy(escenaId = volver(f.escenaId, v?.secciones?.flatMap { it.campos }?.firstOrNull { it.etiqueta == f.etiqueta }?.escenaId)) }) },
+                    )
+                },
+                relaciones = p.relaciones.map { it.copy(escena = volver(it.escena, relaciones[it.id]?.escena)) },
+                ultimaEscenaId = volver(p.ultimaEscenaId, u.antes.ultimaEscenaId),
+                papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in nuevo.keys && it.datos.texto("unida").isNotEmpty() } +
+                    viejas.map { ElementoPapelera(Texto.nuevoId(), "escena", it.titulo, Serializacion.escena(it) + mapOf("capituloId" to capituloId, "indice" to 0), momento) } +
+                    ElementoPapelera(Texto.nuevoId(), "escena", u.antes.capitulos.first { it.id == capituloId }.titulo, Serializacion.escena(p.escena(u.hoja) ?: partes.first().copy(id = u.hoja)) + mapOf("capituloId" to capituloId, "indice" to 0), momento),
             )
         }
+        guardarAhora()
         unionReciente = null
+        return true
     }
 
     /** El texto entero de un capítulo nuevo o vacío: la hoja en la que se escribe. */

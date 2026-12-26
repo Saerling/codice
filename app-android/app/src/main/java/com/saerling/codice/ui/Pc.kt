@@ -278,6 +278,7 @@ fun PanelMargen(nav: Navegador, escenaId: String) {
 @Composable
 fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto) {
     val p = nord
+    val a = app()
     Column(Modifier.width(260.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MiniaturaFicha(pr, e)
@@ -291,12 +292,19 @@ fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto) {
                 Text(if (v.a == e.id) "${t(v.tipo)} →" else "← ${t(v.tipo)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
                 if (v.cita.isNotBlank()) TextoPropio("«${v.cita}»", style = Tipo.pequeno, color = p.texto2, maxLines = 3)
-                if (pr.escena(v.escena) != null) Text("Abrir en el capítulo", style = Tipo.pequeno, color = p.acento, modifier = Modifier.clickable { nav.ir(Ruta.Editor(v.escena, v.cita.lineSequence().first().take(60))) }.padding(vertical = 4.dp))
+                if (pr.escena(v.escena) != null) Text("Abrir en el capítulo", style = Tipo.pequeno, color = p.acento, modifier = Modifier.clickable { abrirFragmento(a.repo, nav, v.escena, v.cita) }.padding(vertical = 4.dp))
             }
         }
         Spacer(Modifier.height(10.dp))
         Boton("Abrir ficha", Modifier.fillMaxWidth()) { nav.ir(Ruta.Ficha(e.id)) }
     }
+}
+
+/** Abre el capítulo con el fragmento del vínculo señalado (si todavía está tal cual). */
+fun abrirFragmento(repo: com.saerling.codice.datos.Repositorio, nav: Navegador, escenaId: String, cita: String) {
+    val i = if (cita.isBlank()) -1 else repo.texto(escenaId).indexOf(cita)
+    if (i >= 0) EditorAbierto.pedido = EditorAbierto.Pedido(escenaId, cita.lineSequence().first().take(60), i, i + cita.length)
+    nav.ir(Ruta.Editor(escenaId))
 }
 
 /** En el PC el capítulo es la hoja: se titula como el capítulo mientras no tenga varias partes. */

@@ -44,7 +44,11 @@ val NOCHE_LUZ = Color(0xFF1C110A)
 @Composable
 private fun segundos(): State<Float> = produceState(0f) {
     val inicio = withFrameNanos { it }
-    while (true) value = (withFrameNanos { it } - inicio) / 1_000_000_000f
+    // A unos 20 cuadros por segundo: se ve suave y no calienta el portátil mientras se escribe.
+    while (true) {
+        value = (withFrameNanos { it } - inicio) / 1_000_000_000f
+        kotlinx.coroutines.delay(45)
+    }
 }
 
 /** Tarjeta oscura con hilos de luz de vela que se mecen. */

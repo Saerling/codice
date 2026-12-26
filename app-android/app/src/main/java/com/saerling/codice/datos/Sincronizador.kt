@@ -43,10 +43,14 @@ object Sincronizador {
         val historias = base.historias + if (rehacer) emptyList() else otro.historias.filter { h -> base.historias.none { it.id == h.id } && h.id !in borradosBase }
         val escenasA = a.capitulos.flatMap { it.escenas }.associateBy { it.id }
         val escenasB = b.capitulos.flatMap { it.escenas }.associateBy { it.id }
+        // Partes que se juntaron en una hoja: si el otro equipo escribió en una después, se conserva suelta.
+        val unidas = (base.papelera + otro.papelera).filter { it.tipo == "escena" && it.datos["unida"] != null }
+            .associate { it.datos["id"].toString() to (it.datos["unida"].toString().toLongOrNull() ?: Long.MAX_VALUE) }
+        fun escritaDespues(e: Escena) = unidas[e.id]?.let { e.modificada > it } == true
         val capitulos = base.capitulos.map { c ->
             val delOtro = otro.capitulos.firstOrNull { it.id == c.id }?.escenas.orEmpty()
-                .filter { e -> c.escenas.none { it.id == e.id } && e.id !in borradosBase && base.capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }
-            c.copy(escenas = (c.escenas.filter { it.id !in borradosOtro || (escenasA[it.id]?.modificada ?: 0) > ultimaSync && (escenasB[it.id]?.modificada ?: 0) > ultimaSync } + delOtro))
+                .filter { e -> c.escenas.none { it.id == e.id } && (e.id !in borradosBase || escritaDespues(e)) && base.capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }
+            c.copy(escenas = (c.escenas.filter { it.id !in borradosOtro || escritaDespues(it) || (escenasA[it.id]?.modificada ?: 0) > ultimaSync && (escenasB[it.id]?.modificada ?: 0) > ultimaSync } + delOtro))
         }.toMutableList()
         otro.capitulos.filter { c -> capitulos.none { it.id == c.id } && c.id !in borradosBase }.forEach { c ->
             val propias = c.escenas.filter { e -> capitulos.none { cc -> cc.escenas.any { it.id == e.id } } }
@@ -111,7 +115,11 @@ object Sincronizador {
             entidades = entidades,
             hechos = union(base.hechos, otro.hechos) { it.id },
             eventos = union(base.eventos, otro.eventos) { it.id },
-            relaciones = union(base.relaciones, otro.relaciones) { it.id },
+            relaciones = union(base.relaciones, otro.relaciones) { it.id }.map { r ->
+                // Una versión anterior de la app no conoce el fragmento: se completa con el del otro lado.
+                val o = otro.relaciones.firstOrNull { it.id == r.id }
+                if (o != null && r.escena.isBlank()) r.copy(escena = o.escena, cita = o.cita) else r
+            },
             avisos = union(base.avisos, otro.avisos) { it.id },
             plantillas = union(base.plantillas, otro.plantillas) { it.id },
             tiposPropios = union(base.tiposPropios, otro.tiposPropios) { it.id },

@@ -231,7 +231,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
-        val pc = ES_PC && ancho >= 1100.dp
+        val pc = ES_PC && ancho >= 1130.dp
         SideEffect { Pc.ancho = pc }
         val menu = pc && !EditorAbierto.enFoco
         val util = if (menu) ancho - ANCHO_MENU else ancho

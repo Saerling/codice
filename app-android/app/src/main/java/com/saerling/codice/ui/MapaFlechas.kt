@@ -3,6 +3,15 @@ package com.saerling.codice.ui
 /* El mapa de relaciones del PC: se escoge una clase de flecha y se arrastra de un personaje a otro. Puede haber
    varias flechas entre los mismos dos, cada una ligada al fragmento que la provocó. Sin arrastrar: «Vínculo». */
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -106,6 +115,9 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
             }
         }
     }
+    val fotos by produceState<Map<String, ImageBitmap>>(emptyMap(), gente, pr.entidades) {
+        value = withContext(Dispatchers.IO) { gente.mapNotNull { id -> pr.entidad(id)?.imagen?.takeIf { it.isNotBlank() }?.let { img -> cargarMiniatura(a.repo.archivo(img), 160)?.asImageBitmap()?.let { id to it } } }.toMap() }
+    }
     var tirando by remember { mutableStateOf<Pair<String, Offset>?>(null) }
     val medidor = rememberTextMeasurer(cacheSize = 64)
 
@@ -190,7 +202,12 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
                     drawCircle(p.solido, radio + 5.dp.toPx(), s)
                     drawCircle(colorDe(e, p).copy(alpha = 0.35f), radio, s)
                     val letra = medidor.measure(e.nombre.take(1).uppercase(), Tipo.subtitulo.copy(color = p.texto))
-                    drawText(letra, topLeft = s - Offset(letra.size.width / 2f, letra.size.height / 2f))
+                    val foto = fotos[id]
+                    if (foto == null) drawText(letra, topLeft = s - Offset(letra.size.width / 2f, letra.size.height / 2f))
+                    else clipPath(Path().apply { addOval(Rect(s, radio)) }) {
+                        val lado = minOf(foto.width, foto.height)
+                        drawImage(foto, IntOffset((foto.width - lado) / 2, (foto.height - lado) / 2), IntSize(lado, lado), IntOffset((s.x - radio).toInt(), (s.y - radio).toInt()), IntSize((radio * 2).toInt(), (radio * 2).toInt()))
+                    }
                     val nombre = medidor.measure(e.nombre, Tipo.pestana.copy(color = p.texto))
                     drawText(nombre, topLeft = s + Offset(-nombre.size.width / 2f, radio + 6.dp.toPx()))
                 }
@@ -222,7 +239,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
     editar?.let { r ->
         val existe = pr.relaciones.any { it.id == r.id }
         DialogoVinculo(pr, r, r.cita, { editar = null }, if (existe) ({ a.repo.eliminarRelacion(r.id); editar = null }) else null,
-            if (pr.escena(r.escena) != null) ({ editar = null; nav.ir(Ruta.Editor(r.escena, r.cita.lineSequence().first().take(60))) }) else null,
+            if (pr.escena(r.escena) != null) ({ editar = null; abrirFragmento(a.repo, nav, r.escena, r.cita) }) else null,
         ) { a.repo.guardarRelacion(it); editar = null }
     }
     if (nuevo) DialogoVinculo(pr, null, "", { nuevo = false }) { a.repo.guardarRelacion(it); nuevo = false }
