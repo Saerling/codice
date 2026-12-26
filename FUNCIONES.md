@@ -104,3 +104,10 @@ Lo del primer video (perfil, retos, publicar y leer a otros). Requiere servidor,
 - En el mapa se escoge la clase de flecha y se arrastra de un personaje a otro.
 - Estante de novelas, botón «Crear», carpetas en Mundo y Musa como esfera de puntos.
 - En el editor, el botón del libro muestra u oculta la lista de capítulos; sale sola en ventanas muy anchas, para que la hoja quede grande.
+
+## Subir archivos
+
+- «Crear → Subir archivos» (PC), el menú del Manuscrito o el botón en Mundo; en el PC también se pueden soltar sobre la ventana.
+- Admite Word, PDF, texto, Markdown, ODT, RTF, AO3 (HTML), CSV, imágenes y proyectos .codice.
+- Cada archivo se marca como capítulos, ficha o contexto del mundo, y se elige la novela. Las fotos van a la ficha que diga su nombre.
+- Lo que sale del contexto queda propuesto en Mundo para aprobarlo, y el texto entero se guarda en Documentos. Con la Musa cargada lo ordena mejor.
