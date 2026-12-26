@@ -21,6 +21,12 @@ PY
 modo=dia; abrir veladia; foto portada 3
 for s in inicio manuscrito mundo ficha:kaelen relaciones arbol cronologia musa leer ajustes apariencia exportar progreso proyectos escribir; do ir $s; foto "${s%%:*}" 2.2; done
 tecla ctrl+shift+f; foto foco; tecla ctrl+shift+f
+# Subir archivos: se le pasan a la ventana abierta, como al soltarlos encima.
+t=$(mktemp -d)
+printf '# Mi mundo\n\n## Personajes\n### Neria\nEdad: 30\nCartógrafa del norte.\n\n## Lugares\n- Puerto Ceniza: donde nació Neria\n' > "$t/contexto del mundo.md"
+printf 'Nombre: Orel\nRol: guardia\n' > "$t/ficha orel.txt"
+convert -size 300x300 xc:'#a86' "$t/kaelen retrato.png"
+ir inicio; sleep 1; codice "$t/contexto del mundo.md" "$t/ficha orel.txt" "$t/kaelen retrato.png"; foto subir 3
 tecla F1; foto atajos; tecla Escape
 xdotool windowsize "$v" 900 850; foto mediana 2; xdotool windowsize "$v" 520 850; foto angosta 2
 kill $pid; wait $pid 2>/dev/null
