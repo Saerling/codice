@@ -123,7 +123,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
 
     Column(modifier) {
         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).onSizeChanged { tam = Size(it.width.toFloat(), it.height.toFloat()) }) {
-            if (gente.size < 2) Text("Crea dos personajes y podrás unirlos con flechas.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.align(Alignment.Center))
+            if (gente.size < 2) Text("Crea dos personajes y podrás unirlos con flechas.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
             Canvas(
                 Modifier.fillMaxSize()
                     .pointerInput(pr.relaciones, gente, tipo) {

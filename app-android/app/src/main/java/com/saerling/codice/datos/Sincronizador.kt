@@ -44,8 +44,10 @@ object Sincronizador {
         val escenasA = a.capitulos.flatMap { it.escenas }.associateBy { it.id }
         val escenasB = b.capitulos.flatMap { it.escenas }.associateBy { it.id }
         // Partes que se juntaron en una hoja: si el otro equipo escribió en una después, se conserva suelta.
-        val unidas = (base.papelera + otro.papelera).filter { it.tipo == "escena" && it.datos["unida"] != null }
-            .associate { it.datos["id"].toString() to (it.datos["unida"].toString().toLongOrNull() ?: Long.MAX_VALUE) }
+        val enPapelera = (base.papelera + otro.papelera).filter { it.tipo == "escena" }.groupBy { it.datos["id"].toString() }
+        // La fecha más nueva de cada una: cuándo se juntó o, si luego se borró, cuándo se borró.
+        val unidas = enPapelera.filterValues { v -> v.any { it.datos["unida"] != null } }
+            .mapValues { (_, v) -> v.maxOf { it.datos["unida"]?.toString()?.toLongOrNull() ?: it.borrado } }
         fun escritaDespues(e: Escena) = unidas[e.id]?.let { e.modificada > it } == true
         val capitulos = base.capitulos.map { c ->
             val delOtro = otro.capitulos.firstOrNull { it.id == c.id }?.escenas.orEmpty()
@@ -135,7 +137,24 @@ object Sincronizador {
             rescatado = a.rescatado && b.rescatado,
             modificado = maxOf(a.modificado, b.modificado),
         )
-        val listo = if (forzar) { local.reemplazar(fusion); true } else local.reemplazarSi(a, fusion)
+        // Lo que apuntaba a una parte que ya no está apunta a la hoja donde quedó su texto.
+        val quedan = fusion.capitulos.flatMap { it.escenas }.map { it.id }.toSet()
+        val destinos = enPapelera.mapNotNull { (id, v) -> v.filter { it.datos["destino"] != null }.maxByOrNull { it.borrado }?.let { id to it.datos["destino"].toString() } }.toMap()
+        fun a(x: String): String {
+            var y = x
+            var pasos = 0
+            while (y !in quedan && pasos++ < 8) y = destinos[y] ?: return x
+            return y
+        }
+        val arreglada = fusion.copy(
+            relaciones = fusion.relaciones.map { it.copy(escena = a(it.escena)) },
+            hechos = fusion.hechos.map { it.copy(escenaId = a(it.escenaId)) },
+            eventos = fusion.eventos.map { it.copy(escenaId = a(it.escenaId)) },
+            avisos = fusion.avisos.map { it.copy(escenaId = a(it.escenaId)) },
+            entidades = fusion.entidades.map { en -> en.copy(origen = a(en.origen), secciones = en.secciones.map { s -> s.copy(campos = s.campos.map { it.copy(escenaId = a(it.escenaId)) }) }) },
+            ultimaEscenaId = a(fusion.ultimaEscenaId),
+        )
+        val listo = if (forzar) { local.reemplazar(arreglada); true } else local.reemplazarSi(a, arreglada)
         return Resultado(delOtro, conflictos, fichasOtro) to listo
     }
 

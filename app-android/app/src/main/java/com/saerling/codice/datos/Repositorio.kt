@@ -454,7 +454,7 @@ class Repositorio(
                 relaciones = p.relaciones.map { it.copy(escena = a(it.escena)) },
                 ultimaEscenaId = a(p.ultimaEscenaId),
                 papelera = p.papelera + c.escenas.mapIndexed { i, e ->
-                    ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, Serializacion.escena(e) + mapOf("capituloId" to capituloId, "indice" to i, "unida" to e.modificada.toString()), momento)
+                    ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, Serializacion.escena(e) + mapOf("capituloId" to capituloId, "indice" to i, "unida" to e.modificada.toString(), "destino" to hoja), momento)
                 },
             )
         }
@@ -510,8 +510,8 @@ class Repositorio(
                 relaciones = p.relaciones.map { it.copy(escena = volver(it.escena, relaciones[it.id]?.escena)) },
                 ultimaEscenaId = volver(p.ultimaEscenaId, u.antes.ultimaEscenaId),
                 papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in nuevo.keys && it.datos.texto("unida").isNotEmpty() } +
-                    viejas.map { ElementoPapelera(Texto.nuevoId(), "escena", it.titulo, Serializacion.escena(it) + mapOf("capituloId" to capituloId, "indice" to 0), momento) } +
-                    ElementoPapelera(Texto.nuevoId(), "escena", u.antes.capitulos.first { it.id == capituloId }.titulo, Serializacion.escena(p.escena(u.hoja) ?: partes.first().copy(id = u.hoja)) + mapOf("capituloId" to capituloId, "indice" to 0), momento),
+                    viejas.map { ElementoPapelera(Texto.nuevoId(), "escena", it.titulo, Serializacion.escena(it) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to it.modificada.toString(), "destino" to nuevo.getValue(it.id)), momento) } +
+                    ElementoPapelera(Texto.nuevoId(), "escena", u.antes.capitulos.first { it.id == capituloId }.titulo, Serializacion.escena(p.escena(u.hoja) ?: partes.first().copy(id = u.hoja)) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to (p.escena(u.hoja)?.modificada ?: momento).toString(), "destino" to primera), momento),
             )
         }
         guardarAhora()
