@@ -1,0 +1,91 @@
+== Instalar el paquete ==
+>>> Finished %post scriptlet: systemd-resolved-0:262.2-1.fc45.x86_64
+>>> Scriptlet output:
+>>> Created symlink '/etc/systemd/system/dbus-org.freedesktop.resolve1.service' → '/usr/lib/systemd/system/systemd-resolved.service'.
+>>> Created symlink '/etc/systemd/system/sysinit.target.wants/systemd-resolved.service' → '/usr/lib/systemd/system/systemd-resolved.service'.
+>>> Created symlink '/etc/systemd/system/sockets.target.wants/systemd-resolved-varlink.socket' → '/usr/lib/systemd/system/systemd-resolved-varlink.socket'.
+>>> Created symlink '/etc/systemd/system/sockets.target.wants/systemd-resolved-monitor.socket' → '/usr/lib/systemd/system/systemd-resolved-monitor.socket'.
+>>> 
+[240/249] Installing systemd-pam-0:262. 100% | 233.0 MiB/s |   1.4 MiB |  00m00s
+[241/249] Installing libcamera-ipa-0:0. 100% |  97.5 MiB/s | 599.0 KiB |  00m00s
+[242/249] Installing urw-base35-d050000 100% |  83.4 MiB/s |  85.4 KiB |  00m00s
+[243/249] Installing urw-base35-standar 100% |  64.4 MiB/s |  66.0 KiB |  00m00s
+[244/249] Installing icu-tzdata-0:2026f 100% | 293.0 MiB/s |   1.2 MiB |  00m00s
+[245/249] Installing intel-vpl-gpu-rt-0 100% | 416.2 MiB/s |  11.7 MiB |  00m00s
+[246/249] Installing intel-mediasdk-0:2 100% | 569.1 MiB/s |  24.5 MiB |  00m00s
+[247/249] Installing systemd-rpm-macros 100% |   8.7 MiB/s |   8.9 KiB |  00m00s
+[248/249] Installing adwaita-sans-fonts 100% |  71.6 MiB/s |   1.7 MiB |  00m00s
+[249/249] Installing adwaita-mono-fonts 100% | 738.5 KiB/s |   5.6 MiB |  00m08s
+>>> Running %posttrans scriptlet: wireplumber-0:0.5.19-1.fc45.x86_64
+>>> Finished %posttrans scriptlet: wireplumber-0:0.5.19-1.fc45.x86_64
+>>> Scriptlet output:
+>>> Created symlink '/etc/systemd/user/pipewire-session-manager.service' → '/usr/lib/systemd/user/wireplumber.service'.
+>>> Created symlink '/etc/systemd/user/pipewire.service.wants/wireplumber.service' → '/usr/lib/systemd/user/wireplumber.service'.
+>>> 
+Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+Complete!
+codice-0.2.86-1.x86_64
+[68/72] Installing xclip-0:0.13-27.git1 100% |   3.4 MiB/s |  60.0 KiB |  00m00s
+[69/72] Installing wmctrl-0:1.07-42.fc4 100% |   3.2 MiB/s |  59.6 KiB |  00m00s
+[70/72] Installing glibc-langpack-es-0: 100% |  60.9 MiB/s |   3.4 MiB |  00m00s
+[71/72] Installing poppler-utils-0:26.0 100% |  32.3 MiB/s | 827.6 KiB |  00m00s
+[72/72] Installing google-noto-sans-fon 100% |  13.6 MiB/s |  43.2 MiB |  00m03s
+OK: .desktop válido
+== 1. Primera vez, con cifrado ==
+foco: Códice
+WM_CLASS(STRING) = "com-saerling-codice-escritorio-PrincipalKt", "com-saerling-codice-escritorio-PrincipalKt"
+_NET_WM_NAME(UTF8_STRING) = "Códice"
+OK: la clave quedó en el llavero
+OK: los textos quedan cifrados
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+== 1b. Abrir y cerrar varias veces: el proceso no puede quedarse colgado ==
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+== 2. Recorrido (datos aparte, sin cifrar, para poder mirarlos) ==
+foco: Kaelen · Códice
+OK: lo escrito está en el disco con tildes
+OK: Ctrl+B pone negrita
+OK: el corrector está corriendo
+OK: Ctrl con + no escribe un + en la hoja
+== 3. Abrir un proyecto del celular con doble clic (segunda instancia) ==
+OK: el proyecto del celular se abre
+_NET_WM_NAME(UTF8_STRING) = "Novela del celular · Códice"
+foco al cerrar: Novela del celular · Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+== 4. Vuelve a abrir y todo sigue ahí ==
+con ibus, como en GNOME
+foco: Novela del celular · Códice
+OK: tildes con el método de entrada de GNOME
+OK: Ctrl+Fin lleva al final
+foco al cerrar: Novela del celular · Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+foco: Códice
+foco al cerrar: Códice (ventana 4194311, foco 4194311)
+OK: se cierra con Ctrl+Q
+OK: no se creó una copia dañada
+     12 org.jetbrains.skiko.RenderException: Cannot create Linux GL context
+Fallos: 0
+WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"

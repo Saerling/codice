@@ -1,0 +1,54 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generarR UP-TO-DATE
+> Task :convertXmlValueResourcesForMain NO-SOURCE
+> Task :copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :generateResourceAccessorsForMain SKIPPED
+> Task :generateActualResourceCollectorsForMain SKIPPED
+> Task :generateComposeResClass SKIPPED
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :assembleMainResources UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :convertXmlValueResourcesForTest NO-SOURCE
+> Task :copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :generateResourceAccessorsForTest SKIPPED
+> Task :compileTestKotlin UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :assembleTestResources UP-TO-DATE
+> Task :processTestResources UP-TO-DATE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+PruebasCopias > revisarUnaNovelaEsRapido STANDARD_OUT
+    Corrector: 404064 letras en 63 ms
+
+PruebasPc > todasLasFuentesCargan STANDARD_OUT
+    Fuentes: {literata=[Literata, Literata], lora=[Lora, Lora], garamond=[EB Garamond, EB Garamond], crimson=[Crimson Pro, Crimson Pro], sourceserif=[Source Serif 4, Source Serif 4], spectral=[Spectral, Spectral], plexserif=[IBM Plex Serif, IBM Plex Serif], alegreya=[Alegreya, Alegreya], cormorant=[Cormorant Garamond, Cormorant Garamond], playfair=[Playfair Display, Playfair Display], geist=[Geist, Geist], inter=[Inter, Inter], nunito=[Nunito, Nunito], quicksand=[Quicksand, Quicksand], lexend=[Lexend, Lexend], atkinson=[Atkinson Hyperlegible, Atkinson Hyperlegible], courier=[Courier Prime, Courier Prime], jetbrains=[JetBrains Mono, JetBrains Mono], maquina=[Special Elite, Special Elite], caveat=[Caveat, Caveat], Geist=[Geist, Geist], Serif=[Instrument Serif, Instrument Serif], Inter=[Inter, Inter]} (sistema: Noto Sans)
+
+PruebasRevision > losSinonimosSiguenLaForma STANDARD_OUT
+    caminaba → [marchaba, peregrinaba, deambulaba, circulaba, paseaba, transitaba, vagaba, recorría, pateaba, avanzaba, brujuleaba, vagabundeaba, zascandileaba, merodeaba, rondaba, acechaba, husmeaba, fisgaba, callejeaba, pendoneaba, erraba]
+    oscuras → [ambiguas, azarosas, complicadas, anfibológico, equívocas, dudosas, confusas, imprecisas, indeterminadas, vagas, bizantinas, enredosas, enrevesadas, sutiles, intrincadas, embrolladas, enmarañadas, liosas, caóticas, borrosas, turbias, veladas, ininteligibles, nebulosas, opacas, brumosas, nubladas, neblinosas, caliginoso, sombrías, endrinas, brunas, morenas, negras, prietas, pardas, bronceadas, tostadas, atezadas, doradas, quemadas, negruzcas, renegridas, obscuras, umbrías, umbrosas, umbrátil, sombreadas]
+    gritó → [abroncó, abucheó, silbó, pataleó, berreó, chilló, vociferó, rugió, rabió, aulló, bramó, ululó, mugió, bufó, roncó, tronó, voceó, escandalizó, alborotó, ladró, amenazó, llamó, clamó]
+    corriendo → [transcurriendo, pasando, embalando, acelerando, precipitando, lanzando, volando, jalando, viajando, recorriendo]
+    tristes → [aciagos, funestos, infelices, desgraciados, desafortunados, infortunados, desventurados, nefastos, fatídicos, infaustos, acongojados, apenados, afligidos, cabizbajos, contritos, atribulados, angustiados, consternados, abrumados, agobiados, melancólicos, abatidos, apagados, decaídos, desanimados, mustios, mortecinos, fatales, males, pésimos, horribles, lamentables, deplorables, desagradables, lastimosos, penosos, desoladores, tremendos, angustiosos, lacrimosos, implorantes, lastimeros, compungidos, lagrimosos, llorosos, doloridos, desgarradores, luctuosos]
+    caminó → [Marchó, Peregrinó, Deambuló, Circuló, Paseó, Transitó, Vagó, Recorrió, Pateó, Avanzó, Brujuleó, Vagabundeó, Zascandileó, Merodeó, Rondó, Acechó, Husmeó, Fisgó, Callejeó, Pendoneó, Erró]
+    bonita → [atún, guapa, hermosa, bella, agraciada, linda, apuesta, gallarda, galana, elegante, atractiva, escultural, primorosa, preciosa, maja, buena, excelente, delicada, noble, gentil, placentera, encantadora, espléndida, llamativa, vistosa, sugerente, provocativa, mona, resultón]
+    dijo → [largó, cascó, manifestó, expresó, parloteó, rajó, cotorreó, habló, declaró, mencionó, nombró, formuló, ofició, celebró, opinó, aseguró, afirmó, aseveró]
+    luces → [alcance, capacidad, inteligencia, talento, entendederas, entendimiento, cabeza, magín, cacúmen, caletre, alumbras, iluminas, relumbras, enluces, encalas, blanqueas, espejeas, brillas, refulges, destellas, ostentas, exhibes, alardeas, reluces, resplandeces, flagras, centelleas, fulguras, deslumbras, fosforesces, irradias, llameas, reflejas, tornasolas, radias, sobresales, destacas, aventajas]
+    miró → [avistó, divisó, vislumbró, atisbó, avizoró, distinguió, oteó, alcanzó, observó, contempló]
+    camina → [marcha, peregrina, deambula, circula, pasea, transita, vaga, recorre, patea, avanza, brujulea, vagabundea, zascandilea, merodea, ronda, acecha, husmea, fisga, callejea, pendonea, erra]
+    vive → [existe, late, pulsa, palpita, mora, reside, radica, habita, ocupa, procede, aclame, ovacione, aplauda, vitoree, proclame, vocee]
+    existo → [sucedo, ocurro, vivo]
+    estaba → [rondaba, rozaba, frisaba, consistía, quedaba, permanecía, continuaba, subsistía, restaba, radicaba, arraigaba, vivía, existía]
+    comienza → []
+    parece → [aparenta, representa, asemeja, aproxima, coincide, compara, equipara, coteja, asimila]
+gradle/actions: Writing build results to /__w/_temp/.gradle-actions/build-results/__run_2-1798283394937.json
+
+BUILD SUCCESSFUL in 18s
+9 actionable tasks: 1 executed, 8 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
