@@ -262,6 +262,44 @@ class PruebasEditor {
         assertEquals(6, r.actual.escena(id)!!.palabras)
     }
 
+    @Test fun unirUnCapituloNoPierdeNadaYSePuedeDeshacer() {
+        val r = Repositorio(carpeta(), alcance)
+        val cap = r.actual.capitulos.first()
+        val una = cap.escenas.first().id
+        cap.escenas.drop(1).forEach { r.eliminarEscena(it.id) }
+        val dos = r.nuevaEscena(cap.id, "B")
+        r.guardarTexto(una, "Primera parte."); r.guardarTexto(dos, "Segunda parte.")
+        val hoja = r.unirCapitulo(cap.id)!!
+        assertEquals("Primera parte.\n\n* * *\n\nSegunda parte.", r.texto(hoja))
+        assertEquals(listOf(hoja), r.actual.capitulos.first().escenas.map { it.id })
+        // Un editor de una parte que se cierra tarde no la resucita.
+        r.guardarTexto(dos, "tarde")
+        assertEquals("", r.texto(dos))
+        assertTrue(r.desunirCapitulo(cap.id))
+        assertEquals(listOf("Primera parte.", "Segunda parte."), r.actual.capitulos.first().escenas.map { r.texto(it.id) })
+    }
+
+    @Test fun sincronizarDespuesDeUnirNoDuplicaYConservaLoEscritoEnElOtroEquipo() {
+        val a = Repositorio(carpeta(), alcance)
+        val cap = a.actual.capitulos.first()
+        val una = cap.escenas.first().id
+        cap.escenas.drop(1).forEach { a.eliminarEscena(it.id) }
+        val dos = a.nuevaEscena(cap.id, "B")
+        a.guardarTexto(una, "Primera parte."); a.guardarTexto(dos, "Segunda parte."); a.guardarAhora()
+        val otro = carpeta(); a.base.copyRecursively(otro, overwrite = true)
+        val hoja = a.unirCapitulo(cap.id)!!
+        Thread.sleep(20)
+        val b = Repositorio(otro, alcance)
+        Sincronizador.fusionar(a, b, 0)
+        assertEquals(listOf(hoja), a.actual.capitulos.first().escenas.map { it.id })
+        Thread.sleep(20)
+        b.guardarTexto(dos, "Segunda parte, cambiada en el celular."); b.guardarAhora()
+        Sincronizador.fusionar(a, b, 0)
+        val partes = a.actual.capitulos.first().escenas.map { a.texto(it.id) }
+        assertTrue(partes.contains("Segunda parte, cambiada en el celular."))
+        assertTrue(partes.contains("Primera parte.\n\n* * *\n\nSegunda parte."))
+    }
+
     @Test fun sinProyectoJsonNoApareceElEjemplo() {
         val raiz = carpeta()
         val bib = Biblioteca(raiz, alcance, Almacen())

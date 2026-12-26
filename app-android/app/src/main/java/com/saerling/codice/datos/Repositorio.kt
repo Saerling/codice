@@ -211,7 +211,7 @@ class Repositorio(
         val anterior = almacen.leer(f) ?: ""
         if (anterior == texto) return
         // Un editor que se cierra después de unir o borrar no vuelve a crear la parte que ya no está.
-        if (actual.escena(escenaId) == null) return
+        if (actual.escena(escenaId) == null && actual.papelera.any { it.tipo == "escena" && it.datos.texto("id") == escenaId }) return
         apartarSiIlegible(f)
         versionAutomatica(escenaId, anterior)
         almacen.escribir(f, texto)
