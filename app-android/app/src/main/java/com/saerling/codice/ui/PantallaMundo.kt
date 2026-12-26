@@ -77,7 +77,7 @@ fun iconoDe(t: TipoEntidad): ImageVector = when (t) {
     TipoEntidad.PROPIO -> Iconos.plantilla
 }
 
-private fun nuevaFicha(pr: Proyecto, tipo: TipoEntidad, tipoPropio: String = "", categoria: String = ""): Entidad =
+internal fun nuevaFicha(pr: Proyecto, tipo: TipoEntidad, tipoPropio: String = "", categoria: String = ""): Entidad =
     Entidad(
         Texto.nuevoId(), "Sin nombre", tipo, tipoPropio = tipoPropio, categoria = categoria,
         secciones = pr.plantillas.firstOrNull { it.tipo == tipo }?.secciones ?: PlantillasBase.para(tipo),
@@ -118,7 +118,35 @@ fun PantallaMundo(nav: Navegador) {
         val categorias = TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.map { tp -> Cat(tp.plural, iconoDe(tp), Ruta.ListaMundo(tp.name), visibles.count { it.tipo == tp }) } +
             pr.tiposPropios.map { tp -> Cat(tp.plural, Iconos.plantilla, Ruta.ListaMundo(TipoEntidad.PROPIO.name, tp.id), visibles.count { it.tipoPropio == tp.id }) }
         val porFila = if (LocalTitulo.current == null) 2 else if (Pc.ancho) 5 else 3 // en el panel angosto de la tablet, de a dos
-        categorias.chunked(porFila).forEach { fila ->
+        if (enPc()) {
+            val tonos = listOf(Color(0xFFD9A066), Color(0xFF8FAE8A), Color(0xFFA996BD), Color(0xFFC99A94), Color(0xFF8FA9C4))
+            categorias.withIndex().toList().chunked(5).forEach { fila ->
+                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    fila.forEach { (i, c) ->
+                        val lista = c.ruta as Ruta.ListaMundo
+                        val dentro = visibles.filter { if (lista.tipoPropio.isBlank()) it.tipo.name == lista.tipo else it.tipoPropio == lista.tipoPropio }
+                        Carpeta(t(c.nombre), if (c.n == 1) t("1 ficha") else "${c.n} ${t("fichas")}", tonos[i % tonos.size], dentro.take(3).map { it.nombre.take(1).uppercase() }, Modifier.weight(1f)) { nav.ir(c.ruta) }
+                    }
+                    repeat(5 - fila.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            pr.personajes().filter { !it.propuesta }.chunked(4).forEach { fila ->
+                Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    fila.forEach { e ->
+                        Tarjeta(Modifier.weight(1f), relleno = PaddingValues(8.dp), alPulsar = { nav.ir(Ruta.Ficha(e.id)) }) {
+                            val tono = colorDe(e, p)
+                            if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp)), lado = 600)
+                            else Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp)).background(tono.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+                                TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.portada, color = p.texto)
+                            }
+                            TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto, maxLines = 1, modifier = Modifier.padding(top = 8.dp, start = 6.dp))
+                            TextoPropio(e.rol.ifBlank { e.categoria }, style = Tipo.pequeno, color = p.tenue, maxLines = 1, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
+                        }
+                    }
+                    repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        } else categorias.chunked(porFila).forEach { fila ->
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 fila.forEach { c ->
                     Tarjeta(Modifier.weight(1f), relleno = PaddingValues(10.dp), alPulsar = { nav.ir(c.ruta) }) {

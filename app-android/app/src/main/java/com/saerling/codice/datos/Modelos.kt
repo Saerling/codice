@@ -187,7 +187,11 @@ data class Entidad(
     fun visibleEn(historiaId: String): Boolean = historias.isEmpty() || historiaId.isBlank() || historiaId in historias
 }
 
-data class Relacion(val id: String, val a: String, val b: String, val tipo: String, val nota: String = "")
+data class Relacion(
+    val id: String, val a: String, val b: String, val tipo: String, val nota: String = "",
+    /** El capítulo (su texto) y las palabras que provocaron el vínculo, si el autor las señaló. */
+    val escena: String = "", val cita: String = "",
+)
 
 data class Plantilla(val id: String, val nombre: String, val tipo: TipoEntidad, val secciones: List<Seccion>)
 
@@ -424,7 +428,7 @@ object Serializacion {
         "historias" to p.historias.map { historia(it) },
         "capitulos" to p.capitulos.map { capitulo(it) },
         "entidades" to p.entidades.map { entidad(it) },
-        "relaciones" to p.relaciones.map { mapOf("id" to it.id, "a" to it.a, "b" to it.b, "tipo" to it.tipo, "nota" to it.nota) },
+        "relaciones" to p.relaciones.map { mapOf("id" to it.id, "a" to it.a, "b" to it.b, "tipo" to it.tipo, "nota" to it.nota, "escena" to it.escena, "cita" to it.cita) },
         "plantillas" to p.plantillas.map { mapOf("id" to it.id, "nombre" to it.nombre, "tipo" to it.tipo.name, "secciones" to it.secciones.map { s -> seccion(s) }) },
         "tiposPropios" to p.tiposPropios.map { mapOf("id" to it.id, "nombre" to it.nombre, "plural" to it.plural) },
         "tiposVinculo" to p.tiposVinculo,
@@ -516,7 +520,7 @@ object Serializacion {
             historias = m.objetos("historias").map { historiaDe(it) },
             capitulos = m.objetos("capitulos").map { capituloDe(it) },
             entidades = m.objetos("entidades").map { entidadDe(it) },
-            relaciones = m.objetos("relaciones").map { Relacion(it.texto("id"), it.texto("a"), it.texto("b"), it.texto("tipo"), it.texto("nota")) },
+            relaciones = m.objetos("relaciones").map { Relacion(it.texto("id"), it.texto("a"), it.texto("b"), it.texto("tipo"), it.texto("nota"), it.texto("escena"), it.texto("cita")) },
             plantillas = m.objetos("plantillas").map {
                 Plantilla(it.texto("id"), it.texto("nombre"), enumDe(it.texto("tipo"), TipoEntidad.PERSONAJE), it.objetos("secciones").map { s -> seccionDe(s) })
             },

@@ -1,5 +1,7 @@
 package com.saerling.codice.ui
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -191,6 +193,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val analizador = remember(pr.ajustes.muletillas) { AnalizadorEstilo(pr.ajustes.muletillas) }
     var analisis by remember { mutableStateOf(Analisis.VACIO) }
     var foco by rememberSaveable { mutableStateOf(false) }
+    var citaElegida by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(foco) { EditorAbierto.enFoco = foco }
     val devolver = Pc.devolverFoco
     val devueltoAntes = remember { devolver }
@@ -443,6 +446,14 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         snapshotFlow { enSuSitio && trazo }.first { it }
         mostrar(pedido.ini, siempre = true)
     }
+    citaElegida?.let { cita ->
+        DialogoVinculo(pr, null, cita, { citaElegida = null }) { r ->
+            repo.guardarTexto(escenaId, valor.text)
+            repo.guardarRelacion(r.copy(escena = escenaId, cita = cita))
+            citaElegida = null
+            a.avisarYa("Vínculo guardado con ese fragmento.")
+        }
+    }
     var ultimoTodo by remember { mutableLongStateOf(0L) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -451,12 +462,34 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
                 Column(Modifier.weight(1f)) {
-                    TextoPropio(escena.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 1)
-                    if (!foco && ancha) Text("${pr.codigo(escenaId)} · ${miles(palabras)} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    TextoPropio(tituloHoja(pr, escenaId), style = Tipo.fuerte, color = p.texto, maxLines = 1)
+                    if (!foco && ancha) Text("${if (ES_PC) "" else pr.codigo(escenaId) + " · "}${miles(palabras)} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 }
                 sprint?.let { s ->
                     Chip("%d:%02d".format(s.restante / 60, s.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() }
                     Spacer(Modifier.width(4.dp))
+                }
+                if (ES_PC && !foco && ancha) {
+                    // La isla: cómo va el día y la voz alta.
+                    var isla by remember { mutableStateOf(false) }
+                    Box {
+                        Row(Modifier.clip(CircleShape).background(NOCHE_LUZ).clickable { isla = true }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (sonando) p.naranja else p.verde))
+                            Spacer(Modifier.width(8.dp))
+                            Text("${pr.palabrasHoy()}/${pr.ajustes.metaDiaria}", style = Tipo.diminuto, color = CREMA, traducir = false)
+                        }
+                        DropdownMenu(expanded = isla, onDismissRequest = { isla = false }, shape = RoundedCornerShape(20.dp), containerColor = p.solido) {
+                            DropdownMenuItem(text = { Text(if (sonando) "Pausar la voz" else "Leer en voz alta", style = Tipo.cuerpo, color = p.texto) }, onClick = {
+                                isla = false
+                                if (sonando) { voz.parar(); sonando = false } else leer(VozAlta.desde(VozAlta.frases(valor.text), valor.selection.min))
+                            })
+                        }
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    if (!valor.selection.collapsed) {
+                        Boton("Relación", pequeno = true, icono = Iconos.red) { citaElegida = valor.text.substring(valor.selection.min, valor.selection.max).trim().take(200) }
+                        Spacer(Modifier.width(6.dp))
+                    }
                 }
                 if (!foco) Chip(pov?.nombre ?: t("POV"), elegido(pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))

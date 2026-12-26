@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -200,23 +201,63 @@ private fun Escritorio(nav: Navegador) {
 
     if (enPc()) {
         val ultima = pr.escena(pr.ultimaEscenaId) ?: pr.escenasOrdenadas().firstOrNull()?.third
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna(maximo = 1200.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            cabecera()
+        val cap = ultima?.let { pr.capituloDe(it.id) }
+        val hoyPal = pr.palabrasHoy()
+        val meta = pr.ajustes.metaDiaria.coerceAtLeast(1)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna(maximo = 1200.dp).padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(fecha, style = Tipo.pequeno, color = p.tenue, traducir = false)
+                    Row {
+                        Text(saludo, style = Tipo.titulo, color = p.texto)
+                        if (pr.autor.isNotBlank()) TextoPropio(", " + pr.autor, style = Tipo.titulo, color = p.tenue, maxLines = 1)
+                    }
+                }
+                Boton("Buscar o saltar a…", icono = Iconos.buscar) { Pc.saltar = true }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pildora(Iconos.pluma, "$hoyPal", t("palabras hoy"))
+                Pildora(Iconos.llama, "${pr.racha()}", t("días seguidos"))
+                Pildora(Iconos.libro, "${pr.capitulosDe(pr.historia?.id.orEmpty()).size}", t("capítulos"))
+                Pildora(Iconos.persona, "${pr.personajes().size}", t("personajes"))
+            }
             pista()
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1.5f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (ultima != null) Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(horizontal = 30.dp, vertical = 24.dp)) {
-                        Text("${t(etiquetaEscena(pr.codigo(ultima.id)))} · ${miles(ultima.palabras)} ${t("palabras")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
-                        TextoPropio(ultima.titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(vertical = 8.dp))
-                        val final = remember(ultima.id, pr.modificado) { a.repo.texto(ultima.id).takeLast(700).substringAfter('\n') }
-                        BloquesTexto(final, Tipo.prosa.copy(color = p.tinta), a.repo::archivo)
-                        Spacer(Modifier.height(12.dp))
-                        continuar()
+                Column(Modifier.weight(1.6f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (ultima != null) TarjetaLuz(Modifier.fillMaxWidth().height(380.dp)) {
+                        Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 24.dp)) {
+                            Text("${miles(ultima.palabras)} ${t("palabras")}", style = Tipo.diminuto, color = CREMA.copy(alpha = 0.75f), traducir = false)
+                            TextoPropio(cap?.titulo ?: ultima.titulo, style = Tipo.titulo, color = CREMA, maxLines = 2, modifier = Modifier.padding(vertical = 8.dp))
+                            val final = remember(ultima.id, pr.modificado) { com.saerling.codice.formato.Marcado.textoPlano(a.repo.texto(ultima.id).takeLast(700).substringAfter('\n')) }
+                            Box(Modifier.weight(1f).fillMaxWidth(0.8f).clipToBounds()) {
+                                TextoPropio(final, style = Tipo.prosa, color = CREMA.copy(alpha = 0.92f))
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                Modifier.clip(CircleShape).background(CREMA).clickable { nav.ir(Ruta.Editor(ultima.id)) }.padding(horizontal = 22.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Iconos.pluma, null, tint = NOCHE_LUZ, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(9.dp))
+                                Text("Seguir escribiendo", style = Tipo.fuerte, color = NOCHE_LUZ)
+                            }
+                        }
                     }
                     proyecto()
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    metaYRacha()
+                    Tarjeta(Modifier.fillMaxWidth(), alPulsar = { nav.ir(Ruta.Progreso) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Anillo(hoyPal.toFloat() / meta, 72.dp) { Text("${(hoyPal * 100 / meta).coerceAtMost(999)} %", style = Tipo.diminuto, color = p.texto, traducir = false) }
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text(if (hoyPal < meta) "${t("Te faltan")} ${meta - hoyPal}" else t("Meta cumplida"), style = Tipo.subtitulo, color = p.texto, traducir = false)
+                                Text("${t("Meta de hoy")}: $meta", style = Tipo.pequeno, color = p.tenue, traducir = false)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        DiasDeLaSemana(pr.palabrasPorDia, hoy)
+                    }
                     musa()
                 }
             }

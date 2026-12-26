@@ -103,24 +103,34 @@ fun PantallaManuscrito(nav: Navegador) {
         }
 
         when (vista) {
-            0 -> ListaReordenable(capitulos, { it.id }, { d, h -> a.repo.reordenarCapitulos(capitulos.movido(d, h).map { it.id }) }) { c, asa, _ ->
+            0 -> { ListaReordenable(capitulos, { it.id }, { d, h -> a.repo.reordenarCapitulos(capitulos.movido(d, h).map { it.id }) }) { c, asa, _ ->
                 val i = capitulos.indexOf(c)
                 if (c.parte.isNotBlank() && (i == 0 || capitulos[i - 1].parte != c.parte)) {
                     Etiqueta(c.parte, Modifier.padding(top = 14.dp, bottom = 4.dp), color = p.acento)
                 }
                 FilaCapitulo(
                     pr, i + 1, c, abierto == c.id, asa,
-                    alPulsar = { abierto = if (abierto == c.id) "" else c.id },
+                    alPulsar = {
+                        // En el PC el capítulo es una sola hoja: un clic y se escribe.
+                        if (ES_PC && c.escenas.size < 2) nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(c.id)))
+                        else abierto = if (abierto == c.id) "" else c.id
+                    },
                     opciones = listOf(
                         t("Renombrar") to { renombrar = c.id to "cap" },
                         t("Parte (I, II…)") to { renombrar = c.id to "parte" },
-                        t("Nueva escena") to { a.repo.nuevaEscena(c.id); abierto = c.id },
+                        *(if (ES_PC) emptyArray() else arrayOf(t("Nueva escena") to { a.repo.nuevaEscena(c.id); abierto = c.id })),
                         t("Leer desde aquí") to { c.escenas.firstOrNull()?.let { nav.ir(Ruta.Lectura(hid, it.id)) } },
                         t("Copiar para AO3") to { Acciones.copiarParaAo3(a, pr, c.id) },
                         ("!" + t("Eliminar capítulo")) to { borrarCap = c },
                     ),
                 )
-                if (abierto == c.id) {
+                if (ES_PC && a.repo.sePuedeDesunir(c.id)) Boton("Separar otra vez", pequeno = true, icono = Iconos.deshacer) { a.repo.desunirCapitulo(c.id) }
+                if (ES_PC && c.escenas.size > 1) Row(Modifier.padding(start = 40.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Boton("Unir en un solo texto", pequeno = true, principal = true) { a.repo.unirCapitulo(c.id); abierto = "" }
+                    Spacer(Modifier.width(10.dp))
+                    Text("Está en ${c.escenas.size} partes. Las sueltas quedan 30 días en la papelera.", style = Tipo.diminuto, color = p.tenue)
+                }
+                if (abierto == c.id && !(ES_PC && c.escenas.size < 2)) {
                     ListaReordenable(c.escenas, { it.id }, { d, h -> a.repo.moverEscenaA(c.escenas[d].id, c.id, h) }, Modifier.padding(start = 10.dp, bottom = 6.dp)) { e, asaE, _ ->
                         FilaEscena(pr, e, asaE, alAbrir = { nav.ir(Ruta.Editor(e.id)) }, opciones = buildList {
                             add(t("Renombrar") to { renombrar = e.id to "esc" })
@@ -134,12 +144,26 @@ fun PantallaManuscrito(nav: Navegador) {
                             add(("!" + t("Eliminar")) to { a.repo.eliminarEscena(e.id); a.avisarYa("Escena en la papelera (30 días).") })
                         })
                     }
-                    Row(Modifier.padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { a.repo.nuevaEscena(c.id) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!ES_PC) Row(Modifier.padding(start = 12.dp, bottom = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { a.repo.nuevaEscena(c.id) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Iconos.mas, null, tint = p.acento, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Nueva escena", style = Tipo.pequeno, color = p.acento)
                     }
                 }
+            }
+            if (ES_PC && capitulos.isNotEmpty()) {
+                val palabras = capitulos.sumOf { c -> c.escenas.sumOf { it.palabras } }
+                Boton("Nuevo capítulo", Modifier.padding(top = 10.dp), principal = true, icono = Iconos.mas) {
+                    nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(a.repo.nuevoCapitulo(historiaId = hid))))
+                }
+                Tarjeta(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                        listOf("Palabras" to miles(palabras), "Capítulos" to "${capitulos.size}", "Tiempo de lectura" to "${(palabras / 230).coerceAtLeast(1)} min").forEach { (de, cifra) ->
+                            Column { Text(de, style = Tipo.diminuto, color = p.tenue); Text(cifra, style = Tipo.subtitulo, color = p.texto, traducir = false) }
+                        }
+                    }
+                }
+            }
             }
             1 -> Tablero(pr, hid) { nav.ir(Ruta.Editor(it)) }
             else -> Escaleta(pr, hid, abrir = { nav.ir(Ruta.Editor(it)) }, pov = { elegirPov = it })
@@ -193,8 +217,10 @@ fun povDe(pr: Proyecto, e: Escena) = pr.entidad(e.pov) ?: pr.entidadPorNombre(e.
 private fun FilaCapitulo(pr: Proyecto, n: Int, c: Capitulo, abierto: Boolean, asa: Modifier, alPulsar: () -> Unit, opciones: List<Pair<String, () -> Unit>>) {
     val p = nord
     val estado = if (c.escenas.isEmpty()) EstadoEscena.IDEA else c.escenas.minOf { it.estado }
+    var menu by remember { mutableStateOf(false) }
+    if (menu) DialogoElegir(c.titulo, opciones, { it.first.removePrefix("!") }, { menu = false }) { menu = false; it.second() }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = alPulsar).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().then(if (ES_PC) Modifier.clicDerecho { menu = true } else Modifier).clickable(onClick = alPulsar).padding(vertical = if (ES_PC) 12.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Asa(asa)

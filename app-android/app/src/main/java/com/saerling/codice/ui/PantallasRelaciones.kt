@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -87,7 +88,7 @@ fun PantallaRelaciones(nav: Navegador, modoInicial: Int) {
         Spacer(Modifier.height(10.dp))
         when (modo) {
             0 -> if (pc) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) { MapaRelaciones(pr, pr.relaciones.map { Triple(it.a, it.b, it.tipo) }, Modifier.weight(1f)) { elegida = it } }
+                MapaFlechas(nav, pr, Modifier.weight(1f).fillMaxHeight()) { elegida = it }
                 pr.entidad(elegida)?.let { PanelRelacion(nav, it, pr) }
             } else MapaRelaciones(pr, pr.relaciones.map { Triple(it.a, it.b, it.tipo) }) { nav.ir(Ruta.Ficha(it)) }
             1 -> ArbolFamiliar(pr) { nav.ir(Ruta.Ficha(it)) }

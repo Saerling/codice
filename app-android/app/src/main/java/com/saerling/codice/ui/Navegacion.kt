@@ -231,10 +231,10 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
-        val pc = ES_PC && ancho >= 1064.dp
+        val pc = ES_PC && ancho >= 1100.dp
         SideEffect { Pc.ancho = pc }
         val menu = pc && !EditorAbierto.enFoco
-        val util = if (menu) ancho - 224.dp else ancho
+        val util = if (menu) ancho - ANCHO_MENU else ancho
         val tablet = util >= 840.dp
         FondoLuz()
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
@@ -266,6 +266,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
         }
         }
         }
+        if (ES_PC && EditorAbierto.enFoco && nav.actual is Ruta.Editor) BordeDeFoco()
         if (Pc.saltar) SaltoRapido(nav)
         if (!pc && nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
             Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))

@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +52,8 @@ import com.saerling.codice.datos.TipoEntidad
 import com.saerling.codice.formato.Bloque
 import com.saerling.codice.formato.Marcado
 import com.saerling.codice.util.Texto
+
+val ANCHO_MENU = 289.dp
 
 object Pc {
     /** La ventana da para el menú lateral y las columnas. */
@@ -100,7 +104,31 @@ fun MenuLateral(nav: Navegador) {
     val ia = !pr.ajustes.iaApagada
     val manuscrito = r == Ruta.Manuscrito || r is Ruta.Editor || r is Ruta.Buscar || r is Ruta.Versiones || r is Ruta.Exportar || r == Ruta.Papelera
     val mundo = r == Ruta.Mundo || r is Ruta.ListaMundo || r is Ruta.Ficha || r == Ruta.LineaTiempo || r == Ruta.Estaturas || r == Ruta.Reparto || r == Ruta.Plantillas
-    Row(Modifier.width(224.dp).fillMaxHeight()) {
+    val version by a.biblioteca.version.collectAsState()
+    val proyectos = remember(version, pr.titulo) { a.biblioteca.lista().filter { !it.ilegible } }
+    var crear by remember { mutableStateOf(false) }
+    Row(Modifier.width(ANCHO_MENU).fillMaxHeight()) {
+        Column(
+            Modifier.width(72.dp).fillMaxHeight().background(p.tarjeta).verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            proyectos.forEach { n ->
+                val abierto = n.id == a.repo.base.name
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = n.titulo) { if (!abierto) { a.biblioteca.abrir(n.id); nav.raiz(Ruta.Escritorio) } }) {
+                        val portada = n.portada
+                        if (portada != null) ImagenArchivo(portada, Modifier.size(42.dp, 56.dp).clip(RoundedCornerShape(8.dp)), lado = 160)
+                        else Portada("", Modifier.size(42.dp, 56.dp))
+                        if (!abierto) Box(Modifier.matchParentSize().background(p.tarjeta.copy(alpha = 0.25f)))
+                    }
+                    TextoPropio(n.titulo, style = Tipo.diminuto, color = if (abierto) p.texto else p.tenue, maxLines = 1, modifier = Modifier.width(60.dp), textAlign = TextAlign.Center)
+                }
+            }
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.control).clickable(onClickLabel = t("Nueva novela")) { nav.ir(Ruta.Biblioteca) }, contentAlignment = Alignment.Center) {
+                Icon(Iconos.mas, t("Nueva novela"), tint = p.texto, modifier = Modifier.size(18.dp))
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Column(Modifier.weight(1f).fillMaxHeight().background(p.tarjeta).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Biblioteca) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (pr.portada.isNotBlank()) ImagenArchivo(a.repo.archivo(pr.portada), Modifier.size(36.dp, 48.dp).clip(RoundedCornerShape(6.dp)), lado = 160)
@@ -112,7 +140,34 @@ fun MenuLateral(nav: Navegador) {
                 }
                 Icon(Iconos.abajo, t("Proyectos"), tint = p.tenue, modifier = Modifier.size(14.dp))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
+            Box {
+                Boton("Crear", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) { crear = true }
+                DropdownMenu(expanded = crear, onDismissRequest = { crear = false }, shape = RoundedCornerShape(20.dp), containerColor = p.solido) {
+                    val opciones: List<Triple<String, ImageVector, () -> Unit>> = listOf(
+                        Triple("Capítulo", Iconos.libro, {
+                            val cid = a.repo.nuevoCapitulo()
+                            nav.raiz(Ruta.Manuscrito); nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(cid)))
+                        }),
+                        Triple("Personaje", Iconos.persona, {
+                            val e = nuevaFicha(pr, TipoEntidad.PERSONAJE)
+                            a.repo.guardarEntidad(e); nav.ir(Ruta.Ficha(e.id))
+                        }),
+                        Triple("Otra ficha", Iconos.mundo, { nav.raiz(Ruta.Mundo) }),
+                        Triple("Vínculo", Iconos.red, { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }),
+                        Triple("Historia o AU", Iconos.hilo, { nav.raiz(Ruta.Manuscrito) }),
+                        Triple("Novela", Iconos.mas, { nav.ir(Ruta.Biblioteca) }),
+                    )
+                    opciones.forEach { (texto, icono, accion) ->
+                        DropdownMenuItem(
+                            text = { Text(texto, style = Tipo.cuerpo, color = p.texto) },
+                            leadingIcon = { Icon(icono, null, tint = p.texto, modifier = Modifier.size(18.dp)) },
+                            onClick = { crear = false; accion() },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             FilaMenu("Inicio", Iconos.inicio, r == Ruta.Escritorio, "Ctrl 1") { nav.portada = false; nav.raiz(Ruta.Escritorio) }
             FilaMenu("Manuscrito", Iconos.libro, manuscrito, "Ctrl 2") { nav.raiz(Ruta.Manuscrito) }
             FilaMenu("Mundo", Iconos.mundo, mundo, "Ctrl 3") { nav.raiz(Ruta.Mundo) }
@@ -235,11 +290,19 @@ fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto) {
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(if (v.a == e.id) "${t(v.tipo)} →" else "← ${t(v.tipo)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
+                if (v.cita.isNotBlank()) TextoPropio("«${v.cita}»", style = Tipo.pequeno, color = p.texto2, maxLines = 3)
+                if (pr.escena(v.escena) != null) Text("Abrir en el capítulo", style = Tipo.pequeno, color = p.acento, modifier = Modifier.clickable { nav.ir(Ruta.Editor(v.escena, v.cita.lineSequence().first().take(60))) }.padding(vertical = 4.dp))
             }
         }
         Spacer(Modifier.height(10.dp))
         Boton("Abrir ficha", Modifier.fillMaxWidth()) { nav.ir(Ruta.Ficha(e.id)) }
     }
+}
+
+/** En el PC el capítulo es la hoja: se titula como el capítulo mientras no tenga varias partes. */
+fun tituloHoja(pr: Proyecto, escenaId: String): String {
+    val c = pr.capituloDe(escenaId)
+    return if (ES_PC && c != null && c.escenas.size == 1) c.titulo else pr.escena(escenaId)?.titulo.orEmpty()
 }
 
 /** Ctrl + K: escribe y ve a una sección, una escena o una ficha. */
@@ -254,7 +317,7 @@ fun SaltoRapido(nav: Navegador) {
     val destinos = buildList<Pair<String, Ruta>> {
         add(t("Inicio") to Ruta.Escritorio); add(t("Manuscrito") to Ruta.Manuscrito); add(t("Mundo") to Ruta.Mundo)
         add(t("Cronología") to Ruta.LineaTiempo); add(t("Mapa de relaciones") to Ruta.Relaciones()); add(t("Ajustes") to Ruta.Ajustes)
-        pr.escenasOrdenadas().forEach { (cod, _, e) -> add("$cod · ${e.titulo}" to Ruta.Editor(e.id)) }
+        pr.escenasOrdenadas().forEach { (cod, _, e) -> add((if (ES_PC) tituloHoja(pr, e.id) else "$cod · ${e.titulo}") to Ruta.Editor(e.id)) }
         pr.entidades.filter { !it.propuesta }.forEach { add(it.nombre to Ruta.Ficha(it.id)) }
     }
     val n = Texto.normalizar(q)

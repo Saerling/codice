@@ -74,10 +74,17 @@ fun PantallaMusa(nav: Navegador) {
     )
     Row(Modifier.fillMaxSize()) {
     if (pc) {
-        Column(Modifier.width(230.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(14.dp)) {
-            Etiqueta("Prueba a preguntar", Modifier.padding(bottom = 8.dp))
-            sugerencias.forEach { s ->
-                Text(s, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(p.tarjeta).clickable { pregunta = s }.padding(11.dp))
+        val fase = when {
+            tarea != null -> 2
+            estado is EstadoMotor.Cargando -> 1
+            chat.isNotEmpty() && !chat.last().deAutor -> 3
+            else -> 0
+        }
+        TarjetaLuz(Modifier.width(320.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                OrbeDePuntos(fase, 250.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(listOf("Aquí estoy", "Cargando el modelo", "Leyendo y pensando", "Esto encontré")[fase], style = Tipo.subtitulo, color = CREMA)
             }
         }
     }
@@ -110,7 +117,7 @@ fun PantallaMusa(nav: Navegador) {
             )
             FilaInterruptor("Consultar Wikipedia", "Para datos de ciencia, historia o geografía", Iconos.mundo, pr.ajustes.internet) { v -> a.repo.ajustes { it.copy(internet = v) } }
 
-            if (chat.isEmpty() && !pc) {
+            if (chat.isEmpty()) {
                 Etiqueta("Prueba a preguntar", Modifier.padding(top = 14.dp, bottom = 8.dp))
                 sugerencias.forEach { s ->
                     Text(

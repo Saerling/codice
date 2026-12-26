@@ -402,6 +402,73 @@ class Repositorio(
         }
     }
 
+    /**
+     * Junta en un solo texto las partes de un capítulo, separadas por «* * *». Las partes sueltas van a la papelera
+     * (30 días) y la primera guarda antes una versión, así que nada se pierde.
+     */
+    fun unirCapitulo(capituloId: String) {
+        val c = actual.capitulos.firstOrNull { it.id == capituloId } ?: return
+        if (c.escenas.size < 2) return
+        // Si alguna parte no se puede leer, no se toca nada.
+        if (c.escenas.any { !tieneTexto(it.id) }) return
+        val primera = c.escenas.first()
+        val resto = c.escenas.drop(1)
+        guardarVersion(primera.id, "antes de unir")
+        unionReciente = Triple(c, texto(primera.id), actual.avisos.filter { a -> resto.any { it.id == a.escenaId } } to actual.relaciones)
+        val junto = c.escenas.map { texto(it.id).trim('\n') }.filter { it.isNotBlank() }.joinToString("\n\n* * *\n\n")
+        escribirTextoCrudo(primera.id, junto)
+        val ids = resto.map { it.id }.toSet()
+        val momento = System.currentTimeMillis()
+        resto.forEach { moverTextoAPapelera(it.id) }
+        actualizar { p ->
+            val unida = primera.copy(
+                titulo = c.titulo, pov = c.escenas.firstOrNull { it.pov.isNotBlank() }?.pov.orEmpty(),
+                sinopsis = c.escenas.map { it.sinopsis }.filter { it.isNotBlank() }.joinToString(" "),
+                palabras = Texto.contarPalabras(junto), modificada = momento,
+                notas = primera.notas + resto.flatMap { it.notas }, dialogos = resto.fold(primera.dialogos) { m, e -> m + e.dialogos },
+            )
+            p.copy(
+                capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = listOf(unida)) else it },
+                avisos = p.avisos.map { if (it.escenaId in ids) it.copy(escenaId = primera.id) else it },
+                relaciones = p.relaciones.map { if (it.escena in ids) it.copy(escena = primera.id) else it },
+                ultimaEscenaId = if (p.ultimaEscenaId in ids) primera.id else p.ultimaEscenaId,
+                papelera = p.papelera + resto.map { e ->
+                    ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, Serializacion.escena(e) + mapOf("capituloId" to capituloId, "indice" to c.escenas.indexOf(e)), momento)
+                },
+            )
+        }
+    }
+
+    private var unionReciente: Triple<Capitulo, String, Pair<List<Aviso>, List<Relacion>>>? = null
+
+    fun sePuedeDesunir(capituloId: String) = unionReciente?.first?.id == capituloId
+
+    /** Deja el capítulo como estaba antes de unirlo (mientras la app siga abierta). Lo escrito después queda en una versión. */
+    fun desunirCapitulo(capituloId: String) {
+        val (c, textoPrimera, antes) = unionReciente?.takeIf { it.first.id == capituloId } ?: return
+        val primera = c.escenas.first()
+        val resto = c.escenas.drop(1)
+        val ids = resto.map { it.id }.toSet()
+        guardarVersion(primera.id, "antes de separar")
+        escribirTextoCrudo(primera.id, textoPrimera)
+        resto.forEach { recuperarTexto(it.id) }
+        val idsAvisos = antes.first.map { it.id }.toSet()
+        actualizar { p ->
+            p.copy(
+                capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = c.escenas.map { e -> e.copy(modificada = System.currentTimeMillis()) }) else it },
+                avisos = p.avisos.map { a -> antes.first.firstOrNull { it.id == a.id } ?: a }.filter { true } + antes.first.filter { v -> v.id in idsAvisos && p.avisos.none { it.id == v.id } },
+                relaciones = p.relaciones.map { r -> antes.second.firstOrNull { it.id == r.id && it.escena in ids }?.let { r.copy(escena = it.escena) } ?: r },
+                papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in ids },
+            )
+        }
+        unionReciente = null
+    }
+
+    /** El texto entero de un capítulo nuevo o vacío: la hoja en la que se escribe. */
+    fun hojaDeCapitulo(capituloId: String): String =
+        actual.capitulos.firstOrNull { it.id == capituloId }?.escenas?.firstOrNull()?.id
+            ?: nuevaEscena(capituloId, actual.capitulos.firstOrNull { it.id == capituloId }?.titulo.orEmpty())
+
     fun eliminarEscena(escenaId: String) {
         val p = actual
         val c = p.capituloDe(escenaId) ?: return
