@@ -46,6 +46,7 @@ import com.saerling.codice.datos.VINCULOS_FAMILIA
 import com.saerling.codice.datos.VINCULOS_ROMANCE
 import com.saerling.codice.datos.vinculoConSentido
 import com.saerling.codice.util.Texto
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -102,6 +103,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
         }
         return Offset(tam.width / 2, tam.height / 2) + corrido + (base + (movidos[id] ?: Offset.Zero)) * escala
     }
+    val medidor = rememberTextMeasurer(cacheSize = 64)
     fun curvas(radio: Float, separa: Float): List<Curva> {
         val porPar = pr.relaciones.filter { it.a in gente && it.b in gente && it.a != it.b }.groupBy { setOf(it.a, it.b) }
         return porPar.values.flatMap { grupo ->
@@ -110,12 +112,26 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
                 val ab = sitio(y) - sitio(x)
                 val normal = Offset(-ab.y, ab.x) / ab.getDistance().coerceAtLeast(1f)
                 val control = (sitio(x) + sitio(y)) / 2f + normal * ((k - (grupo.size - 1) / 2f) * separa)
-                // Si la flecha sale o llega por debajo, se detiene antes del nombre para no taparlo.
-                fun borde(c: Offset, extra: Float) = (control - c).let {
-                    val d = it / it.getDistance().coerceAtLeast(1f)
-                    c + d * (radio + extra + if (d.y > 0.6f) separa * 0.32f else 0f)
+                // La punta queda fuera del círculo y, si la flecha pasa por el nombre, más allá de él.
+                // separa/15 son 6 dp: el margen de la píldora del nombre.
+                fun borde(id: String, extra: Float): Offset {
+                    val s = sitio(id)
+                    val v = control - s
+                    val largo = v.getDistance().coerceAtLeast(1f)
+                    val d = v / largo
+                    var t = radio + extra
+                    if (d.y > 0f) {
+                        val nombre = medidor.measure(pr.entidad(id)?.nombre.orEmpty(), Tipo.pestana).size
+                        val m = separa / 15f
+                        val arriba = radio + m
+                        val ancho = nombre.width / 2f + m
+                        if (arriba / d.y * abs(d.x) <= ancho)
+                            t = maxOf(t, minOf((arriba + nombre.height) / d.y, ancho / abs(d.x).coerceAtLeast(0.001f)) + m / 2)
+                    }
+                    // Nunca más allá de la curva: la punta no se voltea cuando dos están muy juntos.
+                    return s + d * minOf(t, largo * 0.8f)
                 }
-                Curva(r, borde(sitio(r.a), 4f), control, borde(sitio(r.b), 6f))
+                Curva(r, borde(r.a, 4f), control, borde(r.b, 6f))
             }
         }
     }
@@ -123,7 +139,6 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
         value = withContext(Dispatchers.IO) { gente.mapNotNull { id -> pr.entidad(id)?.imagen?.takeIf { it.isNotBlank() }?.let { img -> cargarMiniatura(a.repo.archivo(img), 160)?.asImageBitmap()?.let { id to it } } }.toMap() }
     }
     var tirando by remember { mutableStateOf<Pair<String, Offset>?>(null) }
-    val medidor = rememberTextMeasurer(cacheSize = 64)
 
     Column(modifier) {
         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).onSizeChanged { tam = Size(it.width.toFloat(), it.height.toFloat()) }) {

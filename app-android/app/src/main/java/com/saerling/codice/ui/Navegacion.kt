@@ -250,7 +250,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
             ) { (r, _) ->
-                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 900.dp && (Pc.indice ?: (util >= 1500.dp)) else util >= 1100.dp, indiceCabe = ES_PC && util >= 900.dp)
+                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 1000.dp && (Pc.indice ?: (util >= 1500.dp)) else util >= 1100.dp, indiceCabe = ES_PC && util >= 1000.dp)
                 else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
