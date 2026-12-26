@@ -162,6 +162,7 @@ fun MenuLateral(nav: Navegador) {
                         Triple("Vínculo", Iconos.red, { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }),
                         Triple("Historia o AU", Iconos.hilo, { nav.raiz(Ruta.Manuscrito) }),
                         Triple("Novela", Iconos.mas, { nav.ir(Ruta.Biblioteca) }),
+                        Triple("Subir archivos", Iconos.importar, { Subida.abrir(a) }),
                     )
                     opciones.forEach { (texto, icono, accion) ->
                         DropdownMenuItem(

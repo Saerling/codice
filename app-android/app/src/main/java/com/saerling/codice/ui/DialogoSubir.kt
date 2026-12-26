@@ -1,0 +1,226 @@
+package com.saerling.codice.ui
+
+import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.saerling.codice.CodiceApp
+import com.saerling.codice.datos.TipoEntidad
+import com.saerling.codice.formato.Documentos
+import com.saerling.codice.formato.LectorPdf
+import com.saerling.codice.formato.Organizador
+import com.saerling.codice.util.Texto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Clase(val etiqueta: String) { CAPITULOS("Capítulos"), FICHA("Ficha"), MUNDO("Mundo y contexto"), FOTO("Foto"), PROYECTO("Proyecto") }
+
+data class Subido(val uri: Uri, val nombre: String, val clase: Clase, val tipo: TipoEntidad = TipoEntidad.PERSONAJE, val de: String = "") {
+    val base: String get() = nombre.substringBeforeLast('.')
+}
+
+/** Lo elegido para subir. Vive fuera de la pantalla: cambiar de novela la recompone entera. */
+object Subida {
+    var abierta by mutableStateOf(false)
+    var archivos by mutableStateOf<List<Subido>>(emptyList())
+    var avance by mutableStateOf<String?>(null)
+    var resumen by mutableStateOf<String?>(null)
+
+    fun abrir(app: CodiceApp, uris: List<Uri> = emptyList()) {
+        if (avance == null) { if (!abierta || resumen != null) archivos = emptyList(); resumen = null; anadir(app, uris) }
+        abierta = true
+    }
+
+    fun anadir(app: CodiceApp, uris: List<Uri>) {
+        archivos = archivos + uris.filter { u -> archivos.none { it.uri == u } }.map { u ->
+            val n = nombreDe(app, u)
+            val ext = Documentos.extension(n)
+            val s = Texto.normalizar(n)
+            val clase = when {
+                ext == "codice" -> Clase.PROYECTO
+                ext in Documentos.imagenes -> Clase.FOTO
+                Regex("cap[ií]?t|chapter|\\bcap\\b|prologo|epilogo").containsMatchIn(s) || ext == "html" || ext == "htm" -> Clase.CAPITULOS
+                Regex("ficha|personaje").containsMatchIn(s) -> Clase.FICHA
+                else -> Clase.MUNDO
+            }
+            Subido(u, n, clase)
+        }
+    }
+}
+
+private val tiposSubibles = listOf(TipoEntidad.PERSONAJE, TipoEntidad.LUGAR, TipoEntidad.SISTEMA, TipoEntidad.FACCION, TipoEntidad.OBJETO, TipoEntidad.ESPECIE, TipoEntidad.PODER)
+
+private fun leer(a: CodiceApp, s: Subido): ByteArray = a.contentResolver.openInputStream(s.uri)?.use { it.readBytes() }
+    ?.also { require(it.size <= 40_000_000) { "pesa más de 40 MB" } } ?: error("no se pudo leer")
+
+private fun textoDe(a: CodiceApp, s: Subido): String =
+    (if (Documentos.extension(s.nombre) == "pdf") Documentos.unirRenglones(LectorPdf.texto(a, leer(a, s))) else Documentos.texto(s.nombre, leer(a, s)))
+        .also { require(it.isNotBlank()) { "no tiene texto" } }
+
+private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withContext(Dispatchers.IO) {
+    val repo = a.repo
+    val partes = ArrayList<String>()
+    val fallos = ArrayList<String>()
+    var nuevas = 0
+    var completadas = 0
+    var fotos = 0
+    var sinMusa = false
+    fun intento(s: Subido, hacer: () -> Unit) {
+        try { hacer() } catch (e: Exception) { fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})") } catch (e: OutOfMemoryError) { fallos.add("${s.nombre} (demasiado grande)") }
+    }
+    lista.filter { it.clase == Clase.CAPITULOS || it.clase == Clase.PROYECTO }.takeIf { it.isNotEmpty() }?.let { l ->
+        partes.add(Acciones.importar(a, l.map { it.uri }, repo.actual.historia?.id.orEmpty()) { Subida.avance = it })
+    }
+    for (s in lista.filter { it.clase == Clase.FICHA || it.clase == Clase.MUNDO }) {
+        Subida.avance = s.nombre
+        try {
+            val texto = textoDe(a, s)
+            val mundo = s.clase == Clase.MUNDO
+            var leido = Organizador.organizar(texto, if (mundo) null else s.base to s.tipo)
+            if (mundo) {
+                val conMusa = !repo.actual.ajustes.iaApagada && a.repo === repo && runCatching { a.asegurarMotor() }.getOrDefault(false)
+                if (conMusa) {
+                    Subida.avance = "${s.nombre} · la Musa está leyendo"
+                    runCatching { a.musa.organizar(texto, s.nombre) }.onSuccess { leido = Organizador.juntar(leido, it) }.onFailure { sinMusa = true }
+                } else sinMusa = true
+            }
+            val (n, c) = repo.importarMundo(leido, propuesta = mundo, archivo = s.nombre)
+            nuevas += n; completadas += c
+            // El texto entero queda guardado: lo que no se haya sabido ordenar sigue ahí.
+            repo.guardarDocumento(s.base, texto)
+        } catch (e: Exception) {
+            fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})")
+        } catch (e: OutOfMemoryError) {
+            fallos.add("${s.nombre} (demasiado grande)")
+        }
+    }
+    // Las fotos van al final, para que encuentren también las fichas recién creadas.
+    for (s in lista.filter { it.clase == Clase.FOTO }) intento(s) {
+        Subida.avance = s.nombre
+        val bytes = prepararImagen(a, s.uri) ?: error("este equipo no abre ese tipo de imagen")
+        val destino = repo.actual.entidad(s.de)?.id ?: fichaDeFoto(repo.actual.entidades.map { it.id to it.nombres }, s.base)
+        val id = destino ?: run {
+            repo.importarMundo(com.saerling.codice.formato.MundoImportado(listOf(com.saerling.codice.formato.FichaImportada(s.base, TipoEntidad.PERSONAJE))), false, s.nombre)
+            nuevas++
+            repo.actual.entidadPorNombre(s.base)?.id ?: error("no se pudo crear la ficha")
+        }
+        repo.ponerFoto(id, bytes)
+        fotos++
+    }
+    repo.guardarAhora()
+    if (nuevas > 0) partes.add("$nuevas fichas nuevas")
+    if (completadas > 0) partes.add("$completadas fichas completadas")
+    if (fotos > 0) partes.add("$fotos fotos")
+    if (lista.any { it.clase == Clase.MUNDO }) partes.add("Lo nuevo del contexto te espera en Mundo para que lo apruebes")
+    if (sinMusa) partes.add("Ordenado por los títulos del archivo, sin la Musa")
+    if (fallos.isNotEmpty()) partes.add("No se pudo: " + fallos.joinToString())
+    partes.joinToString(". ").ifBlank { "No había nada que añadir." }
+}
+
+/** La ficha cuyo nombre aparece en el nombre del archivo («kaelen-retrato.png»). */
+private fun fichaDeFoto(fichas: List<Pair<String, List<String>>>, archivo: String): String? {
+    fun limpio(s: String) = " " + Texto.normalizar(s).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() + " "
+    val a = limpio(archivo)
+    return fichas.flatMap { (id, nombres) -> nombres.map { id to limpio(it) } }
+        .filter { it.second.length > 3 && a.contains(it.second) }.maxByOrNull { it.second.length }?.first
+}
+
+/** Elegir archivos, decir qué es cada uno y a qué novela van. */
+@Composable
+fun DialogoSubir() {
+    if (!Subida.abierta) return
+    val a = app()
+    val p = nord
+    val pr by a.repo.proyecto.collectAsState()
+    val elegir = rememberAbrirArchivos { Subida.anadir(a, it) }
+    val ocupada = Subida.avance != null
+    fun cambiar(s: Subido, n: Subido) { Subida.archivos = Subida.archivos.map { if (it.uri == s.uri) n else it } }
+    AlertDialog(
+        onDismissRequest = { if (!ocupada) Subida.abierta = false },
+        containerColor = p.solido, shape = RoundedCornerShape(28.dp),
+        title = { Text("Subir archivos", style = Tipo.subtitulo, color = p.texto) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                val resumen = Subida.resumen
+                if (resumen != null) Text(resumen, style = Tipo.cuerpo, color = p.texto, traducir = false)
+                else if (ocupada) Text(Subida.avance.orEmpty(), style = Tipo.cuerpo, color = p.texto, traducir = false)
+                else {
+                    Text("Word, PDF, texto, Markdown, ODT, RTF, AO3 (HTML), imágenes y proyectos .codice.", style = Tipo.pequeno, color = p.tenue)
+                    Spacer(Modifier.height(10.dp))
+                    Etiqueta("Novela", Modifier.padding(bottom = 4.dp))
+                    Fila {
+                        a.biblioteca.lista().filter { !it.ilegible }.forEach { n ->
+                            Chip(n.titulo, elegido(n.id == a.repo.base.name), traducir = false) {
+                                Subida.archivos = Subida.archivos.map { it.copy(de = "") }
+                                a.biblioteca.abrir(n.id)
+                            }
+                        }
+                    }
+                    if (pr.historias.size > 1 && Subida.archivos.any { it.clase == Clase.CAPITULOS }) Fila {
+                        pr.historias.forEach { h -> Chip((if (h.au) "AU · " else "") + h.titulo, elegido(h.id == pr.historia?.id), traducir = false) { a.repo.elegirHistoria(h.id) } }
+                    }
+                    Subida.archivos.forEach { s ->
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(s.nombre, style = Tipo.fuerte, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f), traducir = false)
+                            Text("Quitar", style = Tipo.pequeno, color = p.acento, modifier = Modifier.toque { Subida.archivos = Subida.archivos.filter { it.uri != s.uri } }.padding(start = 8.dp))
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        when (s.clase) {
+                            Clase.PROYECTO -> Text("Proyecto de Códice: se añade a tus novelas.", style = Tipo.diminuto, color = p.tenue)
+                            Clase.FOTO -> Fila {
+                                val auto = fichaDeFoto(pr.entidades.map { it.id to it.nombres }, s.base)
+                                Chip(if (auto == null) "Automático: ficha nueva «${s.base}»" else "Automático: ${pr.entidad(auto)?.nombre}", elegido(s.de.isEmpty()), traducir = false) { cambiar(s, s.copy(de = "")) }
+                                pr.entidades.filter { !it.propuesta && it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA }.forEach { e ->
+                                    Chip(e.nombre, elegido(s.de == e.id), traducir = false) { cambiar(s, s.copy(de = e.id)) }
+                                }
+                            }
+                            else -> {
+                                Fila { listOf(Clase.CAPITULOS, Clase.FICHA, Clase.MUNDO).forEach { c -> Chip(c.etiqueta, elegido(s.clase == c)) { cambiar(s, s.copy(clase = c)) } } }
+                                if (s.clase == Clase.FICHA) Fila { tiposSubibles.forEach { t -> Chip(t.etiqueta, elegido(s.tipo == t)) { cambiar(s, s.copy(tipo = t)) } } }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Boton(if (Subida.archivos.isEmpty()) "Elegir archivos" else "Añadir más", icono = Iconos.importar) { elegir() }
+                }
+            }
+        },
+        confirmButton = {
+            if (Subida.resumen != null) TextButton(onClick = { Subida.abierta = false }) { Text("Listo", color = p.acento) }
+            else if (!ocupada && Subida.archivos.isNotEmpty()) TextButton(onClick = {
+                val lista = Subida.archivos
+                Subida.avance = "Leyendo…"
+                a.alcance.launch {
+                    val r = runCatching { subir(a, lista) }.getOrElse { "No se pudo: ${it.message}" }
+                    withContext(Dispatchers.Main) { Subida.archivos = emptyList(); Subida.resumen = r; Subida.avance = null }
+                }
+            }) { Text("Subir", color = p.acento) }
+        },
+        dismissButton = { if (!ocupada && Subida.resumen == null) TextButton(onClick = { Subida.abierta = false }) { Text("Cancelar", color = p.tenue) } },
+    )
+}
+
+@Composable
+private fun Fila(contenido: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
+}

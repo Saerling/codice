@@ -171,6 +171,9 @@ fun PantallaMundo(nav: Navegador) {
             FilaIr(Iconos.plantilla, t("Plantillas de fichas"), "${pr.plantillas.size}") { nav.ir(Ruta.Plantillas) }
         }
 
+        Spacer(Modifier.height(10.dp))
+        Boton("Subir archivos (fichas, contexto, fotos)", Modifier.fillMaxWidth(), icono = Iconos.importar) { Subida.abrir(a) }
+
         val propuestas = pr.entidades.filter { it.propuesta }
         if (propuestas.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

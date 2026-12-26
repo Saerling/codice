@@ -43,13 +43,14 @@ import com.saerling.codice.CodiceApp
 import com.saerling.codice.datos.CifradorKeystore
 import com.saerling.codice.trabajo.CopiaNube
 import com.saerling.codice.trabajo.Respaldos
-import com.saerling.codice.ui.Acciones
+import com.saerling.codice.ui.Subida
 import com.saerling.codice.ui.AppRaiz
 import com.saerling.codice.ui.TemaCodice
 import com.saerling.codice.util.Idioma
 import com.saerling.codice.util.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Dimension
@@ -108,7 +109,8 @@ class Ventana(private val app: CodiceApp) {
             proyectos.forEach { f ->
                 app.avisar(runCatching { Traer.proyecto(app, f) }.getOrElse { "No se pudo abrir ${f.name}: ${it.message}" })
             }
-            if (textos.isNotEmpty()) app.avisar(Acciones.importar(app, textos.map { Uri.fromFile(it) }, app.repo.actual.historia?.id.orEmpty()))
+            // Antes de meterlos, se pregunta qué es cada uno y a qué novela van.
+            if (textos.isNotEmpty()) withContext(Dispatchers.Main) { Subida.abrir(app, textos.map { Uri.fromFile(it) }) }
         }
     }
 }

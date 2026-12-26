@@ -79,6 +79,7 @@ fun PantallaManuscrito(nav: Navegador) {
             MenuPuntos(
                 listOf(
                     t("Importar capítulos (Word, AO3, Markdown, texto)") to { importar() },
+                    t("Subir archivos (fichas, contexto, fotos)") to { Subida.abrir(a) },
                     t("Nuevo capítulo") to { nuevoCapitulo() },
                     (t("Papelera") + if (pr.papelera.isNotEmpty()) " (${pr.papelera.size})" else "") to { nav.ir(Ruta.Papelera) },
                     t("Proyectos e historias") to { nav.ir(Ruta.Biblioteca) },

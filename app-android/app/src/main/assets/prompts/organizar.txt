@@ -1,0 +1,15 @@
+<proyecto>{{proyecto}}</proyecto>
+<existentes>{{existentes}}</existentes>
+<apuntes>
+{{texto}}
+</apuntes>
+<tarea>
+Estos son apuntes del autor sobre su mundo. Ordénalos en fichas, solo con lo que dicen: no inventes ni completes.
+- "fichas": una por cada personaje, lugar, sistema (magia, reglas), facción, objeto, término, especie o poder con nombre propio o claramente definido. Si ya está en <existentes>, usa ese mismo nombre.
+- "descripcion": máximo 60 palabras, sacadas de los apuntes.
+- "campos": datos concretos como edad, rol, apariencia u origen.
+- "reglas": solo para sistemas y poderes, una frase por regla.
+- "eventos": hechos de la historia del mundo, con su momento si se dice.
+Responde solo con este JSON:
+{"fichas":[{"nombre":"","tipo":"personaje|lugar|sistema|faccion|objeto|termino|especie|poder","descripcion":"","campos":[{"campo":"","valor":""}],"reglas":[]}],"eventos":[{"titulo":"","momento":""}]}
+</tarea>

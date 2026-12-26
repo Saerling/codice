@@ -10,6 +10,9 @@ import com.saerling.codice.datos.Proyecto
 import com.saerling.codice.datos.Repositorio
 import com.saerling.codice.datos.TipoAviso
 import com.saerling.codice.datos.TipoEntidad
+import com.saerling.codice.formato.FichaImportada
+import com.saerling.codice.formato.MundoImportado
+import com.saerling.codice.formato.Organizador
 import com.saerling.codice.util.Json
 import com.saerling.codice.util.Texto
 import com.saerling.codice.util.objetos
@@ -187,6 +190,30 @@ class Musa(
             .take(limite)
         pendientes.forEach { runCatching { revisarEscena(it.id) } }
         return pendientes.size
+    }
+
+    /** Ordena apuntes del autor en fichas. Lo que no sepa contestar se salta. */
+    suspend fun organizar(texto: String, archivo: String): MundoImportado = ocupada("Ordenando $archivo") {
+        val partes = porPartes(archivo, Texto.partes(texto)) { parte ->
+            pedirJson(
+                "organizar",
+                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.joinToString("; ") { it.nombre }, "texto" to parte),
+            )
+        }
+        Organizador.juntar(*partes.map { r ->
+            MundoImportado(
+                r.objetos("fichas").mapNotNull { f ->
+                    val nombre = f.texto("nombre").trim()
+                    if (nombre.isBlank() || nombre.length > 80) null
+                    else FichaImportada(
+                        nombre, TipoEntidad.desde(f.texto("tipo")), f.texto("descripcion").trim(),
+                        f.objetos("campos").map { it.texto("campo").trim() to it.texto("valor").trim() }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() },
+                        f.textos("reglas").filter { it.isNotBlank() },
+                    )
+                },
+                r.objetos("eventos").map { it.texto("titulo").trim() to it.texto("momento").trim() },
+            )
+        }.toTypedArray())
     }
 
     // =============================================================

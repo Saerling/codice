@@ -109,6 +109,8 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
     // Leer HTML de AO3 y el pegado con formato.
     implementation("org.jsoup:jsoup:1.18.3")
+    // Texto de los PDF que se suben.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Permiso para guardar copias en tu Google Drive (ver trabajo/CuentaGoogle.kt).
     implementation("com.google.android.gms:play-services-auth:21.3.0")
     // Escritura a mano con lápiz (reconocimiento en el dispositivo, sin Google Play Services).

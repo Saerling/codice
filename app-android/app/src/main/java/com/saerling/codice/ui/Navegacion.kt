@@ -208,6 +208,7 @@ fun AppRaiz() {
                 Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaIlegible() } }
             } else {
                 Principal(enPortada = !recibido, regreso = regreso)
+                DialogoSubir()
                 if (repo.recuperado) AvisoRecuperado()
                 LaunchedEffect(Unit) { recibido = true }
             }

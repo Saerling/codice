@@ -7,7 +7,9 @@ import android.net.Uri
 import com.saerling.codice.CodiceApp
 import com.saerling.codice.datos.Proyecto
 import com.saerling.codice.formato.Exportador
+import com.saerling.codice.formato.Documentos
 import com.saerling.codice.formato.Importador
+import com.saerling.codice.formato.LectorPdf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,7 +33,10 @@ object Acciones {
                     return@forEachIndexed
                 }
                 val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("no se pudo leer")
-                val lista = Importador.importar(nombre, bytes)
+                require(Documentos.extension(nombre) !in Documentos.imagenes) { "es una imagen" }
+                val lista = if (Documentos.extension(nombre) == "pdf") Importador.texto(Documentos.unirRenglones(LectorPdf.texto(app, bytes)), nombre.substringBeforeLast('.'))
+                    .also { c -> require(c.any { it.texto.isNotBlank() }) { "el PDF no tiene texto" } }
+                else Importador.importar(nombre, bytes)
                 palabras += app.repo.importarCapitulos(historiaId, lista)
                 caps += lista.size
             } catch (e: Exception) {

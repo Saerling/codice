@@ -15,7 +15,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 object Importador {
 
-    val extensiones = setOf("docx", "html", "htm", "md", "markdown", "txt")
+    val extensiones = setOf("docx", "odt", "rtf", "html", "htm", "md", "markdown", "txt")
 
     fun importar(nombreArchivo: String, bytes: ByteArray): List<CapituloImportado> {
         val ext = nombreArchivo.substringAfterLast('.', "").lowercase()
@@ -24,6 +24,7 @@ object Importador {
             "docx" -> docx(bytes, base)
             "html", "htm" -> html(bytes.toString(Charsets.UTF_8), base)
             "md", "markdown" -> markdown(bytes.toString(Charsets.UTF_8), base)
+            "odt", "rtf" -> markdown(Documentos.texto(nombreArchivo, bytes), base)
             else -> texto(bytes.toString(Charsets.UTF_8), base)
         }
         return caps.filter { it.texto.isNotBlank() || it.titulo.isNotBlank() }.ifEmpty { listOf(CapituloImportado(base, "")) }

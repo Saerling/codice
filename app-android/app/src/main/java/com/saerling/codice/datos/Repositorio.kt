@@ -1,5 +1,6 @@
 package com.saerling.codice.datos
 
+import com.saerling.codice.formato.MundoImportado
 import com.saerling.codice.estilo.Dialogos
 import com.saerling.codice.formato.Marcado
 import com.saerling.codice.util.Json
@@ -562,6 +563,65 @@ class Repositorio(
         }
         actualizar { p -> p.copy(capitulos = p.capitulos + nuevos, palabrasImportadas = p.palabrasImportadas + palabras) }
         return palabras
+    }
+
+    /**
+     * Mete en el mundo lo leído de un archivo. Nada se pisa: lo nuevo entra (como propuesta si se pide)
+     * y a lo que ya existe solo se le añade, en un apartado con el nombre del archivo.
+     * Devuelve (fichas nuevas, fichas completadas).
+     */
+    fun importarMundo(mundo: MundoImportado, propuesta: Boolean, archivo: String): Pair<Int, Int> {
+        var nuevas = 0
+        var completadas = 0
+        actualizar { p ->
+            var pr = p
+            nuevas = 0; completadas = 0
+            for (f in mundo.fichas) {
+                val campos = f.campos.map { CampoFicha(it.first, it.second) }
+                val vieja = pr.entidadPorNombre(f.nombre)
+                if (vieja == null) {
+                    nuevas++
+                    pr = pr.copy(entidades = pr.entidades + Entidad(
+                        Texto.nuevoId(), f.nombre, f.tipo, f.descripcion, reglas = f.reglas, propuesta = propuesta,
+                        secciones = if (campos.isEmpty()) emptyList() else listOf(Seccion("Datos", campos)), modificada = System.currentTimeMillis(),
+                    ))
+                } else {
+                    val tiene = vieja.secciones.flatMap { it.campos }.map { Texto.normalizar(it.etiqueta + "|" + it.valor) }.toSet()
+                    var mas = campos.filter { Texto.normalizar(it.etiqueta + "|" + it.valor) !in tiene }
+                    val desc = f.descripcion.trim()
+                    val repetida = desc.isEmpty() || Texto.normalizar(vieja.descripcion).contains(Texto.normalizar(desc)) ||
+                        vieja.secciones.any { s -> s.campos.any { Texto.normalizar(it.valor) == Texto.normalizar(desc) } }
+                    if (!repetida && vieja.descripcion.isNotBlank()) mas = mas + CampoFicha("Nota", desc)
+                    val reglas = (vieja.reglas + f.reglas).distinctBy { Texto.normalizar(it) }
+                    val ponerDesc = !repetida && vieja.descripcion.isBlank()
+                    if (mas.isEmpty() && !ponerDesc && reglas.size == vieja.reglas.size) continue
+                    completadas++
+                    val nueva = vieja.copy(
+                        descripcion = if (ponerDesc) desc else vieja.descripcion, reglas = reglas,
+                        secciones = if (mas.isEmpty()) vieja.secciones else vieja.secciones + Seccion("De $archivo", mas),
+                        modificada = System.currentTimeMillis(),
+                    )
+                    pr = pr.copy(entidades = pr.entidades.map { if (it.id == vieja.id) nueva else it })
+                }
+            }
+            var orden = pr.eventos.maxOfOrNull { it.orden } ?: 0.0
+            val hay = pr.eventos.map { Texto.normalizar(it.titulo) }.toSet()
+            pr.copy(eventos = pr.eventos + mundo.eventos.filter { Texto.normalizar(it.first) !in hay }.map { Evento(Texto.nuevoId(), it.first, it.second, ++orden) })
+        }
+        return nuevas to completadas
+    }
+
+    /** El texto de un archivo tal cual, para que nada se pierda al ordenarlo. */
+    fun guardarDocumento(nombre: String, texto: String) {
+        if (actual.entidades.any { it.tipo == TipoEntidad.DOCUMENTO && it.nombre == nombre && it.descripcion == texto }) return
+        guardarEntidad(Entidad(Texto.nuevoId(), nombre, TipoEntidad.DOCUMENTO, texto))
+    }
+
+    /** La primera foto de una ficha es su retrato; las demás van a su galería. */
+    fun ponerFoto(entidadId: String, bytes: ByteArray) {
+        val e = actual.entidad(entidadId) ?: return
+        val ruta = guardarImagen(bytes)
+        guardarEntidad(if (e.imagen.isBlank()) e.copy(imagen = ruta) else e.copy(galeria = e.galeria + ruta))
     }
 
     // ---------------- Imágenes ----------------
