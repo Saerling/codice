@@ -21,7 +21,7 @@ PY
 modo=dia; abrir veladia; foto portada 3
 for s in inicio manuscrito mundo ficha:kaelen relaciones arbol cronologia musa leer ajustes apariencia exportar progreso proyectos escribir; do ir $s; foto "${s%%:*}" 2.2; done
 tecla ctrl+shift+f; foto foco; tecla ctrl+shift+f
-# Subir archivos: se le pasan a la ventana abierta, como al soltarlos encima.
+# Subir archivos: se le pasan a la ventana abierta, como al soltarlos encima. (ImageMagick ya está: usa import.)
 t=$(mktemp -d)
 printf '# Mi mundo\n\n## Personajes\n### Neria\nEdad: 30\nCartógrafa del norte.\n\n## Lugares\n- Puerto Ceniza: donde nació Neria\n' > "$t/contexto del mundo.md"
 printf 'Nombre: Orel\nRol: guardia\n' > "$t/ficha orel.txt"
