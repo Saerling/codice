@@ -110,7 +110,11 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
                 val ab = sitio(y) - sitio(x)
                 val normal = Offset(-ab.y, ab.x) / ab.getDistance().coerceAtLeast(1f)
                 val control = (sitio(x) + sitio(y)) / 2f + normal * ((k - (grupo.size - 1) / 2f) * separa)
-                fun borde(c: Offset, extra: Float) = (control - c).let { c + it / it.getDistance().coerceAtLeast(1f) * (radio + extra) }
+                // Si la flecha sale o llega por debajo, se detiene antes del nombre para no taparlo.
+                fun borde(c: Offset, extra: Float) = (control - c).let {
+                    val d = it / it.getDistance().coerceAtLeast(1f)
+                    c + d * (radio + extra + if (d.y > 0.6f) separa * 0.32f else 0f)
+                }
                 Curva(r, borde(sitio(r.a), 4f), control, borde(sitio(r.b), 6f))
             }
         }
@@ -209,7 +213,9 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, ele
                         drawImage(foto, IntOffset((foto.width - lado) / 2, (foto.height - lado) / 2), IntSize(lado, lado), IntOffset((s.x - radio).toInt(), (s.y - radio).toInt()), IntSize((radio * 2).toInt(), (radio * 2).toInt()))
                     }
                     val nombre = medidor.measure(e.nombre, Tipo.pestana.copy(color = p.texto))
-                    drawText(nombre, topLeft = s + Offset(-nombre.size.width / 2f, radio + 6.dp.toPx()))
+                    val enNombre = s + Offset(-nombre.size.width / 2f, radio + 6.dp.toPx())
+                    drawRoundRect(p.solido, enNombre - Offset(6.dp.toPx(), 0f), Size(nombre.size.width + 12.dp.toPx(), nombre.size.height.toFloat()), CornerRadius(nombre.size.height.toFloat()))
+                    drawText(nombre, topLeft = enNombre)
                 }
             }
         }

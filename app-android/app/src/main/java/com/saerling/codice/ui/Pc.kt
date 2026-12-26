@@ -60,6 +60,8 @@ object Pc {
     var ancho by mutableStateOf(false)
     /** «Buscar o saltar a…» (Ctrl + K). */
     var saltar by mutableStateOf(false)
+    /** La lista de capítulos al lado de la hoja, pedida con su botón cuando la ventana no es muy ancha. */
+    var indice by mutableStateOf(false)
     /** El margen de la derecha está a la vista: la hoja no repite ahí los avisos de la Musa. */
     var margen by mutableStateOf(false)
     /** Sube al cerrar «Buscar…» sin ir a ningún lado: la hoja o el libro vuelven a tomar el teclado. */

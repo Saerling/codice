@@ -132,9 +132,9 @@ fun PantallaManuscrito(nav: Navegador) {
                     ),
                 )
                 if (ES_PC && a.repo.sePuedeDesunir(c.id)) Boton("Separar otra vez", pequeno = true, icono = Iconos.deshacer) { EditorAbierto.guardarTodo(); if (a.repo.desunirCapitulo(c.id)) abierto = c.id }
-                if (ES_PC && c.escenas.size > 1) Row(Modifier.padding(start = 40.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (ES_PC && c.escenas.size > 1) Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) {
                     Boton("Unir en un solo texto", pequeno = true, principal = true) { EditorAbierto.guardarTodo(); a.repo.unirCapitulo(c.id)?.let { abierto = ""; nav.ir(Ruta.Editor(it)) } }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text("Está en ${c.escenas.size} partes. Las sueltas quedan 30 días en la papelera.", style = Tipo.diminuto, color = p.tenue)
                 }
                 if (abierto == c.id && !(ES_PC && c.escenas.size < 2)) {

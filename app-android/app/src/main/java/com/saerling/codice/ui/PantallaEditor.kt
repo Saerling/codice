@@ -492,6 +492,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                         Spacer(Modifier.width(6.dp))
                     }
                 }
+                if (ES_PC && !foco) Icon(Iconos.libro, t("Lista de capítulos"), tint = if (Pc.indice) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { Pc.indice = !Pc.indice }.padding(9.dp))
                 if (!foco) Chip(pov?.nombre ?: t("POV"), elegido(pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
                 if (!foco) MenuPuntos(
@@ -837,7 +838,7 @@ internal fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
         TextoPropio(av.mensaje, style = Tipo.cuerpo, color = p.texto2, modifier = Modifier.padding(top = 4.dp))
         if (av.pregunta.isNotBlank()) TextoPropio(av.pregunta, style = Tipo.cuerpo.copy(fontStyle = FontStyle.Italic), color = p.texto2)
         val citaEscena = av.citas.map { it.trim('[', ']', ' ').substringBefore(' ') }.firstOrNull { it.startsWith("E") }
-        Row(Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaBotones {
             when (av.tipo) {
                 TipoAviso.DUDA -> {
                     Boton("Sí, es intencional", principal = true, pequeno = true) { a.repo.avisoIntencional(av.id) }
@@ -1029,4 +1030,12 @@ private class Resaltado(
         val c = (ini until fin).firstOrNull { !s[it].isWhitespace() } ?: return false
         return s[c] in "#⁂!~-"
     }
+}
+
+/** En el PC los botones que no caben bajan de línea; en el celular se deslizan. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun FilaBotones(contenido: @Composable () -> Unit) {
+    if (ES_PC) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
+    else Row(Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
 }

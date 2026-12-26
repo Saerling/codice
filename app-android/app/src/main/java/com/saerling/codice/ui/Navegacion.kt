@@ -250,7 +250,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
             ) { (r, _) ->
-                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = util >= if (ES_PC) 1000.dp else 1100.dp)
+                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 1500.dp || Pc.indice && util >= 900.dp else util >= 1100.dp)
                 else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
@@ -324,7 +324,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 300.dp else 340.dp).fillMaxHeight()) {
+        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 320.dp else 340.dp).fillMaxHeight()) {
             val pestanas: @Composable () -> Unit = {
                 if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
                 Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
@@ -332,7 +332,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
                 if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             // En el PC, si no caben en una línea, la última baja a la siguiente.
-            if (ES_PC) FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
+            if (ES_PC) FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             else Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = panel != 3 && derecha.pila.size > 1) { derecha.atras() }
