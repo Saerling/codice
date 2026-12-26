@@ -17,7 +17,7 @@ from comun import barajar, escribir_jsonl, leer_jsonl
 
 def main():
     grupos = {
-        "musa": leer_jsonl(config.DATOS / "ej_musa.jsonl") + leer_jsonl(config.DATOS / "ej_continuidad.jsonl"),
+        "musa": leer_jsonl(config.DATOS / "ej_musa.jsonl") + leer_jsonl(config.DATOS / "ej_continuidad.jsonl") + leer_jsonl(config.DATOS / "ej_organizar.jsonl"),
         "herramientas": leer_jsonl(config.DATOS / "ej_herramientas.jsonl"),
         "repaso": leer_jsonl(config.DATOS / "ej_repaso.jsonl"),
     }

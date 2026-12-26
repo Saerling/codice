@@ -11,6 +11,7 @@ Se entrena con **LoRA** (solo se ajusta una parte pequeña del modelo), así que
 | 1 | `01_corpus.py` | cualquier PC | Baja libros en español de dominio público y trocea en escenas (también tus textos) |
 | 2 | `02_etiquetar.py` | GPU o servidor | El modelo maestro etiqueta: sinopsis, entidades, hechos, continuidad, lector beta |
 | 3 | `03_continuidad.py` | cualquier PC | Fabrica contradicciones, dudas, huecos de reglas de magia y casos correctos |
+| 3b | `03b_organizar.py` | cualquier PC | Apuntes de worldbuilding y cómo quedan ordenados en fichas |
 | 4 | `04_herramientas.py` | cualquier PC (+ internet para Wikipedia) | Lógica y ciencia: viajes, cálculos, física; cuándo pedir herramientas |
 | 5 | `05_repaso.py` | GPU | El modelo base responde preguntas generales para no olvidarlas |
 | 6 | `06_mezclar.py` | cualquier PC | 70 % tareas de la Musa, 15 % herramientas, 15 % repaso; separa validación |
@@ -26,6 +27,7 @@ Lo más fácil: abre `kaggle_musa.ipynb` en Kaggle y córrelo de arriba abajo.
 python 01_corpus.py --propios datos/muestra
 python 02_etiquetar.py --simular
 python 03_continuidad.py
+python 03b_organizar.py
 python 04_herramientas.py
 python 05_repaso.py --simular
 python 06_mezclar.py

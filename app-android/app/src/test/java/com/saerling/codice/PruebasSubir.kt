@@ -21,10 +21,10 @@ class PruebasSubir {
         El Miasma cubre el norte.
 
         ## Personajes
+        - Ilse: herrera del pueblo
         ### Kaelen
         Edad: 6
         Un niño reencarnado.
-        - Ilse: herrera del pueblo
 
         ## Magia
         ### Círculos
