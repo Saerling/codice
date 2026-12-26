@@ -96,3 +96,10 @@ Lo del primer video (perfil, retos, publicar y leer a otros). Requiere servidor,
 - Publicar capítulos y leer a otros, por géneros.
 - Lectores beta humanos con comentarios por párrafo.
 - Backend posible: tu servidor en Render con la base de datos en Neon.
+
+## En el PC (ventana ancha)
+
+- El capítulo es una sola hoja. Uno que ya tenga varias partes se une con «Unir en un solo texto» (las partes quedan 30 días en la papelera).
+- Se selecciona un fragmento, «Relación», y la flecha queda ligada a ese texto.
+- En el mapa se escoge la clase de flecha y se arrastra de un personaje a otro.
+- Estante de novelas, botón «Crear», carpetas en Mundo y Musa como esfera de puntos.
