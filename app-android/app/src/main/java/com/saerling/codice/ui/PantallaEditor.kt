@@ -492,7 +492,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                         Spacer(Modifier.width(6.dp))
                     }
                 }
-                if (ES_PC && !foco) Icon(Iconos.libro, t("Lista de capítulos"), tint = if (Pc.indice) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { Pc.indice = !Pc.indice }.padding(9.dp))
+                val lista = LocalIndice.current
+                if (lista != null && !foco) Icon(Iconos.libro, t("Lista de capítulos"), tint = if (lista) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { Pc.indice = !lista }.padding(9.dp))
                 if (!foco) Chip(pov?.nombre ?: t("POV"), elegido(pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
                 if (!foco) MenuPuntos(

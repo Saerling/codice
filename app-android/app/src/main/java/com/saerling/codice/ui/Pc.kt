@@ -55,13 +55,16 @@ import com.saerling.codice.util.Texto
 
 val ANCHO_MENU = 289.dp
 
+/** Si la lista de capítulos se ve junto a la hoja; null cuando en esta ventana no cabe. */
+val LocalIndice = androidx.compose.runtime.compositionLocalOf<Boolean?> { null }
+
 object Pc {
     /** La ventana da para el menú lateral y las columnas. */
     var ancho by mutableStateOf(false)
     /** «Buscar o saltar a…» (Ctrl + K). */
     var saltar by mutableStateOf(false)
-    /** La lista de capítulos al lado de la hoja, pedida con su botón cuando la ventana no es muy ancha. */
-    var indice by mutableStateOf(false)
+    /** La lista de capítulos al lado de la hoja: null sigue al ancho de la ventana; su botón la fija. */
+    var indice by mutableStateOf<Boolean?>(null)
     /** El margen de la derecha está a la vista: la hoja no repite ahí los avisos de la Musa. */
     var margen by mutableStateOf(false)
     /** Sube al cerrar «Buscar…» sin ir a ningún lado: la hoja o el libro vuelven a tomar el teclado. */

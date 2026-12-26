@@ -250,7 +250,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
             ) { (r, _) ->
-                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 1500.dp || Pc.indice && util >= 900.dp else util >= 1100.dp)
+                if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 900.dp && (Pc.indice ?: (util >= 1500.dp)) else util >= 1100.dp, indiceCabe = ES_PC && util >= 900.dp)
                 else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
@@ -309,7 +309,7 @@ fun Pantalla(nav: Navegador, r: Ruta) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
+private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, indiceCabe: Boolean) {
     val p = nord
     val a = app()
     val pr by a.repo.proyecto.collectAsState()
@@ -322,7 +322,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean) {
             Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) }
+        Box(Modifier.weight(1f).fillMaxHeight()) { CompositionLocalProvider(LocalIndice provides if (indiceCabe) conIndice else null) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) } }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 320.dp else 340.dp).fillMaxHeight()) {
             val pestanas: @Composable () -> Unit = {
