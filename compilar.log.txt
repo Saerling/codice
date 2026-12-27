@@ -1,0 +1,80 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkRuntime FROM-CACHE
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generarR
+> Task :convertXmlValueResourcesForMain NO-SOURCE
+> Task :copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :generateResourceAccessorsForMain SKIPPED
+> Task :generateActualResourceCollectorsForMain SKIPPED
+> Task :generateComposeResClass SKIPPED
+> Task :assembleMainResources
+> Task :processResources
+> Task :createRuntimeImage
+> Task :prepareAppResources NO-SOURCE
+> Task :unpackDefaultComposeDesktopJvmApplicationResources
+> Task :convertXmlValueResourcesForTest NO-SOURCE
+> Task :copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :generateResourceAccessorsForTest SKIPPED
+> Task :assembleTestResources
+> Task :processTestResources
+> Task :compileKotlin
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/datos/Drive.kt:24:10 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/formato/Organizador.kt:92:77 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TipoEntidad'.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/formato/Organizador.kt:104:45 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TipoEntidad'.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/formato/Organizador.kt:115:81 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TipoEntidad'.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/formato/Organizador.kt:120:111 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TipoEntidad'.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/ui/Archivos.kt:75:18 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/ui/Componentes.kt:264:167 Unnecessary safe call on a non-null receiver of type 'TituloPlegado'.
+w: file:///__w/codice/codice/app-android/app/src/main/java/com/saerling/codice/util/Musica.kt:44:46 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/escritorio/src/main/kotlin/reemplazos/ActualizadorRpm.kt:31:18 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/escritorio/src/main/kotlin/reemplazos/ActualizadorRpm.kt:58:19 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/escritorio/src/main/kotlin/reemplazos/ActualizadorRpm.kt:63:19 'constructor(p0: URL!, p1: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/escritorio/src/main/kotlin/reemplazos/ModelosPc.kt:46:25 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///__w/codice/codice/escritorio/src/main/kotlin/reemplazos/ModelosPc.kt:54:25 'constructor(p0: URL!, p1: String!): URL' is deprecated. Deprecated in Java.
+
+> Task :compileJava NO-SOURCE
+> Task :classes
+> Task :jar
+
+> Task :createDistributable
+The distribution is written to /__w/codice/codice/escritorio/build/compose/binaries/main/app
+
+> Task :compileTestKotlin
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses
+gradle/actions: Writing build results to /__w/_temp/.gradle-actions/build-results/__run_2-1798378180326.json
+
+BUILD SUCCESSFUL in 1m 19s
+12 actionable tasks: 11 executed, 1 from cache
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generarR UP-TO-DATE
+> Task :convertXmlValueResourcesForMain NO-SOURCE
+> Task :copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :generateResourceAccessorsForMain SKIPPED
+> Task :generateActualResourceCollectorsForMain SKIPPED
+> Task :generateComposeResClass SKIPPED
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :assembleMainResources UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :convertXmlValueResourcesForTest NO-SOURCE
+> Task :copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :generateResourceAccessorsForTest SKIPPED
+> Task :jar UP-TO-DATE
+> Task :compileTestKotlin UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :assembleTestResources UP-TO-DATE
+> Task :processTestResources UP-TO-DATE
+> Task :testClasses UP-TO-DATE
+> Task :muestra
+gradle/actions: Writing build results to /__w/_temp/.gradle-actions/build-results/__run_2-1798378257409.json
+
+BUILD SUCCESSFUL in 1s
+9 actionable tasks: 1 executed, 8 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html
