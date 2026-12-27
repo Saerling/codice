@@ -86,13 +86,13 @@ fun PantallaReparto(nav: Navegador) {
             Etiqueta(t("Desde los ojos de quién"), Modifier.padding(bottom = 8.dp))
             // Una sola tira: se ve de un vistazo si alguien se queda con toda la historia.
             Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(p.control)) {
-                miran.forEach { f -> Box(Modifier.weight(f.mirando.toFloat()).fillMaxHeight().background(colorDe(pr.entidad(f.id), p))) }
+                miran.forEach { f -> Box(Modifier.weight(f.mirando.toFloat()).fillMaxHeight().background(tonoDe(pr.entidad(f.id), p))) }
                 (res.total - miran.sumOf { it.mirando }).takeIf { it > 0 }?.let { Spacer(Modifier.weight(it.toFloat())) }
             }
             Spacer(Modifier.height(8.dp))
             miran.forEach { f ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(colorDe(pr.entidad(f.id), p)))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(tonoDe(pr.entidad(f.id), p)))
                     TextoPropio(pr.entidad(f.id)?.nombre.orEmpty(), style = Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
                     Text(porciento(f.mirando, res.total), style = Tipo.pequeno, color = p.tenue, traducir = false)
                 }
@@ -104,7 +104,7 @@ fun PantallaReparto(nav: Navegador) {
             Text("Cada columna es una escena. Toca una para abrirla.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(bottom = 8.dp))
             val filas = res.filas.take(14)
             val alto = if (ES_PC) 30.dp else 26.dp
-            val colores = filas.map { colorDe(pr.entidad(it.id), p) }
+            val colores = filas.map { tonoDe(pr.entidad(it.id), p) }
             // En el PC las columnas llenan la tarjeta y, al pasar el ratón, arriba sale qué capítulo es.
             var bajo by remember { mutableStateOf(-1) }
             BoxWithConstraints {
@@ -187,7 +187,7 @@ private fun porciento(n: Int, de: Int) = if (de <= 0) "0 %" else if (n > 0 && n 
 private fun BarraHabla(pr: Proyecto, id: String, n: Int, tope: Int, detalle: String, alPulsar: () -> Unit) {
     val p = nord
     val e = pr.entidad(id)
-    val color: Color = if (e == null) p.tenue.copy(alpha = 0.5f) else colorDe(e, p)
+    val color: Color = if (e == null) p.tenue.copy(alpha = 0.5f) else tonoDe(e, p)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = e != null, onClick = alPulsar).padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextoPropio(e?.nombre ?: t("Sin hablante"), style = Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))

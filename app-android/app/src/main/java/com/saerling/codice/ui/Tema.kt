@@ -302,6 +302,9 @@ fun colorDe(e: com.saerling.codice.datos.Entidad?, p: Paleta): Color {
     return p.legible(tonos[Math.floorMod(e.id.hashCode(), tonos.size)])
 }
 
+/** El color del personaje para rellenar barras y siluetas: vivo en el PC, como su retrato. */
+fun tonoDe(e: com.saerling.codice.datos.Entidad?, p: Paleta): Color = if (ES_PC && e != null) colorVivo(e) else colorDe(e, p)
+
 val COLORES_PERSONAJE = listOf(
     0xFF88C0D0, 0xFF81A1C1, 0xFF5E81AC, 0xFFA3BE8C, 0xFF7FB6A4, 0xFFEBCB8B, 0xFFD08770, 0xFFBF616A,
     0xFFB48EAD, 0xFFD99AB8, 0xFF9DA8E0, 0xFFC9A27E, 0xFF8FBC8F, 0xFFE8A0A0, 0xFF6C8EBF, 0xFFE0B05A,

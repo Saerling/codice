@@ -74,7 +74,7 @@ fun BoxScope.AvisoConAccion() {
     val origen = remember { MutableInteractionSource() }
     val encima by origen.collectIsHoveredAsState()
     LaunchedEffect(aviso, encima) { if (aviso != null && !encima) { delay(6000); if (AvisoConBoton.actual === aviso) AvisoConBoton.actual = null } }
-    AnimatedVisibility(aviso != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp, start = 24.dp, end = 24.dp), enter = fadeIn() + slideInVertically(spring(0.7f, 420f)) { it }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+    AnimatedVisibility(aviso != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp, start = 24.dp, end = 24.dp), enter = fadeIn() + slideInVertically(spring(0.7f, 420f)) { it }, exit = fadeOut() + slideOutVertically { it / 2 }) {
         val u = ultimo ?: return@AnimatedVisibility
         Row(Modifier.hoverable(origen).widthIn(max = 560.dp).clip(CircleShape).background(p.lleno).padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(u.texto, style = Tipo.cuerpo, color = p.sobreLleno, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
