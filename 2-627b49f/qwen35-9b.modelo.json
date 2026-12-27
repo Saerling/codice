@@ -1,0 +1,8 @@
+{
+  "repo": "unsloth/Qwen3.5-9B-GGUF",
+  "archivo": "Qwen3.5-9B-Q4_K_M.gguf",
+  "rev": "3885219b6810b007914f3a7950a8d1b469d598a5",
+  "tam": 5680522464,
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "commit": "627b49f3da55ea048dfa9a0951c38f45a5bd1190"
+}

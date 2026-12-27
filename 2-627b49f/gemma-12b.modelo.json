@@ -1,0 +1,8 @@
+{
+  "repo": "unsloth/gemma-4-12B-it-qat-GGUF",
+  "archivo": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+  "rev": "980b060c40a8539ac159e0501a3e0f66a6365af3",
+  "tam": 6716356800,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "commit": "627b49f3da55ea048dfa9a0951c38f45a5bd1190"
+}

@@ -1,0 +1,66 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798354261.311326    2801 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798354261.311366    2801 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798354261.311341    2804 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798354261.311383    2804 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798354261.311369    2801 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798354261.311387    2804 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+W0000 00:00:1798354261.311391    2801 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa4950617f0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa36f799620, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa492d20580, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798354287.723044    2801 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798354287.723057    2801 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798354287.723060    2801 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798354287.723063    2801 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+carga: Listo(archivo=Qwen3.5-4B_mixed_int4.litertlm, backend=CPU) en 26 s
+I0000 00:00:1798354358.047995    2819 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+[qwen35-4b] revisar #1 272 s · {sinopsis=Inés descubre que su padre no murió por accidente y corre hacia la Cofradía., hechos=[], nuevas=[], avisos=[]}
+[qwen35-4b] revisar-limpia #1 319 s · []
+[qwen35-4b] organizar #1 151 s · []
+[qwen35-4b] lector #1 75 s · []
+[qwen35-4b] realismo #1 179 s · []
+[qwen35-4b] dialogos #1 66 s · {asignados=6, quien=[tomasvelasepresentoenlaposadavengoadibujarlacost → Tomás, lacostayaestadibujada → Berta, estamaldibujada → Tomás, elcuartonortehacefrioperoseveelfaronoabralaventa → Berta, porque → Tomás, porqueseoyencosas → Berta]}
+[qwen35-4b] hola #1 60 s · {pregunta=Hola, ¿qué puedes hacer por mí?, respuesta=Puedo ayudarte a desarrollar la historia de Inés en la isla de Nubla, basándome estrictamente en el contexto proporcionado. Puedo analizar la relación entre la farera y los muertos, o la dinámica de su padre. Sin embargo, no puedo proponer texto n
+[qwen35-4b] edad #1 58 s · {pregunta=¿Qué edad tiene Inés?, respuesta=No se menciona la edad de Inés en el texto ni en las fichas., citas=[], herramientas=[]}
+[qwen35-4b] llave #1 69 s · {pregunta=¿Quién le dio la llave del cuarto norte a Tomás?, respuesta=Berta, citas=[], herramientas=[]}
+[qwen35-4b] capitulo #1 40 s · {pregunta=¿Qué pasa en el capítulo 2?, respuesta=No hay información disponible en el contexto para responder sobre el capítulo 2., citas=[], herramientas=[]}
+[qwen35-4b] costo #1 58 s · {pregunta=¿Qué perdió Inés al llamar a su padre?, respuesta=Inés perdió la certeza de que su padre había muerto, al descubrir que él respondía a su llamada., citas=[], herramientas=[]}
+[qwen35-4b] no-esta #1 65 s · {pregunta=¿Cuántos años tiene Berta?, respuesta=Berta tiene 20 años., citas=[E4.1 ¶5], herramientas=[]}
+[qwen35-4b] resumen #1 81 s · {pregunta=Resume la historia hasta ahora en tres frases., respuesta=Inés descubre que su padre le escribió una carta sin remitente al bajar de la faro. Tras poner sal en el umbral y decir el nombre de su padre tres veces, su voz sube del pozo. La historia revela que la muerte de su padre no fue un a
+[qwen35-4b] opinion #1 678 s · {pregunta=¿Qué es lo más flojo del capítulo 3 y por qué?, respuesta=El punto más flojo del capítulo 3 es la falta de contexto sobre la isla de Nubla y la identidad de la farera, ya que no hay pasajes ni fichas que los definan. Sin estos elementos, la premisa de que la muerte de su padre no fue un ac
+[qwen35-4b] mundo-real #1 43 s · {pregunta=¿A qué temperatura funde el hierro?, respuesta=El hierro funde a 1538°C., citas=[], herramientas=[]}
+[qwen35-4b] seguir #1 75 s · {pregunta=¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones., respuesta=Opción 1: [F:Abel] regresa para reclamar la herencia del faro, [F:Inés] debe decidir si asumir el cargo o huir. Opción 2: La voz revela que su muerte fue un sacrificio, no un accidente; [F:Inés] busca pi
+[qwen35-4b] corregir #1 80 s · {pregunta=Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado
+[qwen35-4b] nombres #1 67 s · {pregunta=Dame cinco nombres para la barca de Inés que peguen con este mundo., respuesta=Barca de Berta, citas=[], herramientas=[]}
+[qwen35-4b] hilo #1 125 s · [¿Quién es Tomás?, Tomás es un cartógrafo del continente que visita la isla de Nubla para dibujar su costa. Es amable y evita hablar de quién le paga. En la historia, descubre que la muerte de su padre no fue un accidente, algo que solo aparece en el contexto del proyecto, no en las fichas ni los pa
+[qwen35-4b] revisar #2 272 s · {sinopsis=Inés descubre que su padre no murió por accidente y corre hacia la Cofradía., hechos=[], nuevas=[], avisos=[]}
+[qwen35-4b] revisar-limpia #2 325 s · []
+[qwen35-4b] organizar #2 151 s · []
+[qwen35-4b] lector #2 76 s · []
+[qwen35-4b] realismo #2 179 s · []
+[qwen35-4b] dialogos #2 66 s · {asignados=6, quien=[tomasvelasepresentoenlaposadavengoadibujarlacost → Tomás, lacostayaestadibujada → Berta, estamaldibujada → Tomás, elcuartonortehacefrioperoseveelfaronoabralaventa → Berta, porque → Tomás, porqueseoyencosas → Berta]}
+[qwen35-4b] hola #2 60 s · {pregunta=Hola, ¿qué puedes hacer por mí?, respuesta=Puedo ayudarte a desarrollar la historia de Inés en la isla de Nubla, basándome estrictamente en el contexto proporcionado. Puedo analizar la relación entre la farera y los muertos, o la dinámica de su padre. Sin embargo, no puedo proponer texto n
+[qwen35-4b] edad #2 58 s · {pregunta=¿Qué edad tiene Inés?, respuesta=No se menciona la edad de Inés en el texto ni en las fichas., citas=[], herramientas=[]}
+[qwen35-4b] llave #2 69 s · {pregunta=¿Quién le dio la llave del cuarto norte a Tomás?, respuesta=Berta, citas=[], herramientas=[]}
+[qwen35-4b] capitulo #2 39 s · {pregunta=¿Qué pasa en el capítulo 2?, respuesta=No hay información disponible en el contexto para responder sobre el capítulo 2., citas=[], herramientas=[]}
+[qwen35-4b] costo #2 58 s · {pregunta=¿Qué perdió Inés al llamar a su padre?, respuesta=Inés perdió la certeza de que su padre había muerto, al descubrir que él respondía a su llamada., citas=[], herramientas=[]}
+[qwen35-4b] no-esta #2 65 s · {pregunta=¿Cuántos años tiene Berta?, respuesta=Berta tiene 20 años., citas=[E4.1 ¶5], herramientas=[]}
+[qwen35-4b] resumen #2 81 s · {pregunta=Resume la historia hasta ahora en tres frases., respuesta=Inés descubre que su padre le escribió una carta sin remitente al bajar de la faro. Tras poner sal en el umbral y decir el nombre de su padre tres veces, su voz sube del pozo. La historia revela que la muerte de su padre no fue un a
+[qwen35-4b] opinion #2 675 s · {pregunta=¿Qué es lo más flojo del capítulo 3 y por qué?, respuesta=El punto más flojo del capítulo 3 es la falta de contexto sobre la isla de Nubla y la identidad de la farera, ya que no hay pasajes ni fichas que los definan. Sin estos elementos, la premisa de que la muerte de su padre no fue un ac
+[qwen35-4b] mundo-real #2 44 s · {pregunta=¿A qué temperatura funde el hierro?, respuesta=El hierro funde a 1538°C., citas=[], herramientas=[]}
+[qwen35-4b] seguir #2 76 s · {pregunta=¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones., respuesta=Opción 1: [F:Abel] regresa para reclamar la herencia del faro, [F:Inés] debe decidir si asumir el cargo o huir. Opción 2: La voz revela que su muerte fue un sacrificio, no un accidente; [F:Inés] busca pi
+[qwen35-4b] corregir #2 80 s · {pregunta=Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado
+[qwen35-4b] nombres #2 68 s · {pregunta=Dame cinco nombres para la barca de Inés que peguen con este mundo., respuesta=Barca de Berta, citas=[], herramientas=[]}
+[qwen35-4b] hilo #2 126 s · [¿Quién es Tomás?, Tomás es un cartógrafo del continente que visita la isla de Nubla para dibujar su costa. Es amable y evita hablar de quién le paga. En la historia, descubre que la muerte de su padre no fue un accidente, algo que solo aparece en el contexto del proyecto, no en las fichas ni los pa
+[qwen35-4b] memoria VmHWM: 5099676 kB RssAnon: 2038048 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fa492d20580, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fa36f799620, name=GPU WebGPU

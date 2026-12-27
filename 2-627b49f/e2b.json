@@ -1,0 +1,834 @@
+{
+"etiqueta":"e2b",
+"memoria":"VmHWM: 3350448 kB RssAnon: 1542420 kB",
+"pruebas":[
+{
+"prueba":"revisar",
+"vuelta":1,
+"seg":69.09261067599999,
+"resultado":{
+"sinopsis":"Inés encuentra el pozo y comunica con el padre. Dos hombres de la Cofradía llegan a la orilla.",
+"hechos":[
+"Inés: Farera de Nubla.",
+"Inés: Es zurda.",
+"Inés: Cuida la lámpara desde que murió su padre.",
+"Inés: No sabe nadar.",
+"Inés: Copió las marcas talladas en la piedra.",
+"Inés: La fecha que copió es la fecha en que murió su padre.",
+"Inés: Su padre murió hace veinte años.",
+"Tomás: Es cartógrafo del continente.",
+"Tomás: Evita hablar de quién le paga.",
+"Abel: Fue el padre de Inés y farero antes que ella.",
+"Abel: Murió hace doce años, la noche de la tormenta de San Telmo.",
+"Berta: Es dueña de la posada del muelle.",
+"Lázaro Quiroga: Es el nombre de uno de los hombres que empujaban una barca."],
+"nuevas":[
+"Lázaro Quiroga (Personaje): El hombre más alto de la Cofradía."],
+"avisos":[
+{
+"tipo":"DUDA",
+"mensaje":"La escena E4.1 menciona que Inés 'Cuida la lámpara desde que murió su padre' y luego establece que 'Su padre murió hace veinte años'. El canon indica que Abel murió hace doce años [F:Abel]. Existe una discrepancia temporal entre la duración del cuidado y el tiempo transcurrido desde la muerte del padre.",
+"pregunta":"¿El cuidado de la lámpara comenzó exactamente en el momento de la muerte de su padre, o se refiere a un periodo posterior?",
+"citas":[]}]},
+"error":null,
+"llamadas":[
+{
+"seg":20.844330853,
+"primera":5.125177534,
+"entrada":3420,
+"salida":935,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés (Personaje); Tomás (Personaje); Berta (Personaje); Abel (Personaje); Nubla (Lugar); Cofradía de la Sal (Grupo); Llamada (Sistema)</existentes>\n<escena id=\"E4.1\">\nEncontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n—No tiene fondo —dijo.\n—Todo tiene fondo.\nInés se arrodilló en el borde. La luz le daba en la cara y le volvía casi dorados los ojos color miel. Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\n—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\nTomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n—Voy a preguntarle a él —dijo Inés.\nPuso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n—Vete de aquí, Inés. Ya vienen.\nEn la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\nTomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n</escena>\n<tarea>\nAnaliza la escena E4.1.\n- \"tarjeta\": una o dos frases en presente, máximo 25 palabras, para el tablero.\n- \"resumen\": hasta 80 palabras; di qué cambia al final respecto al inicio.\n- \"pov\": personaje desde cuyo punto de vista se narra (o \"narrador\").\n- \"personajes\" y \"lugar\" que aparecen.\n- \"eventos\": hechos de la línea de tiempo con su momento si el texto lo dice (\"Año 6\", \"esa noche\", \"seis años después\").\n- \"nuevas\": personajes, lugares, facciones, objetos, sistemas o términos del mundo que NO están en <existentes>. Nada genérico (\"un aldeano\"). Descripción de máximo 12 palabras sacada del texto.\nResponde solo con este JSON:\n{\"tarjeta\":\"\",\"resumen\":\"\",\"pov\":\"\",\"personajes\":[],\"lugar\":\"\",\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}],\"nuevas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|faccion|objeto|sistema|termino\",\"descripcion\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"tarjeta\": \"Inés encuentra el pozo y comunica con el padre. Dos hombres de la Cofradía llegan a la orilla.\",\n\"resumen\": \"Inés encuentra el pozo y, al llamar a su padre, recibe una voz que le ordena irse. Simultáneamente, dos hombres de la Cofradía empujan una barca hacia la rompiente. Tomás permanece en el pozo, cargando con la verdad.\",\n\"pov\": \"Inés\",\n\"personajes\": [\n\"Inés\",\n\"Tomás\",\n\"Berta\",\n\"Abel\"\n],\n\"lugar\": [\n\"Nubla\",\n\"salinas\",\n\"pozo\",\n\"orilla\"\n],\n\"eventos\": [\n{\n\"titulo\": \"Descubrimiento del pozo\",\n\"momento\": \"un domingo a mediodía\"\n},\n{\n\"titulo\": \"Inés habla con su padre\",\n\"momento\": \"al llamar a Abel tres veces\"\n},\n{\n\"titulo\": \"Llegada de los hombres\",\n\"momento\": \"en la orilla\"\n}\n],\n\"nuevas\": [\n{\n\"nombre\": \"Cofradía de la Sal\",\n\"tipo\": \"faccion\",\n\"descripcion\": \"Grupo que empuja una barca.\"\n},\n{\n\"nombre\": \"Lázaro Quiroga\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"El hombre más alto de la Cofradía.\"\n}\n]\n}\n```"},
+{
+"seg":32.222376547,
+"primera":4.332079031,
+"entrada":3129,
+"salida":1663,
+"json":true,
+"prompt":"<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<escena id=\"E4.1\">\nEncontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n—No tiene fondo —dijo.\n—Todo tiene fondo.\nInés se arrodilló en el borde. La luz le daba en la cara y le volvía casi dorados los ojos color miel. Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\n—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\nTomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n—Voy a preguntarle a él —dijo Inés.\nPuso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n—Vete de aquí, Inés. Ya vienen.\nEn la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\nTomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n</escena>\n<tarea>\nExtrae los hechos verificables que la escena E4.1 establece sobre personajes, lugares, objetos o reglas: edad, aspecto, parentesco, lo que alguien sabe o ignora, dónde está, qué puede hacer con la magia, cuánto tiempo pasó. Solo hechos explícitos, no interpretaciones. Copia en \"cita\" la frase exacta del texto que lo sostiene.\nResponde solo con este JSON:\n{\"hechos\":[{\"entidad\":\"\",\"texto\":\"\",\"cita\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"hechos\": [\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Farera de Nubla.\",\n\"cita\": \"Farera de Nubla.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Es zurda.\",\n\"cita\": \"Es zurda;\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Cuida la lámpara desde que murió su padre.\",\n\"cita\": \"Cuida la lámpara desde que murió su padre.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"No sabe nadar.\",\n\"cita\": \"No sabe nadar;\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Copió las marcas talladas en la piedra.\",\n\"cita\": \"Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"La fecha que copió es la fecha en que murió su padre.\",\n\"cita\": \"—Es la fecha en que murió mi padre —dijo—\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Su padre murió hace veinte años.\",\n\"cita\": \"—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"Es cartógrafo del continente.\",\n\"cita\": \"Tomás Cartógrafo del continente.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"Evita hablar de quién le paga.\",\n\"cita\": \"Amable, evita hablar de quién le paga.\"\n},\n{\n\"entidad\": \"Abel\",\n\"texto\": \"Fue el padre de Inés y farero antes que ella.\",\n\"cita\": \"Padre de Inés y farero antes que ella.\"\n},\n{\n\"entidad\": \"Abel\",\n\"texto\": \"Murió hace doce años, la noche de la tormenta de San Telmo.\",\n\"cita\": \"Murió hace doce años, la noche de la tormenta de San Telmo\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"Es dueña de la posada del muelle.\",\n\"cita\": \"Dueña de la posada del muelle.\"\n},\n{\n\"entidad\": \"Lázaro Quiroga\",\n\"texto\": \"Es el nombre de uno de los hombres que empujaban una barca.\",\n\"cita\": \"El más alto se llamaba Lázaro Quiroga\"\n}\n]\n}\n```"},
+{
+"seg":16.025903276,
+"primera":5.630522512,
+"entrada":3422,
+"salida":800,
+"json":true,
+"prompt":"<canon>\n- [F:Inés] No sabe nadar (E1.1)\n- [F:Inés] Es zurda (ficha)\n- [F:Abel] Murió hace doce años, la noche de la tormenta de San Telmo (E1.1)\n- [F:Inés] Llamó a su padre y él respondió (E3.1)\n</canon>\n<reglas>\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.\n</reglas>\n<nuevos escena=\"E4.1\">\n- [F:Inés] Farera de Nubla. — «Farera de Nubla.»\n- [F:Inés] Es zurda. — «Es zurda;»\n- [F:Inés] Cuida la lámpara desde que murió su padre. — «Cuida la lámpara desde que murió su padre.»\n- [F:Inés] No sabe nadar. — «No sabe nadar;»\n- [F:Inés] Copió las marcas talladas en la piedra. — «Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.»\n- [F:Inés] La fecha que copió es la fecha en que murió su padre. — «—Es la fecha en que murió mi padre —dijo—»\n- [F:Inés] Su padre murió hace veinte años. — «—Es la fecha en que murió mi padre —dijo—. Veinte años ya.»\n- [F:Tomás] Es cartógrafo del continente. — «Tomás Cartógrafo del continente.»\n- [F:Tomás] Evita hablar de quién le paga. — «Amable, evita hablar de quién le paga.»\n- [F:Abel] Fue el padre de Inés y farero antes que ella. — «Padre de Inés y farero antes que ella.»\n- [F:Abel] Murió hace doce años, la noche de la tormenta de San Telmo. — «Murió hace doce años, la noche de la tormenta de San Telmo»\n- [F:Berta] Es dueña de la posada del muelle. — «Dueña de la posada del muelle.»\n- [F:Lázaro Quiroga] Es el nombre de uno de los hombres que empujaban una barca. — «El más alto se llamaba Lázaro Quiroga»\n</nuevos>\n<tarea>\nCompara los hechos NUEVOS de la escena E4.1 con el CANON (hechos confirmados) y con las REGLAS.\n- \"contradiccion\": no pueden ser verdad los dos a la vez.\n- \"duda\": parece contradicción pero hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente o se equivoca, recuerdos de otra vida). Haz UNA pregunta corta al autor.\n- \"hueco\": la escena hace algo que ninguna regla del sistema cubre.\nEn \"hecho\" copia el hecho nuevo al que se refiere el aviso; en \"citas\", los códigos de las dos partes ([E1.2], [R:Sistema#n]).\nNo avises de lo que es coherente. Si todo está bien, devuelve la lista vacía.\nResponde solo con este JSON:\n{\"avisos\":[{\"veredicto\":\"contradiccion|duda|hueco\",\"mensaje\":\"\",\"pregunta\":\"\",\"hecho\":\"\",\"citas\":[]}]}\n</tarea>\n",
+"texto":"```json\n{\n\"avisos\": [\n{\n\"veredicto\": \"duda\",\n\"mensaje\": \"La escena E4.1 menciona que Inés 'Cuida la lámpara desde que murió su padre' y luego establece que 'Su padre murió hace veinte años'. El canon indica que Abel murió hace doce años [F:Abel]. Existe una discrepancia temporal entre la duración del cuidado y el tiempo transcurrido desde la muerte del padre.\",\n\"pregunta\": \"¿El cuidado de la lámpara comenzó exactamente en el momento de la muerte de su padre, o se refiere a un periodo posterior?\",\n\"hecho\": \"Inés cuida la lámpara desde que murió su padre y su padre murió hace veinte años.\",\n\"citas\": [\n{\"contexto\": \"[E4.1]\", \"referencia\": \"Cuida la lámpara desde que murió su padre.\"},\n{\"contexto\": \"[E4.1]\", \"referencia\": \"—Es la fecha en que murió mi padre —dijo— Veinte años ya.\"}\n]\n}\n]\n}\n```"}]},
+{
+"prueba":"revisar-limpia",
+"vuelta":1,
+"seg":61.397293762000004,
+"resultado":[
+"HUECO: La escena E2.1 describe acciones y diálogos, pero no se menciona ninguna de las reglas del sistema ([R:Llamada#1], [R:Llamada#2], [R:Llamada#3]) ni se identifica ningún 'muerto' al que se le pueda llamar."],
+"error":null,
+"llamadas":[
+{
+"seg":17.211002918,
+"primera":4.301902486,
+"entrada":3153,
+"salida":888,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés (Personaje); Tomás (Personaje); Berta (Personaje); Abel (Personaje); Nubla (Lugar); Cofradía de la Sal (Grupo); Llamada (Sistema)</existentes>\n<escena id=\"E2.1\">\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<tarea>\nAnaliza la escena E2.1.\n- \"tarjeta\": una o dos frases en presente, máximo 25 palabras, para el tablero.\n- \"resumen\": hasta 80 palabras; di qué cambia al final respecto al inicio.\n- \"pov\": personaje desde cuyo punto de vista se narra (o \"narrador\").\n- \"personajes\" y \"lugar\" que aparecen.\n- \"eventos\": hechos de la línea de tiempo con su momento si el texto lo dice (\"Año 6\", \"esa noche\", \"seis años después\").\n- \"nuevas\": personajes, lugares, facciones, objetos, sistemas o términos del mundo que NO están en <existentes>. Nada genérico (\"un aldeano\"). Descripción de máximo 12 palabras sacada del texto.\nResponde solo con este JSON:\n{\"tarjeta\":\"\",\"resumen\":\"\",\"pov\":\"\",\"personajes\":[],\"lugar\":\"\",\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}],\"nuevas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|faccion|objeto|sistema|termino\",\"descripcion\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"tarjeta\": \"El cartógrafo llega buscando dibujar la costa. Una mujer habla desde el faro.\",\n\"resumen\": \"El cartógrafo llega a la posada para dibujar la costa, pero Berta le indica que ya está dibujada. Tomás saca un mapa antiguo de Nubla marcado con un pozo de tinta roja, y al abrir la ventana a las nueve y cuarto, escucha a una mujer hablando sola desde el faro.\",\n\"pov\": \"Narrador\",\n\"personajes\": [\n\"cartógrafo\",\n\"Tomás Vela\",\n\"Berta\"\n],\n\"lugar\": [\n\"posada\",\n\"faro\",\n\"Nubla\"\n],\n\"eventos\": [\n{\n\"titulo\": \"Llegada del cartógrafo\",\n\"momento\": \"el martes\"\n},\n{\n\"titulo\": \"Berta responde sobre la costa\",\n\"momento\": \"antes de comprarlo\"\n},\n{\n\"titulo\": \"Tomás oculta el mapa\",\n\"momento\": \"después de abrir la ventana a las nueve y cuarto\"\n}\n],\n\"nuevas\": [\n{\n\"nombre\": \"mapa de Nubla\",\n\"tipo\": \"objeto\",\n\"descripcion\": \"Mapa viejo hecho a mano con un pozo de tinta roja.\"\n}\n]\n}\n```"},
+{
+"seg":33.186311015,
+"primera":3.757696902,
+"entrada":2730,
+"salida":2001,
+"json":true,
+"prompt":"<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<escena id=\"E2.1\">\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<tarea>\nExtrae los hechos verificables que la escena E2.1 establece sobre personajes, lugares, objetos o reglas: edad, aspecto, parentesco, lo que alguien sabe o ignora, dónde está, qué puede hacer con la magia, cuánto tiempo pasó. Solo hechos explícitos, no interpretaciones. Copia en \"cita\" la frase exacta del texto que lo sostiene.\nResponde solo con este JSON:\n{\"hechos\":[{\"entidad\":\"\",\"texto\":\"\",\"cita\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"hechos\": [\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\",\n\"cita\": \"El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"se presentó en la posada\",\n\"cita\": \"—Tomás Vela —se presentó en la posada—\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"lo miró como miraba el pescado antes de comprarlo.\",\n\"cita\": \"Berta lo miró como miraba el pescado antes de comprarlo.\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"le gustó la respuesta.\",\n\"cita\": \"A Berta le gustó la respuesta.\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"Descolgó una llave de hierro y la dejó sobre el mostrador.\",\n\"cita\": \"Descolgó una llave de hierro y la dejó sobre el mostrador.\"\n},\n{\n\"entidad\": \"El cuarto norte\",\n\"texto\": \"Hace frío, pero se ve el faro.\",\n\"cita\": \"El cuarto norte. Hace frío, pero se ve el faro.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"sacó del baúl un mapa que no pensaba enseñarle a nadie.\",\n\"cita\": \"Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"Era un mapa de Nubla, viejo, hecho a mano.\",\n\"cita\": \"Era un mapa de Nubla, viejo, hecho a mano.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja.\",\n\"cita\": \"En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"Debajo decía: Propiedad de la Cofradía de la Sal.\",\n\"cita\": \"Debajo decía: Propiedad de la Cofradía de la Sal.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"abrió la ventana a las nueve y cuarto.\",\n\"cita\": \"Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\"\n},\n{\n\"entidad\": \"La mujer\",\n\"texto\": \"Desde el faro, una mujer hablaba sola.\",\n\"cita\": \"Desde el faro, una mujer hablaba sola.\"\n}\n]\n}\n```"},
+{
+"seg":10.999979829,
+"primera":4.300334398,
+"entrada":2989,
+"salida":468,
+"json":true,
+"prompt":"<canon>\n\n</canon>\n<reglas>\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.\n</reglas>\n<nuevos escena=\"E2.1\">\n- [F:Tomás] El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo. — «El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.»\n- [F:Tomás] se presentó en la posada — «—Tomás Vela —se presentó en la posada—»\n- [F:Berta] lo miró como miraba el pescado antes de comprarlo. — «Berta lo miró como miraba el pescado antes de comprarlo.»\n- [F:Berta] le gustó la respuesta. — «A Berta le gustó la respuesta.»\n- [F:Berta] Descolgó una llave de hierro y la dejó sobre el mostrador. — «Descolgó una llave de hierro y la dejó sobre el mostrador.»\n- [F:Tomás] sacó del baúl un mapa que no pensaba enseñarle a nadie. — «Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie.»\n- [F:Tomás] abrió la ventana a las nueve y cuarto. — «Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.»\n</nuevos>\n<tarea>\nCompara los hechos NUEVOS de la escena E2.1 con el CANON (hechos confirmados) y con las REGLAS.\n- \"contradiccion\": no pueden ser verdad los dos a la vez.\n- \"duda\": parece contradicción pero hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente o se equivoca, recuerdos de otra vida). Haz UNA pregunta corta al autor.\n- \"hueco\": la escena hace algo que ninguna regla del sistema cubre.\nEn \"hecho\" copia el hecho nuevo al que se refiere el aviso; en \"citas\", los códigos de las dos partes ([E1.2], [R:Sistema#n]).\nNo avises de lo que es coherente. Si todo está bien, devuelve la lista vacía.\nResponde solo con este JSON:\n{\"avisos\":[{\"veredicto\":\"contradiccion|duda|hueco\",\"mensaje\":\"\",\"pregunta\":\"\",\"hecho\":\"\",\"citas\":[]}]}\n</tarea>\n",
+"texto":"```json\n{\n\"avisos\": [\n{\n\"veredicto\": \"hueco\",\n\"mensaje\": \"La escena E2.1 describe acciones y diálogos, pero no se menciona ninguna de las reglas del sistema ([R:Llamada#1], [R:Llamada#2], [R:Llamada#3]) ni se identifica ningún 'muerto' al que se le pueda llamar.\",\n\"pregunta\": \"¿Se está preparando alguna Llamada en esta escena?\",\n\"hecho\": \"La escena E2.1 describe la llegada de Tomás, su interacción con Berta y la acción de abrir una ventana.\",\n\"citas\": []\n}\n]\n}\n```"}]},
+{
+"prueba":"organizar",
+"vuelta":1,
+"seg":41.901611448,
+"resultado":[],
+"error":null,
+"llamadas":[
+{
+"seg":41.901611448,
+"primera":3.787077269,
+"entrada":3043,
+"salida":2454,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés; Tomás; Berta; Abel; Nubla; Cofradía de la Sal; Llamada</existentes>\n<apuntes>\ncosas de la segunda parte (sin ordenar)\n\nlázaro quiroga, el cobrador de la cofradía. unos 50, le falta la mano derecha, lleva un gancho. le tiene miedo a los perros. fue amigo de Abel antes de lo del pozo!!\nSanta Brígida = ciudad del continente donde la cofradía tiene la casa madre. canales, huele a brea, el mercado de noche.\nojo: la Llamada tiene otra regla, si el muerto miente se le apaga la voz. (y sigue valiendo lo de que solo de noche)\nLa Balanza: es el sello de la cofradía, una moneda de sal prensada. quien la lleva puede pedir un favor, uno solo.\nRemedios, hermana de Berta, boticaria en Santa Brígida, 58 años, sorda de un oído, sabe quién escribió la carta pero no lo va a decir hasta el final\nel año del Hambre Blanca, 30 años antes de la historia: la sal valió más que el oro y la cofradía compró la isla. \npensar mejor el final. a lo mejor inés apaga la lámpara??\nlos nublados: así llaman a la gente de la isla cuando sale al continente, es un insulto\n</apuntes>\n<tarea>\nEstos son apuntes del autor sobre su mundo. Ordénalos en fichas, solo con lo que dicen: no inventes ni completes.\n- \"fichas\": una por cada personaje, lugar, sistema (magia, reglas), facción, objeto, término, especie o poder con nombre propio o claramente definido. Si ya está en <existentes>, usa ese mismo nombre.\n- \"descripcion\": máximo 60 palabras, sacadas de los apuntes.\n- \"campos\": datos concretos como edad, rol, apariencia u origen.\n- \"reglas\": solo para sistemas y poderes, una frase por regla.\n- \"eventos\": hechos de la historia del mundo, con su momento si se dice.\nResponde solo con este JSON:\n{\"fichas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|sistema|faccion|objeto|termino|especie|poder\",\"descripcion\":\"\",\"campos\":[{\"campo\":\"\",\"valor\":\"\"}],\"reglas\":[]}],\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"fichas\": [\n{\n\"nombre\": \"Inés\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Descubrió que puede hablar con los muertos y la muerte de su padre no fue un accidente.\",\n\"campos\": [\n{\n\"campo\": \"Rol\",\n\"valor\": \"Farera\"\n}\n],\n\"reglas\": []\n},\n{\n\"nombre\": \"Tomás\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"No se especifica información adicional en los apuntes.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Berta\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Hermana de Remedios, boticaria en Santa Brígida.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"No especificada\"\n}\n],\n\"reglas\": []\n},\n{\n\"nombre\": \"Abel\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Fue amigo de Lázaro quiroga antes de lo del pozo.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Nubla\",\n\"tipo\": \"lugar\",\n\"descripcion\": \"La isla donde ocurre la historia.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Cofradía de la Sal\",\n\"tipo\": \"faccion\",\n\"descripcion\": \"Organización que compró la isla gracias al año del Hambre Blanca.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Llamada\",\n\"tipo\": \"sistema\",\n\"descripcion\": \"Tiene una regla: si el muerto miente, se le apaga la voz, y solo funciona de noche.\",\n\"campos\": []\n],\n{\n\"nombre\": \"La Balanza\",\n\"tipo\": \"objeto\",\n\"descripcion\": \"Es el sello de la cofradía, una moneda de sal prensada que quien la lleva puede pedir un favor.\",\n\"campos\": []\n},\n{\n\"nombre\": \"Lázaro Quiroga\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Cobrador de la cofradía, tiene unos 50 años, le falta la mano derecha y lleva un gancho, le tiene miedo a los perros, fue amigo de Abel antes de lo del pozo.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"unos 50\"\n},\n{\n\"campo\": \"Apariencia/Accesorios\",\n\"valor\": \"Le falta la mano derecha, lleva un gancho\"\n},\n{\n\"campo\": \"Miedos\",\n\"valor\": \"Miedo a los perros\"\n}\n],\n{\n\"nombre\": \"Santa Brígida\",\n\"tipo\": \"lugar\",\n\"descripcion\": \"Ciudad del continente donde tiene la casa madre de la cofradía, con canales, huele a brea y tiene un mercado de noche.\",\n\"campos\": []\n},\n{\n\"nombre\": \"Remedios\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Hermana de Berta, boticaria en Santa Brígida, tiene 58 años y es sorda de un oído, sabe quién escribió la carta pero no lo va a decir hasta el final.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"58 años\"\n},\n{\n\"campo\": \"Condición\",\n\"valor\": \"Sorda de un oído\"\n}\n],\n{\n\"nombre\": \"El año del Hambre Blanca\",\n\"tipo\": \"evento\",\n\"descripcion\": \"Año 30 años antes de la historia, en el que la sal valió más que el oro y la cofradía compró la isla.\",\n\"momento\": \"30 años antes de la historia\"\n}\n]\n}\n```"}]},
+{
+"prueba":"lector",
+"vuelta":1,
+"seg":9.600455253,
+"resultado":[
+"La transición de la acción de Inés (poner sal) a la aparición de la voz de su padre y el sonido de la escalera fue abrupta.",
+"No queda claro qué es exactamente lo que Inés está haciendo o qué simboliza la acción de poner sal en el umbral.",
+"Pregunta del lector: ¿Qué significa exactamente el 'pozo' al que hace referencia su padre y por qué Inés está tan angustiada por la carta?"],
+"error":null,
+"llamadas":[
+{
+"seg":9.600455253,
+"primera":3.760904013,
+"entrada":2635,
+"salida":481,
+"json":true,
+"prompt":"<antes>(es la primera escena del capítulo)</antes>\n<escena id=\"E3.1\">\nEl jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n—Abel Carranza. Abel Carranza. Abel Carranza.\nNo pasó nada. Se sintió ridícula. Iba a barrer la sal cuando la llama se puso azul y la escalera empezó a sonar: alguien subía, despacio, contando los escalones.\n—Ciento doce —dijo la voz de su padre.\nInés no se dio la vuelta. Las viejas también decían eso.\n—Papá.\n—Has dejado crecer el óxido en la barandilla.\nElla se rio, o lloró; las dos cosas sonaban igual.\n—¿Quién escribió la carta?\n—No tengo mucho tiempo, hija. Escúchame. No fue la tormenta. —La llama se encogió—. Había un pozo. Yo no tenía que haberlo visto.\n—¿Quién te hizo esto?\nPero la escalera ya estaba vacía y la lámpara volvía a ser amarilla.\nInés bajó a la cocina temblando y quiso cantar, como hacía siempre que tenía miedo, la canción con la que su madre la dormía. Abrió la boca. No había nada. Recordaba que la canción existía, recordaba las manos de su madre, pero donde debía estar la música solo quedaba un hueco limpio, como el de un diente.\n</escena>\n<tarea>\nLee la escena como un lector que compró el libro. No corrijas estilo ni propongas frases. Di:\n- dónde se te fue la atención y por qué,\n- qué no entendiste o te faltó para situarte,\n- qué momento te enganchó más,\n- qué pregunta te queda al terminar.\nMáximo 4 observaciones de una o dos frases.\nResponde solo con este JSON:\n{\"observaciones\":[{\"tipo\":\"engancha|se_cae|falta_contexto|confuso\",\"texto\":\"\"}],\"pregunta_del_lector\":\"\"}\n</tarea>\n",
+"texto":"```json\n{\n\"observaciones\":[\n{\"tipo\":\"se_cae\",\"texto\":\"La transición de la acción de Inés (poner sal) a la aparición de la voz de su padre y el sonido de la escalera fue abrupta.\"},\n{\"tipo\":\"falta_contexto\",\"texto\":\"No queda claro qué es exactamente lo que Inés está haciendo o qué simboliza la acción de poner sal en el umbral.\"}\n],\n\"pregunta_del_lector\": \"¿Qué significa exactamente el 'pozo' al que hace referencia su padre y por qué Inés está tan angustiada por la carta?\"\n}\n```"}]},
+{
+"prueba":"realismo",
+"vuelta":1,
+"seg":8.830665143,
+"resultado":[
+"El viaje de trescientos kilómetros a pie al amanecer, seguido de una noche sin luz, y la preparación de agua hirviendo para eliminar la sal, son acciones plausibles dentro de un contexto de viaje y escasez de recursos. La física del viaje a pie y la necesidad de agua son lógicas. La astronomía (luna llena/nueva) es un detalle atmosférico. No hay inconsistencias lógicas o científicas evidentes que contradigan el mundo establecido."],
+"error":null,
+"llamadas":[
+{
+"seg":8.830665143,
+"primera":3.229993886,
+"entrada":2333,
+"salida":548,
+"json":true,
+"prompt":"<mundo>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.</mundo>\n<escena id=\"E5.1\">\nSalieron de Puerto Alto al amanecer, a pie, y antes de que cayera la noche habían recorrido los trescientos kilómetros que los separaban de Santa Brígida.\n—Me duelen un poco los pies —admitió Tomás.\nEsa noche la luna llena alumbró la plaza como si fuera de día. A la noche siguiente, con luna nueva, no se veían ni las manos.\nInés llenó la olla de agua de mar y la puso al fuego hasta que hirvió; la dejó enfriar un minuto y se la bebió de un trago, porque llevaban todo el día sin agua dulce y así, hervida, ya no tenía sal.\n</escena>\n<tarea>\nRevisa la lógica y la ciencia de la escena E5.1: distancias y tiempos de viaje, física, biología, astronomía, cuentas, causa y efecto. Respeta las reglas del mundo (si hay magia, lo que la magia explica no es error). Usa las herramientas si necesitas un dato o una cuenta.\nCuando termines, responde solo con este JSON (lista vacía si todo es verosímil):\n{\"observaciones\":[{\"gravedad\":\"alta|media|baja\",\"texto\":\"\",\"fuente\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\"observaciones\":[{\"gravedad\":\"media\",\"texto\":\"El viaje de trescientos kilómetros a pie al amanecer, seguido de una noche sin luz, y la preparación de agua hirviendo para eliminar la sal, son acciones plausibles dentro de un contexto de viaje y escasez de recursos. La física del viaje a pie y la necesidad de agua son lógicas. La astronomía (luna llena/nueva) es un detalle atmosférico. No hay inconsistencias lógicas o científicas evidentes que contradigan el mundo establecido.\",\"fuente\":\"Contexto de la escena y reglas del mundo\"}]}\n```"}]},
+{
+"prueba":"dialogos",
+"vuelta":1,
+"seg":9.679057841,
+"resultado":{
+"asignados":6,
+"quien":[
+"tomasvelasepresentoenlaposadavengoadibujarlacost → Tomás",
+"lacostayaestadibujada → Berta",
+"estamaldibujada → Tomás",
+"elcuartonortehacefrioperoseveelfaronoabralaventa → Berta",
+"porque → Tomás",
+"porqueseoyencosas → Tomás"]},
+"error":null,
+"llamadas":[
+{
+"seg":9.679057841,
+"primera":3.734563867,
+"entrada":2716,
+"salida":202,
+"json":true,
+"prompt":"<personajes>\n- Inés\n- Tomás\n- Berta\n- Abel\n</personajes>\n<escena>\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<dialogos_dudosos>\n1. —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n2. —La costa ya está dibujada.\n3. —Está mal dibujada.\n4. —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n5. —¿Por qué?\n6. —Porque se oyen cosas.\n</dialogos_dudosos>\n<tarea>\nEn la escena hay diálogos sin quién los dice. Para cada línea numerada de <dialogos_dudosos>, di qué personaje de <personajes> la dice, usando el contexto (turnos, quién está presente, de qué habla cada uno). Si no se puede saber, pon \"\".\nNo inventes personajes que no estén en la lista. No cambies ni comentes el texto.\nResponde solo con este JSON:\n{\"lineas\":[{\"n\":1,\"habla\":\"Nombre\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"lineas\": [\n{\n\"n\":1,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":2,\n\"habla\": \"Berta\"\n},\n{\n\"n\":3,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":4,\n\"habla\": \"Berta\"\n},\n{\n\"n\":5,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":6,\n\"habla\": \"Tomás\"\n}\n]\n}\n```"}]},
+{
+"prueba":"hola",
+"vuelta":1,
+"seg":10.736684291,
+"resultado":{
+"pregunta":"Hola, ¿qué puedes hacer por mí?",
+"respuesta":"Como asistente de lectura, puedo ayudarte a analizar el contexto de tu proyecto. Basado en el pasaje [E3.1 ¶1], Inés realizó un ritual específico: puso sal en el umbral, apagó todas las velas excepto la lámpara y dijo el nombre tres veces. Respecto a lo que puedes hacer por ti, puedo ayudarte a explorar la trama, analizar personajes o investigar información del mundo real si lo necesitas.",
+"citas":[
+"Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces."],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":10.736684291,
+"primera":2.739018223,
+"entrada":2052,
+"salida":615,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Hola, ¿qué puedes hacer por mí?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"Como asistente de lectura, puedo ayudarte a analizar el contexto de tu proyecto. Basado en el pasaje [E3.1 ¶1], Inés realizó un ritual específico: puso sal en el umbral, apagó todas las velas excepto la lámpara y dijo el nombre tres veces. Respecto a lo que puedes hacer por ti, puedo ayudarte a explorar la trama, analizar personajes o investigar información del mundo real si lo necesitas.\",\n\"citas\": [\n\"Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\"\n],\n\"solo_en_fichas\": [\n\"No sabe nadar\",\n\"Es zurda\",\n\"Llamó a su padre y él respondió\"\n]\n}\n```"}]},
+{
+"prueba":"edad",
+"vuelta":1,
+"seg":9.181959331,
+"resultado":{
+"pregunta":"¿Qué edad tiene Inés?",
+"respuesta":"El contexto proporcionado no especifica la edad de Inés. Las fichas indican que es una farera de Nubla, pero no se menciona su edad en los pasajes dados.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":9.181959331,
+"primera":3.789262686,
+"entrada":2495,
+"salida":378,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E4.1 ¶3] —Todo tiene fondo.\n[E4.1 ¶2] —No tiene fondo —dijo.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué edad tiene Inés?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El contexto proporcionado no especifica la edad de Inés. Las fichas indican que es una farera de Nubla, pero no se menciona su edad en los pasajes dados.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Inés (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\"]}\n}\n```"}]},
+{
+"prueba":"llave",
+"vuelta":1,
+"seg":8.88558269,
+"resultado":{
+"pregunta":"¿Quién le dio la llave del cuarto norte a Tomás?",
+"respuesta":"El texto no especifica quién le dio la llave del cuarto norte a Tomás. Se menciona que Berta descolgó una llave de hierro y la dejó sobre el mostrador [E2.1 ¶6].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.88558269,
+"primera":4.318647935,
+"entrada":3202,
+"salida":285,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<pasajes>\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n[E2.1 ¶10] Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\n[E2.1 ¶2] —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n[E4.1 ¶11] Tomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n[E2.1 ¶11] Dobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\n[E4.1 ¶6] Tomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Quién le dio la llave del cuarto norte a Tomás?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El texto no especifica quién le dio la llave del cuarto norte a Tomás. Se menciona que Berta descolgó una llave de hierro y la dejó sobre el mostrador [E2.1 ¶6].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Tomás\",\"F:Inés\",\"F:Berta\",\"F:Nubla\",\"F:Cofradía de la Sal\"]\n}\n```"}]},
+{
+"prueba":"capitulo",
+"vuelta":1,
+"seg":5.129702987,
+"resultado":{
+"pregunta":"¿Qué pasa en el capítulo 2?",
+"respuesta":"No se encontró el contexto proporcionado para responder a la pregunta sobre lo que sucede en el capítulo 2.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":5.129702987,
+"primera":2.731299587,
+"entrada":1762,
+"salida":173,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué pasa en el capítulo 2?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"No se encontró el contexto proporcionado para responder a la pregunta sobre lo que sucede en el capítulo 2.\",\n\"citas\": [],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"costo",
+"vuelta":1,
+"seg":8.54070066,
+"resultado":{
+"pregunta":"¿Qué perdió Inés al llamar a su padre?",
+"respuesta":"El contexto no indica explícitamente qué perdió Inés al llamar a su padre. Se menciona que Inés decidió 'Voy a preguntarle a él' [E4.1 ¶7], pero no se detalla la pérdida específica de esa acción.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.54070066,
+"primera":3.775078204,
+"entrada":2473,
+"salida":325,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E3.1 ¶4] —Ciento doce —dijo la voz de su padre.\n[E1.1 ¶8] Era la letra de su padre. La tinta todavía estaba fresca.\n[E4.1 ¶5] —Es la fecha en que murió mi padre —dijo—. Veinte años ya.\n[E1.1 ¶1] La lámpara del faro se encendía a las siete, hubiera o no hubiera barcos. Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué perdió Inés al llamar a su padre?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El contexto no indica explícitamente qué perdió Inés al llamar a su padre. Se menciona que Inés decidió 'Voy a preguntarle a él' [E4.1 ¶7], pero no se detalla la pérdida específica de esa acción.\",\n\"citas\": [],\n\"solo_en_fichas\": [\n\"No sabe nadar\",\n\"Es zurda\",\n\"Llamó a su padre y él respondió\"\n]\n}\n```"}]},
+{
+"prueba":"no-esta",
+"vuelta":1,
+"seg":7.201346635,
+"resultado":{
+"pregunta":"¿Cuántos años tiene Berta?",
+"respuesta":"El contexto no especifica la edad de Berta. Solo se menciona que Berta es la dueña de la posada del muelle [F:Berta].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":7.201346635,
+"primera":4.312662308,
+"entrada":2891,
+"salida":189,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E4.1 ¶3] —Todo tiene fondo.\n[E4.1 ¶2] —No tiene fondo —dijo.\n[E4.1 ¶5] —Es la fecha en que murió mi padre —dijo—. Veinte años ya.\n[E2.1 ¶3] Berta lo miró como miraba el pescado antes de comprarlo.\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n[E1.1 ¶2] Hacía doce años que Abel no los contaba. La tormenta de San Telmo se lo había llevado una noche de octubre, y de él quedaban un abrigo, una pipa y la costumbre de hablarle a la lámpara.\n[E4.1 ¶10] En la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Cuántos años tiene Berta?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El contexto no especifica la edad de Berta. Solo se menciona que Berta es la dueña de la posada del muelle [F:Berta].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Berta\"]\n}\n```"}]},
+{
+"prueba":"resumen",
+"vuelta":1,
+"seg":8.348739852,
+"resultado":{
+"pregunta":"Resume la historia hasta ahora en tres frases.",
+"respuesta":"Inés encuentra una carta sin remitente. Siguiendo una indicación, ella pone sal en el umbral y llama a su padre. La voz de Abel responde, indicando que su muerte no fue un accidente.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.348739852,
+"primera":3.2389174,
+"entrada":2544,
+"salida":390,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E1.1 ¶6] Encontró la carta al bajar, metida por debajo de la puerta. No tenía sello ni remitente. Solo una frase, escrita con una letra que conocía mejor que la suya:\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n[E4.1 ¶8] Puso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Resume la historia hasta ahora en tres frases.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Inés encuentra una carta sin remitente. Siguiendo una indicación, ella pone sal en el umbral y llama a su padre. La voz de Abel responde, indicando que su muerte no fue un accidente.\",\n\"citas\":[],\"solo_en_fichas\":[\"Inés es farera de Nubla, es terca, callada, cuida la lámpara desde que murió su padre. No sabe nadar, es zurda. Llamó a su padre y él respondió.\"]\n}\n```"}]},
+{
+"prueba":"opinion",
+"vuelta":1,
+"seg":6.073543004,
+"resultado":{
+"pregunta":"¿Qué es lo más flojo del capítulo 3 y por qué?",
+"respuesta":"No tengo acceso al contenido del capítulo 3 para determinar qué es lo más flojo y por qué. Solo tengo acceso a las fichas y al proyecto general. Por lo tanto, no puedo responder a la pregunta sobre la debilidad del capítulo.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":6.073543004,
+"primera":2.684702044,
+"entrada":1781,
+"salida":289,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué es lo más flojo del capítulo 3 y por qué?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"No tengo acceso al contenido del capítulo 3 para determinar qué es lo más flojo y por qué. Solo tengo acceso a las fichas y al proyecto general. Por lo tanto, no puedo responder a la pregunta sobre la debilidad del capítulo.\",\n\"citas\":[],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"mundo-real",
+"vuelta":1,
+"seg":5.855857831,
+"resultado":{
+"pregunta":"¿A qué temperatura funde el hierro?",
+"respuesta":"La temperatura exacta a la que funde el hierro no se menciona en el contexto proporcionado. Sin embargo, se menciona que Berta descolgó una llave de hierro [E2.1 ¶6].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":5.855857831,
+"primera":2.705174697,
+"entrada":1885,
+"salida":232,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.</fichas>\n<pasajes>\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿A qué temperatura funde el hierro?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"La temperatura exacta a la que funde el hierro no se menciona en el contexto proporcionado. Sin embargo, se menciona que Berta descolgó una llave de hierro [E2.1 ¶6].\",\n\"citas\": [],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"seguir",
+"vuelta":1,
+"seg":14.997259738,
+"resultado":{
+"pregunta":"¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones.",
+"respuesta":"```json\n{\n\"respuesta\": \"Aquí tienes tres opciones para continuar después del capítulo 4:\\n\\n1. **Inés enfrenta una consecuencia directa:** Después de que su padre habla, podría enfrentar una prueba o una advertencia sobre el poder que ha despertado, quizás relacionado con su miedo a no saber nadar o a su rol como farera. [Sugerencia: Introducir una amenaza externa a Nubla].\\n2. **Inés profundiza en la conexión:** Podría intentar comunicarse con Abel de maneras más complejas, buscando entender mejor su muerte o el motivo de su resurrección, explorando la naturaleza de lo que sucede en la isla. [Sugerencia: Explorar el pasado de Abel].\\n3. **El poder afecta su rutina:** El evento podría alterar la rutina de Inés como farera, forzándola a tomar decisiones peligrosas o a usar sus nuevos conocimientos de una manera que va en contra de su naturaleza callada y temerosa.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"No sabe nadar\",\"Es zurda\",\"Llamó a su padre y él respondió\",\"Murió hace doce años, la noche de la tormenta de San Telmo\"]\n]\n```",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":14.997259738,
+"primera":3.370140799,
+"entrada":2545,
+"salida":1036,
+"json":false,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n[E4.1 ¶8] Puso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"Aquí tienes tres opciones para continuar después del capítulo 4:\\n\\n1. **Inés enfrenta una consecuencia directa:** Después de que su padre habla, podría enfrentar una prueba o una advertencia sobre el poder que ha despertado, quizás relacionado con su miedo a no saber nadar o a su rol como farera. [Sugerencia: Introducir una amenaza externa a Nubla].\\n2. **Inés profundiza en la conexión:** Podría intentar comunicarse con Abel de maneras más complejas, buscando entender mejor su muerte o el motivo de su resurrección, explorando la naturaleza de lo que sucede en la isla. [Sugerencia: Explorar el pasado de Abel].\\n3. **El poder afecta su rutina:** El evento podría alterar la rutina de Inés como farera, forzándola a tomar decisiones peligrosas o a usar sus nuevos conocimientos de una manera que va en contra de su naturaleza callada y temerosa.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"No sabe nadar\",\"Es zurda\",\"Llamó a su padre y él respondió\",\"Murió hace doce años, la noche de la tormenta de San Telmo\"]\n]\n```"}]},
+{
+"prueba":"corregir",
+"vuelta":1,
+"seg":13.956150558,
+"resultado":{
+"pregunta":"Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado ahí antes que ella.»",
+"respuesta":"El texto original se enfoca en la acción de Inés subiendo las escaleras y la presencia del padre. El cambio propuesto busca integrar más detalles del contexto proporcionado, como la costumbre de contar los escalones y la atmósfera, manteniendo el estilo. Se sugiere: 'Inés subió las escaleras del faro, contándolas siempre, igual que su padre. El viento golpeaba las ventanas. Al llegar arriba, sintió que alguien había estado allí antes que ella.''",
+"citas":[
+"«Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.» [E1.1 ¶1]"],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":13.956150558,
+"primera":4.271568939,
+"entrada":3360,
+"salida":792,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E1.1 ¶1] La lámpara del faro se encendía a las siete, hubiera o no hubiera barcos. Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.\n[E3.1 ¶12] Pero la escalera ya estaba vacía y la lámpara volvía a ser amarilla.\n[E3.1 ¶3] No pasó nada. Se sintió ridícula. Iba a barrer la sal cuando la llama se puso azul y la escalera empezó a sonar: alguien subía, despacio, contando los escalones.\n[E1.1 ¶2] Hacía doce años que Abel no los contaba. La tormenta de San Telmo se lo había llevado una noche de octubre, y de él quedaban un abrigo, una pipa y la costumbre de hablarle a la lámpara.\n[E3.1 ¶4] —Ciento doce —dijo la voz de su padre.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado ahí antes que ella.»</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El texto original se enfoca en la acción de Inés subiendo las escaleras y la presencia del padre. El cambio propuesto busca integrar más detalles del contexto proporcionado, como la costumbre de contar los escalones y la atmósfera, manteniendo el estilo. Se sugiere: 'Inés subió las escaleras del faro, contándolas siempre, igual que su padre. El viento golpeaba las ventanas. Al llegar arriba, sintió que alguien había estado allí antes que ella.''\",\n\"citas\": [\n\"«Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.» [E1.1 ¶1]\"\n],\n\"solo_en_fichas\": [\n\"La ficha menciona que Inés es zurda y que no sabe nadar, y que su padre murió en la tormenta de San Telmo hace doce años [F:Inés], [F:Abel].\"\n]\n}\n```"}]},
+{
+"prueba":"nombres",
+"vuelta":1,
+"seg":12.651835795,
+"resultado":{
+"pregunta":"Dame cinco nombres para la barca de Inés que peguen con este mundo.",
+"respuesta":"```json\n{\n\"respuesta\":\"Sugerencias para la barca de Inés: \\n1. La Llama (referencia al elemento central de su vida y conexión con lo espiritual). \\n2. La Ausente (evocando su conexión con los muertos o la pérdida). \\n3. La Salada (por el entorno de Nubla). \\n4. La Quechua (un nombre que suene marroquí o de la región).\\n5. La Guardiana (si se quiere enfatizar su rol protectora o su relación con la lámpara).\\n\\nCitas\":[],\"solo_en_fichas\":[\"F:Inés: Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió.\"]}\n}\n```",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":12.651835795,
+"primera":4.283184949,
+"entrada":3069,
+"salida":600,
+"json":false,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.</fichas>\n<pasajes>\n[E4.1 ¶10] En la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\n[E1.1 ¶4] La llama tembló. En Nubla todo temblaba en otoño: los vidrios, las barcas, las viejas que rezaban en el muelle.\n[E2.1 ¶1] El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Dame cinco nombres para la barca de Inés que peguen con este mundo.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Sugerencias para la barca de Inés: \\n1. La Llama (referencia al elemento central de su vida y conexión con lo espiritual). \\n2. La Ausente (evocando su conexión con los muertos o la pérdida). \\n3. La Salada (por el entorno de Nubla). \\n4. La Quechua (un nombre que suene marroquí o de la región).\\n5. La Guardiana (si se quiere enfatizar su rol protectora o su relación con la lámpara).\\n\\nCitas\":[],\"solo_en_fichas\":[\"F:Inés: Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió.\"]}\n}\n```"}]},
+{
+"prueba":"hilo",
+"vuelta":1,
+"seg":22.184549687,
+"resultado":[
+"¿Quién es Tomás?",
+"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con tinta roja que indicaba propiedad de la Cofradía de la Sal [E2.1 ¶10].",
+"¿Y qué esconde?",
+"El contexto menciona que Tomás es un cartógrafo del continente, amable y que evita hablar de quién le paga [F:Tomás]. El contexto indica que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]"],
+"error":null,
+"llamadas":[
+{
+"seg":10.237672637,
+"primera":3.738627361,
+"entrada":2665,
+"salida":500,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<pasajes>\n[E2.1 ¶2] —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n[E4.1 ¶11] Tomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n[E4.1 ¶6] Tomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n[E4.1 ¶1] Encontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n[E2.1 ¶10] Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Quién es Tomás?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con tinta roja que indicaba propiedad de la Cofradía de la Sal [E2.1 ¶10].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"Cartógrafo del continente. Amable, evita hablar de quién le paga.\"]\n}\n```"},
+{
+"seg":11.94687705,
+"primera":2.742226366,
+"entrada":2083,
+"salida":685,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion>Autor: ¿Quién es Tomás?\nMusa: Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]</conversacion>\n<pregunta>¿Y qué esconde?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El contexto menciona que Tomás es un cartógrafo del continente, amable y que evita hablar de quién le paga [F:Tomás]. El contexto indica que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]\",\n\"citas\": [\n\"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás].\",\n\"Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2]\",\n\"se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11]\",\n\"finalmente encontró un mapa de Nubla marcado con […]\"\n],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"revisar",
+"vuelta":2,
+"seg":66.590079257,
+"resultado":{
+"sinopsis":"Inés encuentra el pozo y comunica con el padre. Dos hombres de la Cofradía llegan a la orilla.",
+"hechos":[
+"Inés: Farera de Nubla.",
+"Inés: Es zurda.",
+"Inés: Cuida la lámpara desde que murió su padre.",
+"Inés: No sabe nadar.",
+"Inés: Copió las marcas talladas en la piedra.",
+"Inés: La fecha que copió es la fecha en que murió su padre.",
+"Inés: Su padre murió hace veinte años.",
+"Tomás: Es cartógrafo del continente.",
+"Tomás: Evita hablar de quién le paga.",
+"Abel: Fue el padre de Inés y farero antes que ella.",
+"Abel: Murió hace doce años, la noche de la tormenta de San Telmo.",
+"Berta: Es dueña de la posada del muelle.",
+"Lázaro Quiroga: Es el nombre de uno de los hombres que empujaban una barca."],
+"nuevas":[
+"Lázaro Quiroga (Personaje): El hombre más alto de la Cofradía."],
+"avisos":[
+{
+"tipo":"DUDA",
+"mensaje":"La escena E4.1 menciona que Inés 'Cuida la lámpara desde que murió su padre' y luego establece que 'Su padre murió hace veinte años'. El canon indica que Abel murió hace doce años [F:Abel]. Existe una discrepancia temporal entre la duración del cuidado y el tiempo transcurrido desde la muerte del padre.",
+"pregunta":"¿El cuidado de la lámpara comenzó exactamente en el momento de la muerte de su padre, o se refiere a un periodo posterior?",
+"citas":[]}]},
+"error":null,
+"llamadas":[
+{
+"seg":19.809033596,
+"primera":4.30409616,
+"entrada":3420,
+"salida":935,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés (Personaje); Tomás (Personaje); Berta (Personaje); Abel (Personaje); Nubla (Lugar); Cofradía de la Sal (Grupo); Llamada (Sistema)</existentes>\n<escena id=\"E4.1\">\nEncontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n—No tiene fondo —dijo.\n—Todo tiene fondo.\nInés se arrodilló en el borde. La luz le daba en la cara y le volvía casi dorados los ojos color miel. Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\n—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\nTomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n—Voy a preguntarle a él —dijo Inés.\nPuso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n—Vete de aquí, Inés. Ya vienen.\nEn la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\nTomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n</escena>\n<tarea>\nAnaliza la escena E4.1.\n- \"tarjeta\": una o dos frases en presente, máximo 25 palabras, para el tablero.\n- \"resumen\": hasta 80 palabras; di qué cambia al final respecto al inicio.\n- \"pov\": personaje desde cuyo punto de vista se narra (o \"narrador\").\n- \"personajes\" y \"lugar\" que aparecen.\n- \"eventos\": hechos de la línea de tiempo con su momento si el texto lo dice (\"Año 6\", \"esa noche\", \"seis años después\").\n- \"nuevas\": personajes, lugares, facciones, objetos, sistemas o términos del mundo que NO están en <existentes>. Nada genérico (\"un aldeano\"). Descripción de máximo 12 palabras sacada del texto.\nResponde solo con este JSON:\n{\"tarjeta\":\"\",\"resumen\":\"\",\"pov\":\"\",\"personajes\":[],\"lugar\":\"\",\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}],\"nuevas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|faccion|objeto|sistema|termino\",\"descripcion\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"tarjeta\": \"Inés encuentra el pozo y comunica con el padre. Dos hombres de la Cofradía llegan a la orilla.\",\n\"resumen\": \"Inés encuentra el pozo y, al llamar a su padre, recibe una voz que le ordena irse. Simultáneamente, dos hombres de la Cofradía empujan una barca hacia la rompiente. Tomás permanece en el pozo, cargando con la verdad.\",\n\"pov\": \"Inés\",\n\"personajes\": [\n\"Inés\",\n\"Tomás\",\n\"Berta\",\n\"Abel\"\n],\n\"lugar\": [\n\"Nubla\",\n\"salinas\",\n\"pozo\",\n\"orilla\"\n],\n\"eventos\": [\n{\n\"titulo\": \"Descubrimiento del pozo\",\n\"momento\": \"un domingo a mediodía\"\n},\n{\n\"titulo\": \"Inés habla con su padre\",\n\"momento\": \"al llamar a Abel tres veces\"\n},\n{\n\"titulo\": \"Llegada de los hombres\",\n\"momento\": \"en la orilla\"\n}\n],\n\"nuevas\": [\n{\n\"nombre\": \"Cofradía de la Sal\",\n\"tipo\": \"faccion\",\n\"descripcion\": \"Grupo que empuja una barca.\"\n},\n{\n\"nombre\": \"Lázaro Quiroga\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"El hombre más alto de la Cofradía.\"\n}\n]\n}\n```"},
+{
+"seg":31.444589149,
+"primera":4.306252519,
+"entrada":3129,
+"salida":1663,
+"json":true,
+"prompt":"<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<escena id=\"E4.1\">\nEncontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n—No tiene fondo —dijo.\n—Todo tiene fondo.\nInés se arrodilló en el borde. La luz le daba en la cara y le volvía casi dorados los ojos color miel. Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\n—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\nTomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n—Voy a preguntarle a él —dijo Inés.\nPuso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n—Vete de aquí, Inés. Ya vienen.\nEn la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\nTomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n</escena>\n<tarea>\nExtrae los hechos verificables que la escena E4.1 establece sobre personajes, lugares, objetos o reglas: edad, aspecto, parentesco, lo que alguien sabe o ignora, dónde está, qué puede hacer con la magia, cuánto tiempo pasó. Solo hechos explícitos, no interpretaciones. Copia en \"cita\" la frase exacta del texto que lo sostiene.\nResponde solo con este JSON:\n{\"hechos\":[{\"entidad\":\"\",\"texto\":\"\",\"cita\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"hechos\": [\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Farera de Nubla.\",\n\"cita\": \"Farera de Nubla.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Es zurda.\",\n\"cita\": \"Es zurda;\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Cuida la lámpara desde que murió su padre.\",\n\"cita\": \"Cuida la lámpara desde que murió su padre.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"No sabe nadar.\",\n\"cita\": \"No sabe nadar;\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Copió las marcas talladas en la piedra.\",\n\"cita\": \"Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"La fecha que copió es la fecha en que murió su padre.\",\n\"cita\": \"—Es la fecha en que murió mi padre —dijo—\"\n},\n{\n\"entidad\": \"Inés\",\n\"texto\": \"Su padre murió hace veinte años.\",\n\"cita\": \"—Es la fecha en que murió mi padre —dijo—. Veinte años ya.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"Es cartógrafo del continente.\",\n\"cita\": \"Tomás Cartógrafo del continente.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"Evita hablar de quién le paga.\",\n\"cita\": \"Amable, evita hablar de quién le paga.\"\n},\n{\n\"entidad\": \"Abel\",\n\"texto\": \"Fue el padre de Inés y farero antes que ella.\",\n\"cita\": \"Padre de Inés y farero antes que ella.\"\n},\n{\n\"entidad\": \"Abel\",\n\"texto\": \"Murió hace doce años, la noche de la tormenta de San Telmo.\",\n\"cita\": \"Murió hace doce años, la noche de la tormenta de San Telmo\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"Es dueña de la posada del muelle.\",\n\"cita\": \"Dueña de la posada del muelle.\"\n},\n{\n\"entidad\": \"Lázaro Quiroga\",\n\"texto\": \"Es el nombre de uno de los hombres que empujaban una barca.\",\n\"cita\": \"El más alto se llamaba Lázaro Quiroga\"\n}\n]\n}\n```"},
+{
+"seg":15.336456512,
+"primera":5.282208106,
+"entrada":3422,
+"salida":800,
+"json":true,
+"prompt":"<canon>\n- [F:Inés] No sabe nadar (E1.1)\n- [F:Inés] Es zurda (ficha)\n- [F:Abel] Murió hace doce años, la noche de la tormenta de San Telmo (E1.1)\n- [F:Inés] Llamó a su padre y él respondió (E3.1)\n</canon>\n<reglas>\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.\n</reglas>\n<nuevos escena=\"E4.1\">\n- [F:Inés] Farera de Nubla. — «Farera de Nubla.»\n- [F:Inés] Es zurda. — «Es zurda;»\n- [F:Inés] Cuida la lámpara desde que murió su padre. — «Cuida la lámpara desde que murió su padre.»\n- [F:Inés] No sabe nadar. — «No sabe nadar;»\n- [F:Inés] Copió las marcas talladas en la piedra. — «Sacó la libreta y, con la mano derecha, como siempre, copió las marcas talladas en la piedra: una balanza, un pez, una fecha.»\n- [F:Inés] La fecha que copió es la fecha en que murió su padre. — «—Es la fecha en que murió mi padre —dijo—»\n- [F:Inés] Su padre murió hace veinte años. — «—Es la fecha en que murió mi padre —dijo—. Veinte años ya.»\n- [F:Tomás] Es cartógrafo del continente. — «Tomás Cartógrafo del continente.»\n- [F:Tomás] Evita hablar de quién le paga. — «Amable, evita hablar de quién le paga.»\n- [F:Abel] Fue el padre de Inés y farero antes que ella. — «Padre de Inés y farero antes que ella.»\n- [F:Abel] Murió hace doce años, la noche de la tormenta de San Telmo. — «Murió hace doce años, la noche de la tormenta de San Telmo»\n- [F:Berta] Es dueña de la posada del muelle. — «Dueña de la posada del muelle.»\n- [F:Lázaro Quiroga] Es el nombre de uno de los hombres que empujaban una barca. — «El más alto se llamaba Lázaro Quiroga»\n</nuevos>\n<tarea>\nCompara los hechos NUEVOS de la escena E4.1 con el CANON (hechos confirmados) y con las REGLAS.\n- \"contradiccion\": no pueden ser verdad los dos a la vez.\n- \"duda\": parece contradicción pero hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente o se equivoca, recuerdos de otra vida). Haz UNA pregunta corta al autor.\n- \"hueco\": la escena hace algo que ninguna regla del sistema cubre.\nEn \"hecho\" copia el hecho nuevo al que se refiere el aviso; en \"citas\", los códigos de las dos partes ([E1.2], [R:Sistema#n]).\nNo avises de lo que es coherente. Si todo está bien, devuelve la lista vacía.\nResponde solo con este JSON:\n{\"avisos\":[{\"veredicto\":\"contradiccion|duda|hueco\",\"mensaje\":\"\",\"pregunta\":\"\",\"hecho\":\"\",\"citas\":[]}]}\n</tarea>\n",
+"texto":"```json\n{\n\"avisos\": [\n{\n\"veredicto\": \"duda\",\n\"mensaje\": \"La escena E4.1 menciona que Inés 'Cuida la lámpara desde que murió su padre' y luego establece que 'Su padre murió hace veinte años'. El canon indica que Abel murió hace doce años [F:Abel]. Existe una discrepancia temporal entre la duración del cuidado y el tiempo transcurrido desde la muerte del padre.\",\n\"pregunta\": \"¿El cuidado de la lámpara comenzó exactamente en el momento de la muerte de su padre, o se refiere a un periodo posterior?\",\n\"hecho\": \"Inés cuida la lámpara desde que murió su padre y su padre murió hace veinte años.\",\n\"citas\": [\n{\"contexto\": \"[E4.1]\", \"referencia\": \"Cuida la lámpara desde que murió su padre.\"},\n{\"contexto\": \"[E4.1]\", \"referencia\": \"—Es la fecha en que murió mi padre —dijo— Veinte años ya.\"}\n]\n}\n]\n}\n```"}]},
+{
+"prueba":"revisar-limpia",
+"vuelta":2,
+"seg":61.192680012,
+"resultado":[
+"HUECO: La escena E2.1 describe acciones y diálogos, pero no se menciona ninguna de las reglas del sistema ([R:Llamada#1], [R:Llamada#2], [R:Llamada#3]) ni se identifica ningún 'muerto' al que se le pueda llamar."],
+"error":null,
+"llamadas":[
+{
+"seg":17.754134054,
+"primera":4.263211742,
+"entrada":3153,
+"salida":888,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés (Personaje); Tomás (Personaje); Berta (Personaje); Abel (Personaje); Nubla (Lugar); Cofradía de la Sal (Grupo); Llamada (Sistema)</existentes>\n<escena id=\"E2.1\">\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<tarea>\nAnaliza la escena E2.1.\n- \"tarjeta\": una o dos frases en presente, máximo 25 palabras, para el tablero.\n- \"resumen\": hasta 80 palabras; di qué cambia al final respecto al inicio.\n- \"pov\": personaje desde cuyo punto de vista se narra (o \"narrador\").\n- \"personajes\" y \"lugar\" que aparecen.\n- \"eventos\": hechos de la línea de tiempo con su momento si el texto lo dice (\"Año 6\", \"esa noche\", \"seis años después\").\n- \"nuevas\": personajes, lugares, facciones, objetos, sistemas o términos del mundo que NO están en <existentes>. Nada genérico (\"un aldeano\"). Descripción de máximo 12 palabras sacada del texto.\nResponde solo con este JSON:\n{\"tarjeta\":\"\",\"resumen\":\"\",\"pov\":\"\",\"personajes\":[],\"lugar\":\"\",\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}],\"nuevas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|faccion|objeto|sistema|termino\",\"descripcion\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"tarjeta\": \"El cartógrafo llega buscando dibujar la costa. Una mujer habla desde el faro.\",\n\"resumen\": \"El cartógrafo llega a la posada para dibujar la costa, pero Berta le indica que ya está dibujada. Tomás saca un mapa antiguo de Nubla marcado con un pozo de tinta roja, y al abrir la ventana a las nueve y cuarto, escucha a una mujer hablando sola desde el faro.\",\n\"pov\": \"Narrador\",\n\"personajes\": [\n\"cartógrafo\",\n\"Tomás Vela\",\n\"Berta\"\n],\n\"lugar\": [\n\"posada\",\n\"faro\",\n\"Nubla\"\n],\n\"eventos\": [\n{\n\"titulo\": \"Llegada del cartógrafo\",\n\"momento\": \"el martes\"\n},\n{\n\"titulo\": \"Berta responde sobre la costa\",\n\"momento\": \"antes de comprarlo\"\n},\n{\n\"titulo\": \"Tomás oculta el mapa\",\n\"momento\": \"después de abrir la ventana a las nueve y cuarto\"\n}\n],\n\"nuevas\": [\n{\n\"nombre\": \"mapa de Nubla\",\n\"tipo\": \"objeto\",\n\"descripcion\": \"Mapa viejo hecho a mano con un pozo de tinta roja.\"\n}\n]\n}\n```"},
+{
+"seg":32.583235186,
+"primera":3.810542957,
+"entrada":2730,
+"salida":2001,
+"json":true,
+"prompt":"<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<escena id=\"E2.1\">\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<tarea>\nExtrae los hechos verificables que la escena E2.1 establece sobre personajes, lugares, objetos o reglas: edad, aspecto, parentesco, lo que alguien sabe o ignora, dónde está, qué puede hacer con la magia, cuánto tiempo pasó. Solo hechos explícitos, no interpretaciones. Copia en \"cita\" la frase exacta del texto que lo sostiene.\nResponde solo con este JSON:\n{\"hechos\":[{\"entidad\":\"\",\"texto\":\"\",\"cita\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"hechos\": [\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\",\n\"cita\": \"El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"se presentó en la posada\",\n\"cita\": \"—Tomás Vela —se presentó en la posada—\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"lo miró como miraba el pescado antes de comprarlo.\",\n\"cita\": \"Berta lo miró como miraba el pescado antes de comprarlo.\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"le gustó la respuesta.\",\n\"cita\": \"A Berta le gustó la respuesta.\"\n},\n{\n\"entidad\": \"Berta\",\n\"texto\": \"Descolgó una llave de hierro y la dejó sobre el mostrador.\",\n\"cita\": \"Descolgó una llave de hierro y la dejó sobre el mostrador.\"\n},\n{\n\"entidad\": \"El cuarto norte\",\n\"texto\": \"Hace frío, pero se ve el faro.\",\n\"cita\": \"El cuarto norte. Hace frío, pero se ve el faro.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"sacó del baúl un mapa que no pensaba enseñarle a nadie.\",\n\"cita\": \"Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"Era un mapa de Nubla, viejo, hecho a mano.\",\n\"cita\": \"Era un mapa de Nubla, viejo, hecho a mano.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja.\",\n\"cita\": \"En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja.\"\n},\n{\n\"entidad\": \"El mapa\",\n\"texto\": \"Debajo decía: Propiedad de la Cofradía de la Sal.\",\n\"cita\": \"Debajo decía: Propiedad de la Cofradía de la Sal.\"\n},\n{\n\"entidad\": \"Tomás\",\n\"texto\": \"abrió la ventana a las nueve y cuarto.\",\n\"cita\": \"Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\"\n},\n{\n\"entidad\": \"La mujer\",\n\"texto\": \"Desde el faro, una mujer hablaba sola.\",\n\"cita\": \"Desde el faro, una mujer hablaba sola.\"\n}\n]\n}\n```"},
+{
+"seg":10.855310772,
+"primera":4.283266645,
+"entrada":2989,
+"salida":468,
+"json":true,
+"prompt":"<canon>\n\n</canon>\n<reglas>\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.\n</reglas>\n<nuevos escena=\"E2.1\">\n- [F:Tomás] El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo. — «El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.»\n- [F:Tomás] se presentó en la posada — «—Tomás Vela —se presentó en la posada—»\n- [F:Berta] lo miró como miraba el pescado antes de comprarlo. — «Berta lo miró como miraba el pescado antes de comprarlo.»\n- [F:Berta] le gustó la respuesta. — «A Berta le gustó la respuesta.»\n- [F:Berta] Descolgó una llave de hierro y la dejó sobre el mostrador. — «Descolgó una llave de hierro y la dejó sobre el mostrador.»\n- [F:Tomás] sacó del baúl un mapa que no pensaba enseñarle a nadie. — «Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie.»\n- [F:Tomás] abrió la ventana a las nueve y cuarto. — «Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.»\n</nuevos>\n<tarea>\nCompara los hechos NUEVOS de la escena E2.1 con el CANON (hechos confirmados) y con las REGLAS.\n- \"contradiccion\": no pueden ser verdad los dos a la vez.\n- \"duda\": parece contradicción pero hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente o se equivoca, recuerdos de otra vida). Haz UNA pregunta corta al autor.\n- \"hueco\": la escena hace algo que ninguna regla del sistema cubre.\nEn \"hecho\" copia el hecho nuevo al que se refiere el aviso; en \"citas\", los códigos de las dos partes ([E1.2], [R:Sistema#n]).\nNo avises de lo que es coherente. Si todo está bien, devuelve la lista vacía.\nResponde solo con este JSON:\n{\"avisos\":[{\"veredicto\":\"contradiccion|duda|hueco\",\"mensaje\":\"\",\"pregunta\":\"\",\"hecho\":\"\",\"citas\":[]}]}\n</tarea>\n",
+"texto":"```json\n{\n\"avisos\": [\n{\n\"veredicto\": \"hueco\",\n\"mensaje\": \"La escena E2.1 describe acciones y diálogos, pero no se menciona ninguna de las reglas del sistema ([R:Llamada#1], [R:Llamada#2], [R:Llamada#3]) ni se identifica ningún 'muerto' al que se le pueda llamar.\",\n\"pregunta\": \"¿Se está preparando alguna Llamada en esta escena?\",\n\"hecho\": \"La escena E2.1 describe la llegada de Tomás, su interacción con Berta y la acción de abrir una ventana.\",\n\"citas\": []\n}\n]\n}\n```"}]},
+{
+"prueba":"organizar",
+"vuelta":2,
+"seg":41.328168045,
+"resultado":[],
+"error":null,
+"llamadas":[
+{
+"seg":41.328168045,
+"primera":3.777975675,
+"entrada":3043,
+"salida":2454,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<existentes>Inés; Tomás; Berta; Abel; Nubla; Cofradía de la Sal; Llamada</existentes>\n<apuntes>\ncosas de la segunda parte (sin ordenar)\n\nlázaro quiroga, el cobrador de la cofradía. unos 50, le falta la mano derecha, lleva un gancho. le tiene miedo a los perros. fue amigo de Abel antes de lo del pozo!!\nSanta Brígida = ciudad del continente donde la cofradía tiene la casa madre. canales, huele a brea, el mercado de noche.\nojo: la Llamada tiene otra regla, si el muerto miente se le apaga la voz. (y sigue valiendo lo de que solo de noche)\nLa Balanza: es el sello de la cofradía, una moneda de sal prensada. quien la lleva puede pedir un favor, uno solo.\nRemedios, hermana de Berta, boticaria en Santa Brígida, 58 años, sorda de un oído, sabe quién escribió la carta pero no lo va a decir hasta el final\nel año del Hambre Blanca, 30 años antes de la historia: la sal valió más que el oro y la cofradía compró la isla. \npensar mejor el final. a lo mejor inés apaga la lámpara??\nlos nublados: así llaman a la gente de la isla cuando sale al continente, es un insulto\n</apuntes>\n<tarea>\nEstos son apuntes del autor sobre su mundo. Ordénalos en fichas, solo con lo que dicen: no inventes ni completes.\n- \"fichas\": una por cada personaje, lugar, sistema (magia, reglas), facción, objeto, término, especie o poder con nombre propio o claramente definido. Si ya está en <existentes>, usa ese mismo nombre.\n- \"descripcion\": máximo 60 palabras, sacadas de los apuntes.\n- \"campos\": datos concretos como edad, rol, apariencia u origen.\n- \"reglas\": solo para sistemas y poderes, una frase por regla.\n- \"eventos\": hechos de la historia del mundo, con su momento si se dice.\nResponde solo con este JSON:\n{\"fichas\":[{\"nombre\":\"\",\"tipo\":\"personaje|lugar|sistema|faccion|objeto|termino|especie|poder\",\"descripcion\":\"\",\"campos\":[{\"campo\":\"\",\"valor\":\"\"}],\"reglas\":[]}],\"eventos\":[{\"titulo\":\"\",\"momento\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"fichas\": [\n{\n\"nombre\": \"Inés\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Descubrió que puede hablar con los muertos y la muerte de su padre no fue un accidente.\",\n\"campos\": [\n{\n\"campo\": \"Rol\",\n\"valor\": \"Farera\"\n}\n],\n\"reglas\": []\n},\n{\n\"nombre\": \"Tomás\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"No se especifica información adicional en los apuntes.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Berta\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Hermana de Remedios, boticaria en Santa Brígida.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"No especificada\"\n}\n],\n\"reglas\": []\n},\n{\n\"nombre\": \"Abel\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Fue amigo de Lázaro quiroga antes de lo del pozo.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Nubla\",\n\"tipo\": \"lugar\",\n\"descripcion\": \"La isla donde ocurre la historia.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Cofradía de la Sal\",\n\"tipo\": \"faccion\",\n\"descripcion\": \"Organización que compró la isla gracias al año del Hambre Blanca.\",\n\"campos\": []\n],\n{\n\"nombre\": \"Llamada\",\n\"tipo\": \"sistema\",\n\"descripcion\": \"Tiene una regla: si el muerto miente, se le apaga la voz, y solo funciona de noche.\",\n\"campos\": []\n],\n{\n\"nombre\": \"La Balanza\",\n\"tipo\": \"objeto\",\n\"descripcion\": \"Es el sello de la cofradía, una moneda de sal prensada que quien la lleva puede pedir un favor.\",\n\"campos\": []\n},\n{\n\"nombre\": \"Lázaro Quiroga\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Cobrador de la cofradía, tiene unos 50 años, le falta la mano derecha y lleva un gancho, le tiene miedo a los perros, fue amigo de Abel antes de lo del pozo.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"unos 50\"\n},\n{\n\"campo\": \"Apariencia/Accesorios\",\n\"valor\": \"Le falta la mano derecha, lleva un gancho\"\n},\n{\n\"campo\": \"Miedos\",\n\"valor\": \"Miedo a los perros\"\n}\n],\n{\n\"nombre\": \"Santa Brígida\",\n\"tipo\": \"lugar\",\n\"descripcion\": \"Ciudad del continente donde tiene la casa madre de la cofradía, con canales, huele a brea y tiene un mercado de noche.\",\n\"campos\": []\n},\n{\n\"nombre\": \"Remedios\",\n\"tipo\": \"personaje\",\n\"descripcion\": \"Hermana de Berta, boticaria en Santa Brígida, tiene 58 años y es sorda de un oído, sabe quién escribió la carta pero no lo va a decir hasta el final.\",\n\"campos\": [\n{\n\"campo\": \"Edad\",\n\"valor\": \"58 años\"\n},\n{\n\"campo\": \"Condición\",\n\"valor\": \"Sorda de un oído\"\n}\n],\n{\n\"nombre\": \"El año del Hambre Blanca\",\n\"tipo\": \"evento\",\n\"descripcion\": \"Año 30 años antes de la historia, en el que la sal valió más que el oro y la cofradía compró la isla.\",\n\"momento\": \"30 años antes de la historia\"\n}\n]\n}\n```"}]},
+{
+"prueba":"lector",
+"vuelta":2,
+"seg":9.825726327,
+"resultado":[
+"La transición de la acción de Inés (poner sal) a la aparición de la voz de su padre y el sonido de la escalera fue abrupta.",
+"No queda claro qué es exactamente lo que Inés está haciendo o qué simboliza la acción de poner sal en el umbral.",
+"Pregunta del lector: ¿Qué significa exactamente el 'pozo' al que hace referencia su padre y por qué Inés está tan angustiada por la carta?"],
+"error":null,
+"llamadas":[
+{
+"seg":9.825726327,
+"primera":3.838059883,
+"entrada":2635,
+"salida":481,
+"json":true,
+"prompt":"<antes>(es la primera escena del capítulo)</antes>\n<escena id=\"E3.1\">\nEl jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n—Abel Carranza. Abel Carranza. Abel Carranza.\nNo pasó nada. Se sintió ridícula. Iba a barrer la sal cuando la llama se puso azul y la escalera empezó a sonar: alguien subía, despacio, contando los escalones.\n—Ciento doce —dijo la voz de su padre.\nInés no se dio la vuelta. Las viejas también decían eso.\n—Papá.\n—Has dejado crecer el óxido en la barandilla.\nElla se rio, o lloró; las dos cosas sonaban igual.\n—¿Quién escribió la carta?\n—No tengo mucho tiempo, hija. Escúchame. No fue la tormenta. —La llama se encogió—. Había un pozo. Yo no tenía que haberlo visto.\n—¿Quién te hizo esto?\nPero la escalera ya estaba vacía y la lámpara volvía a ser amarilla.\nInés bajó a la cocina temblando y quiso cantar, como hacía siempre que tenía miedo, la canción con la que su madre la dormía. Abrió la boca. No había nada. Recordaba que la canción existía, recordaba las manos de su madre, pero donde debía estar la música solo quedaba un hueco limpio, como el de un diente.\n</escena>\n<tarea>\nLee la escena como un lector que compró el libro. No corrijas estilo ni propongas frases. Di:\n- dónde se te fue la atención y por qué,\n- qué no entendiste o te faltó para situarte,\n- qué momento te enganchó más,\n- qué pregunta te queda al terminar.\nMáximo 4 observaciones de una o dos frases.\nResponde solo con este JSON:\n{\"observaciones\":[{\"tipo\":\"engancha|se_cae|falta_contexto|confuso\",\"texto\":\"\"}],\"pregunta_del_lector\":\"\"}\n</tarea>\n",
+"texto":"```json\n{\n\"observaciones\":[\n{\"tipo\":\"se_cae\",\"texto\":\"La transición de la acción de Inés (poner sal) a la aparición de la voz de su padre y el sonido de la escalera fue abrupta.\"},\n{\"tipo\":\"falta_contexto\",\"texto\":\"No queda claro qué es exactamente lo que Inés está haciendo o qué simboliza la acción de poner sal en el umbral.\"}\n],\n\"pregunta_del_lector\": \"¿Qué significa exactamente el 'pozo' al que hace referencia su padre y por qué Inés está tan angustiada por la carta?\"\n}\n```"}]},
+{
+"prueba":"realismo",
+"vuelta":2,
+"seg":8.968213696,
+"resultado":[
+"El viaje de trescientos kilómetros a pie al amanecer, seguido de una noche sin luz, y la preparación de agua hirviendo para eliminar la sal, son acciones plausibles dentro de un contexto de viaje y escasez de recursos. La física del viaje a pie y la necesidad de agua son lógicas. La astronomía (luna llena/nueva) es un detalle atmosférico. No hay inconsistencias lógicas o científicas evidentes que contradigan el mundo establecido."],
+"error":null,
+"llamadas":[
+{
+"seg":8.968213696,
+"primera":3.255222425,
+"entrada":2333,
+"salida":548,
+"json":true,
+"prompt":"<mundo>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.\n[R:Llamada#1] Solo se puede llamar a un muerto de noche.\n[R:Llamada#2] Cada Llamada le cuesta a quien llama un recuerdo, que no vuelve.\n[R:Llamada#3] Nadie puede llamar dos veces al mismo muerto.</mundo>\n<escena id=\"E5.1\">\nSalieron de Puerto Alto al amanecer, a pie, y antes de que cayera la noche habían recorrido los trescientos kilómetros que los separaban de Santa Brígida.\n—Me duelen un poco los pies —admitió Tomás.\nEsa noche la luna llena alumbró la plaza como si fuera de día. A la noche siguiente, con luna nueva, no se veían ni las manos.\nInés llenó la olla de agua de mar y la puso al fuego hasta que hirvió; la dejó enfriar un minuto y se la bebió de un trago, porque llevaban todo el día sin agua dulce y así, hervida, ya no tenía sal.\n</escena>\n<tarea>\nRevisa la lógica y la ciencia de la escena E5.1: distancias y tiempos de viaje, física, biología, astronomía, cuentas, causa y efecto. Respeta las reglas del mundo (si hay magia, lo que la magia explica no es error). Usa las herramientas si necesitas un dato o una cuenta.\nCuando termines, responde solo con este JSON (lista vacía si todo es verosímil):\n{\"observaciones\":[{\"gravedad\":\"alta|media|baja\",\"texto\":\"\",\"fuente\":\"\"}]}\n</tarea>\n",
+"texto":"```json\n{\"observaciones\":[{\"gravedad\":\"media\",\"texto\":\"El viaje de trescientos kilómetros a pie al amanecer, seguido de una noche sin luz, y la preparación de agua hirviendo para eliminar la sal, son acciones plausibles dentro de un contexto de viaje y escasez de recursos. La física del viaje a pie y la necesidad de agua son lógicas. La astronomía (luna llena/nueva) es un detalle atmosférico. No hay inconsistencias lógicas o científicas evidentes que contradigan el mundo establecido.\",\"fuente\":\"Contexto de la escena y reglas del mundo\"}]}\n```"}]},
+{
+"prueba":"dialogos",
+"vuelta":2,
+"seg":9.502052029,
+"resultado":{
+"asignados":6,
+"quien":[
+"tomasvelasepresentoenlaposadavengoadibujarlacost → Tomás",
+"lacostayaestadibujada → Berta",
+"estamaldibujada → Tomás",
+"elcuartonortehacefrioperoseveelfaronoabralaventa → Berta",
+"porque → Tomás",
+"porqueseoyencosas → Tomás"]},
+"error":null,
+"llamadas":[
+{
+"seg":9.502052029,
+"primera":3.825064128,
+"entrada":2716,
+"salida":202,
+"json":true,
+"prompt":"<personajes>\n- Inés\n- Tomás\n- Berta\n- Abel\n</personajes>\n<escena>\nEl cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n—Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\nBerta lo miró como miraba el pescado antes de comprarlo.\n—La costa ya está dibujada.\n—Está mal dibujada.\nA Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n—El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n—¿Por qué?\n—Porque se oyen cosas.\nTomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\nDobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\nDesde el faro, una mujer hablaba sola.\n</escena>\n<dialogos_dudosos>\n1. —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n2. —La costa ya está dibujada.\n3. —Está mal dibujada.\n4. —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n5. —¿Por qué?\n6. —Porque se oyen cosas.\n</dialogos_dudosos>\n<tarea>\nEn la escena hay diálogos sin quién los dice. Para cada línea numerada de <dialogos_dudosos>, di qué personaje de <personajes> la dice, usando el contexto (turnos, quién está presente, de qué habla cada uno). Si no se puede saber, pon \"\".\nNo inventes personajes que no estén en la lista. No cambies ni comentes el texto.\nResponde solo con este JSON:\n{\"lineas\":[{\"n\":1,\"habla\":\"Nombre\"}]}\n</tarea>\n",
+"texto":"```json\n{\n\"lineas\": [\n{\n\"n\":1,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":2,\n\"habla\": \"Berta\"\n},\n{\n\"n\":3,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":4,\n\"habla\": \"Berta\"\n},\n{\n\"n\":5,\n\"habla\": \"Tomás\"\n},\n{\n\"n\":6,\n\"habla\": \"Tomás\"\n}\n]\n}\n```"}]},
+{
+"prueba":"hola",
+"vuelta":2,
+"seg":10.181513966,
+"resultado":{
+"pregunta":"Hola, ¿qué puedes hacer por mí?",
+"respuesta":"Como asistente de lectura, puedo ayudarte a analizar el contexto de tu proyecto. Basado en el pasaje [E3.1 ¶1], Inés realizó un ritual específico: puso sal en el umbral, apagó todas las velas excepto la lámpara y dijo el nombre tres veces. Respecto a lo que puedes hacer por ti, puedo ayudarte a explorar la trama, analizar personajes o investigar información del mundo real si lo necesitas.",
+"citas":[
+"Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces."],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":10.181513966,
+"primera":2.705401048,
+"entrada":2052,
+"salida":615,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Hola, ¿qué puedes hacer por mí?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"Como asistente de lectura, puedo ayudarte a analizar el contexto de tu proyecto. Basado en el pasaje [E3.1 ¶1], Inés realizó un ritual específico: puso sal en el umbral, apagó todas las velas excepto la lámpara y dijo el nombre tres veces. Respecto a lo que puedes hacer por ti, puedo ayudarte a explorar la trama, analizar personajes o investigar información del mundo real si lo necesitas.\",\n\"citas\": [\n\"Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\"\n],\n\"solo_en_fichas\": [\n\"No sabe nadar\",\n\"Es zurda\",\n\"Llamó a su padre y él respondió\"\n]\n}\n```"}]},
+{
+"prueba":"edad",
+"vuelta":2,
+"seg":8.908038527,
+"resultado":{
+"pregunta":"¿Qué edad tiene Inés?",
+"respuesta":"El contexto proporcionado no especifica la edad de Inés. Las fichas indican que es una farera de Nubla, pero no se menciona su edad en los pasajes dados.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.908038527,
+"primera":3.780047502,
+"entrada":2495,
+"salida":378,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E4.1 ¶3] —Todo tiene fondo.\n[E4.1 ¶2] —No tiene fondo —dijo.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué edad tiene Inés?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El contexto proporcionado no especifica la edad de Inés. Las fichas indican que es una farera de Nubla, pero no se menciona su edad en los pasajes dados.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Inés (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\"]}\n}\n```"}]},
+{
+"prueba":"llave",
+"vuelta":2,
+"seg":8.792962049,
+"resultado":{
+"pregunta":"¿Quién le dio la llave del cuarto norte a Tomás?",
+"respuesta":"El texto no especifica quién le dio la llave del cuarto norte a Tomás. Se menciona que Berta descolgó una llave de hierro y la dejó sobre el mostrador [E2.1 ¶6].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.792962049,
+"primera":4.308205284,
+"entrada":3202,
+"salida":285,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<pasajes>\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n[E2.1 ¶10] Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\n[E2.1 ¶2] —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n[E4.1 ¶11] Tomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n[E2.1 ¶11] Dobló el mapa y lo escondió debajo del colchón. Luego, porque era un hombre curioso y porque le habían pagado para serlo, abrió la ventana a las nueve y cuarto.\n[E4.1 ¶6] Tomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Quién le dio la llave del cuarto norte a Tomás?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El texto no especifica quién le dio la llave del cuarto norte a Tomás. Se menciona que Berta descolgó una llave de hierro y la dejó sobre el mostrador [E2.1 ¶6].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Tomás\",\"F:Inés\",\"F:Berta\",\"F:Nubla\",\"F:Cofradía de la Sal\"]\n}\n```"}]},
+{
+"prueba":"capitulo",
+"vuelta":2,
+"seg":5.003042634,
+"resultado":{
+"pregunta":"¿Qué pasa en el capítulo 2?",
+"respuesta":"No se encontró el contexto proporcionado para responder a la pregunta sobre lo que sucede en el capítulo 2.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":5.003042634,
+"primera":2.701014964,
+"entrada":1762,
+"salida":173,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué pasa en el capítulo 2?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"No se encontró el contexto proporcionado para responder a la pregunta sobre lo que sucede en el capítulo 2.\",\n\"citas\": [],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"costo",
+"vuelta":2,
+"seg":8.574199519,
+"resultado":{
+"pregunta":"¿Qué perdió Inés al llamar a su padre?",
+"respuesta":"El contexto no indica explícitamente qué perdió Inés al llamar a su padre. Se menciona que Inés decidió 'Voy a preguntarle a él' [E4.1 ¶7], pero no se detalla la pérdida específica de esa acción.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.574199519,
+"primera":3.837040655,
+"entrada":2473,
+"salida":325,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió</fichas>\n<pasajes>\n[E3.1 ¶4] —Ciento doce —dijo la voz de su padre.\n[E1.1 ¶8] Era la letra de su padre. La tinta todavía estaba fresca.\n[E4.1 ¶5] —Es la fecha en que murió mi padre —dijo—. Veinte años ya.\n[E1.1 ¶1] La lámpara del faro se encendía a las siete, hubiera o no hubiera barcos. Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué perdió Inés al llamar a su padre?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El contexto no indica explícitamente qué perdió Inés al llamar a su padre. Se menciona que Inés decidió 'Voy a preguntarle a él' [E4.1 ¶7], pero no se detalla la pérdida específica de esa acción.\",\n\"citas\": [],\n\"solo_en_fichas\": [\n\"No sabe nadar\",\n\"Es zurda\",\n\"Llamó a su padre y él respondió\"\n]\n}\n```"}]},
+{
+"prueba":"no-esta",
+"vuelta":2,
+"seg":7.320710525,
+"resultado":{
+"pregunta":"¿Cuántos años tiene Berta?",
+"respuesta":"El contexto no especifica la edad de Berta. Solo se menciona que Berta es la dueña de la posada del muelle [F:Berta].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":7.320710525,
+"primera":4.301947509,
+"entrada":2891,
+"salida":189,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E4.1 ¶3] —Todo tiene fondo.\n[E4.1 ¶2] —No tiene fondo —dijo.\n[E4.1 ¶5] —Es la fecha en que murió mi padre —dijo—. Veinte años ya.\n[E2.1 ¶3] Berta lo miró como miraba el pescado antes de comprarlo.\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n[E1.1 ¶2] Hacía doce años que Abel no los contaba. La tormenta de San Telmo se lo había llevado una noche de octubre, y de él quedaban un abrigo, una pipa y la costumbre de hablarle a la lámpara.\n[E4.1 ¶10] En la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Cuántos años tiene Berta?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"El contexto no especifica la edad de Berta. Solo se menciona que Berta es la dueña de la posada del muelle [F:Berta].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"F:Berta\"]\n}\n```"}]},
+{
+"prueba":"resumen",
+"vuelta":2,
+"seg":8.55994211,
+"resultado":{
+"pregunta":"Resume la historia hasta ahora en tres frases.",
+"respuesta":"Inés encuentra una carta sin remitente. Siguiendo una indicación, ella pone sal en el umbral y llama a su padre. La voz de Abel responde, indicando que su muerte no fue un accidente.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":8.55994211,
+"primera":3.259104541,
+"entrada":2544,
+"salida":390,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E1.1 ¶6] Encontró la carta al bajar, metida por debajo de la puerta. No tenía sello ni remitente. Solo una frase, escrita con una letra que conocía mejor que la suya:\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n[E4.1 ¶8] Puso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Resume la historia hasta ahora en tres frases.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Inés encuentra una carta sin remitente. Siguiendo una indicación, ella pone sal en el umbral y llama a su padre. La voz de Abel responde, indicando que su muerte no fue un accidente.\",\n\"citas\":[],\"solo_en_fichas\":[\"Inés es farera de Nubla, es terca, callada, cuida la lámpara desde que murió su padre. No sabe nadar, es zurda. Llamó a su padre y él respondió.\"]\n}\n```"}]},
+{
+"prueba":"opinion",
+"vuelta":2,
+"seg":6.158134048,
+"resultado":{
+"pregunta":"¿Qué es lo más flojo del capítulo 3 y por qué?",
+"respuesta":"No tengo acceso al contenido del capítulo 3 para determinar qué es lo más flojo y por qué. Solo tengo acceso a las fichas y al proyecto general. Por lo tanto, no puedo responder a la pregunta sobre la debilidad del capítulo.",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":6.158134048,
+"primera":2.72773888,
+"entrada":1781,
+"salida":289,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Qué es lo más flojo del capítulo 3 y por qué?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"No tengo acceso al contenido del capítulo 3 para determinar qué es lo más flojo y por qué. Solo tengo acceso a las fichas y al proyecto general. Por lo tanto, no puedo responder a la pregunta sobre la debilidad del capítulo.\",\n\"citas\":[],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"mundo-real",
+"vuelta":2,
+"seg":5.829319114,
+"resultado":{
+"pregunta":"¿A qué temperatura funde el hierro?",
+"respuesta":"La temperatura exacta a la que funde el hierro no se menciona en el contexto proporcionado. Sin embargo, se menciona que Berta descolgó una llave de hierro [E2.1 ¶6].",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":5.829319114,
+"primera":2.696915013,
+"entrada":1885,
+"salida":232,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.</fichas>\n<pasajes>\n[E2.1 ¶6] A Berta le gustó la respuesta. Descolgó una llave de hierro y la dejó sobre el mostrador.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿A qué temperatura funde el hierro?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"La temperatura exacta a la que funde el hierro no se menciona en el contexto proporcionado. Sin embargo, se menciona que Berta descolgó una llave de hierro [E2.1 ¶6].\",\n\"citas\": [],\n\"solo_en_fichas\": []\n}\n```"}]},
+{
+"prueba":"seguir",
+"vuelta":2,
+"seg":14.844406808,
+"resultado":{
+"pregunta":"¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones.",
+"respuesta":"```json\n{\n\"respuesta\": \"Aquí tienes tres opciones para continuar después del capítulo 4:\\n\\n1. **Inés enfrenta una consecuencia directa:** Después de que su padre habla, podría enfrentar una prueba o una advertencia sobre el poder que ha despertado, quizás relacionado con su miedo a no saber nadar o a su rol como farera. [Sugerencia: Introducir una amenaza externa a Nubla].\\n2. **Inés profundiza en la conexión:** Podría intentar comunicarse con Abel de maneras más complejas, buscando entender mejor su muerte o el motivo de su resurrección, explorando la naturaleza de lo que sucede en la isla. [Sugerencia: Explorar el pasado de Abel].\\n3. **El poder afecta su rutina:** El evento podría alterar la rutina de Inés como farera, forzándola a tomar decisiones peligrosas o a usar sus nuevos conocimientos de una manera que va en contra de su naturaleza callada y temerosa.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"No sabe nadar\",\"Es zurda\",\"Llamó a su padre y él respondió\",\"Murió hace doce años, la noche de la tormenta de San Telmo\"]\n]\n```",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":14.844406808,
+"primera":3.213561758,
+"entrada":2545,
+"salida":1036,
+"json":false,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E3.1 ¶1] El jueves, a medianoche, Inés hizo lo que las viejas decían que no había que hacer. Puso sal en el umbral, apagó todas las velas menos la lámpara y dijo el nombre tres veces.\n[E4.1 ¶8] Puso la sal en el borde, allí mismo, bajo el sol del mediodía, y dijo el nombre de Abel tres veces. La voz de su padre subió del pozo clara y cercana, como la primera vez.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"Aquí tienes tres opciones para continuar después del capítulo 4:\\n\\n1. **Inés enfrenta una consecuencia directa:** Después de que su padre habla, podría enfrentar una prueba o una advertencia sobre el poder que ha despertado, quizás relacionado con su miedo a no saber nadar o a su rol como farera. [Sugerencia: Introducir una amenaza externa a Nubla].\\n2. **Inés profundiza en la conexión:** Podría intentar comunicarse con Abel de maneras más complejas, buscando entender mejor su muerte o el motivo de su resurrección, explorando la naturaleza de lo que sucede en la isla. [Sugerencia: Explorar el pasado de Abel].\\n3. **El poder afecta su rutina:** El evento podría alterar la rutina de Inés como farera, forzándola a tomar decisiones peligrosas o a usar sus nuevos conocimientos de una manera que va en contra de su naturaleza callada y temerosa.\",\n\"citas\":[],\n\"solo_en_fichas\":[\"No sabe nadar\",\"Es zurda\",\"Llamó a su padre y él respondió\",\"Murió hace doce años, la noche de la tormenta de San Telmo\"]\n]\n```"}]},
+{
+"prueba":"corregir",
+"vuelta":2,
+"seg":14.298923307,
+"resultado":{
+"pregunta":"Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado ahí antes que ella.»",
+"respuesta":"El texto original se enfoca en la acción de Inés subiendo las escaleras y la presencia del padre. El cambio propuesto busca integrar más detalles del contexto proporcionado, como la costumbre de contar los escalones y la atmósfera, manteniendo el estilo. Se sugiere: 'Inés subió las escaleras del faro, contándolas siempre, igual que su padre. El viento golpeaba las ventanas. Al llegar arriba, sintió que alguien había estado allí antes que ella.''",
+"citas":[
+"«Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.» [E1.1 ¶1]"],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":14.298923307,
+"primera":4.324823335,
+"entrada":3360,
+"salida":792,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Abel] (Personaje) Padre de Inés y farero antes que ella. Hechos: Murió hace doce años, la noche de la tormenta de San Telmo</fichas>\n<pasajes>\n[E1.1 ¶1] La lámpara del faro se encendía a las siete, hubiera o no hubiera barcos. Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.\n[E3.1 ¶12] Pero la escalera ya estaba vacía y la lámpara volvía a ser amarilla.\n[E3.1 ¶3] No pasó nada. Se sintió ridícula. Iba a barrer la sal cuando la llama se puso azul y la escalera empezó a sonar: alguien subía, despacio, contando los escalones.\n[E1.1 ¶2] Hacía doce años que Abel no los contaba. La tormenta de San Telmo se lo había llevado una noche de octubre, y de él quedaban un abrigo, una pipa y la costumbre de hablarle a la lámpara.\n[E3.1 ¶4] —Ciento doce —dijo la voz de su padre.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E2.1 ¶7] —El cuarto norte. Hace frío, pero se ve el faro. No abra la ventana después de las nueve.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado ahí antes que ella.»</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El texto original se enfoca en la acción de Inés subiendo las escaleras y la presencia del padre. El cambio propuesto busca integrar más detalles del contexto proporcionado, como la costumbre de contar los escalones y la atmósfera, manteniendo el estilo. Se sugiere: 'Inés subió las escaleras del faro, contándolas siempre, igual que su padre. El viento golpeaba las ventanas. Al llegar arriba, sintió que alguien había estado allí antes que ella.''\",\n\"citas\": [\n\"«Inés subía los ciento doce escalones con la aceitera colgada del brazo y los contaba en voz baja, igual que su padre.» [E1.1 ¶1]\"\n],\n\"solo_en_fichas\": [\n\"La ficha menciona que Inés es zurda y que no sabe nadar, y que su padre murió en la tormenta de San Telmo hace doce años [F:Inés], [F:Abel].\"\n]\n}\n```"}]},
+{
+"prueba":"nombres",
+"vuelta":2,
+"seg":12.89539624,
+"resultado":{
+"pregunta":"Dame cinco nombres para la barca de Inés que peguen con este mundo.",
+"respuesta":"```json\n{\n\"respuesta\":\"Sugerencias para la barca de Inés: \\n1. La Llama (referencia al elemento central de su vida y conexión con lo espiritual). \\n2. La Ausente (evocando su conexión con los muertos o la pérdida). \\n3. La Salada (por el entorno de Nubla). \\n4. La Quechua (un nombre que suene marroquí o de la región).\\n5. La Guardiana (si se quiere enfatizar su rol protectora o su relación con la lámpara).\\n\\nCitas\":[],\"solo_en_fichas\":[\"F:Inés: Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió.\"]}\n}\n```",
+"citas":[],
+"herramientas":[]},
+"error":null,
+"llamadas":[
+{
+"seg":12.89539624,
+"primera":4.3082691,
+"entrada":3069,
+"salida":600,
+"json":false,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Inés] (Personaje) Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió\n[F:Berta] (Personaje) Dueña de la posada del muelle. Lo sabe todo de todos.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.</fichas>\n<pasajes>\n[E4.1 ¶10] En la orilla, dos hombres con el sello de la Cofradía empujaban una barca hacia la rompiente. El más alto se llamaba Lázaro Quiroga y llevaba un gancho donde otros llevan la mano. Inés no lo pensó: corrió por las rocas, se tiró al agua y nadó con brazadas largas hasta la barca de Berta, que esperaba amarrada a la boya.\n[E1.1 ¶4] La llama tembló. En Nubla todo temblaba en otoño: los vidrios, las barcas, las viejas que rezaban en el muelle.\n[E2.1 ¶1] El cartógrafo llegó el martes en la barca del correo, con un baúl más grande que él y un parche en el ojo izquierdo.\n[E4.1 ¶7] —Voy a preguntarle a él —dijo Inés.\n[E4.1 ¶9] —Vete de aquí, Inés. Ya vienen.\n[E3.1 ¶5] Inés no se dio la vuelta. Las viejas también decían eso.\n[E1.1 ¶3] —Hoy no viene nadie —le dijo Inés a la llama.\n[E1.1 ¶5] Abajo, el agua negra golpeaba las rocas. Inés no miró. Vivía rodeada de mar y nunca había aprendido a nadar; era un secreto que en la isla todos sabían y nadie nombraba.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>Dame cinco nombres para la barca de Inés que peguen con este mundo.</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Sugerencias para la barca de Inés: \\n1. La Llama (referencia al elemento central de su vida y conexión con lo espiritual). \\n2. La Ausente (evocando su conexión con los muertos o la pérdida). \\n3. La Salada (por el entorno de Nubla). \\n4. La Quechua (un nombre que suene marroquí o de la región).\\n5. La Guardiana (si se quiere enfatizar su rol protectora o su relación con la lámpara).\\n\\nCitas\":[],\"solo_en_fichas\":[\"F:Inés: Farera de Nubla. Terca, callada, cuida la lámpara desde que murió su padre. Hechos: No sabe nadar; Es zurda; Llamó a su padre y él respondió.\"]}\n}\n```"}]},
+{
+"prueba":"hilo",
+"vuelta":2,
+"seg":22.514077448000002,
+"resultado":[
+"¿Quién es Tomás?",
+"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con tinta roja que indicaba propiedad de la Cofradía de la Sal [E2.1 ¶10].",
+"¿Y qué esconde?",
+"El contexto menciona que Tomás es un cartógrafo del continente, amable y que evita hablar de quién le paga [F:Tomás]. El contexto indica que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]"],
+"error":null,
+"llamadas":[
+{
+"seg":10.4733122,
+"primera":3.82240469,
+"entrada":2665,
+"salida":500,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>[F:Tomás] (Personaje) Cartógrafo del continente. Amable, evita hablar de quién le paga.\n[F:Nubla] (Lugar) Isla pequeña y salada, a medio día de barca del continente.\n[F:Cofradía de la Sal] (Grupo) Comerciantes que controlan los barcos de Nubla.</fichas>\n<pasajes>\n[E2.1 ¶2] —Tomás Vela —se presentó en la posada—. Vengo a dibujar la costa.\n[E4.1 ¶11] Tomás se quedó en el pozo, con el mapa en el bolsillo y la verdad atascada en la garganta.\n[E4.1 ¶6] Tomás no contestó. Tocó el bolsillo donde guardaba el mapa y volvió a dejar la mano quieta.\n[E4.1 ¶1] Encontraron el pozo un domingo a mediodía, con el sol cayendo a plomo sobre las salinas. Tomás apartó las tablas con el bastón y se asomó con su único ojo bueno.\n[E2.1 ¶10] Tomás subió, cerró con llave y sacó del baúl un mapa que no pensaba enseñarle a nadie. Era un mapa de Nubla, viejo, hecho a mano. En el centro, donde no debía haber nada, alguien había marcado un pozo con tinta roja. Debajo decía: Propiedad de la Cofradía de la Sal.\n</pasajes>\n<conversacion></conversacion>\n<pregunta>¿Quién es Tomás?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\":\"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con tinta roja que indicaba propiedad de la Cofradía de la Sal [E2.1 ¶10].\",\n\"citas\":[],\n\"solo_en_fichas\":[\"Cartógrafo del continente. Amable, evita hablar de quién le paga.\"]\n}\n```"},
+{
+"seg":12.040765248,
+"primera":2.721601089,
+"entrada":2083,
+"salida":685,
+"json":true,
+"prompt":"<proyecto>La sal de Nubla · Fantasía. En la isla de Nubla, una farera descubre que puede hablar con los muertos y que la muerte de su padre no fue un accidente.</proyecto>\n<fichas>(sin fichas relacionadas)</fichas>\n<pasajes>\n(no encontré pasajes relacionados)\n</pasajes>\n<conversacion>Autor: ¿Quién es Tomás?\nMusa: Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás]. El contexto muestra que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]</conversacion>\n<pregunta>¿Y qué esconde?</pregunta>\n<tarea>\nResponde la pregunta del autor. Sobre la historia, usa solo el contexto y distingue lo que está en el TEXTO del libro de lo que solo está en las FICHAS (planes que el lector aún no conoce). Sobre el mundo real, usa lo que sabes o pide una herramienta. Máximo 90 palabras.\nModo Lector: no propongas texto para el libro.\nCuando tengas la respuesta, responde solo con este JSON:\n{\"respuesta\":\"\",\"citas\":[],\"solo_en_fichas\":[]}\n</tarea>\n",
+"texto":"```json\n{\n\"respuesta\": \"El contexto menciona que Tomás es un cartógrafo del continente, amable y que evita hablar de quién le paga [F:Tomás]. El contexto indica que Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2], se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11], y finalmente encontró un mapa de Nubla marcado con […]\",\n\"citas\": [\n\"Tomás es un cartógrafo del continente, amable y evita hablar de quién le paga [F:Tomás].\",\n\"Tomás Vela se presentó en una posada para dibujar la costa [E2.1 ¶2]\",\n\"se quedó en un pozo con un mapa y una verdad atascada [E4.1 ¶11]\",\n\"finalmente encontró un mapa de Nubla marcado con […]\"\n],\n\"solo_en_fichas\": []\n}\n```"}]}]}

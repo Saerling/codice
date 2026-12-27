@@ -1,0 +1,8 @@
+{
+  "repo": "LiquidAI/LFM2.5-8B-A1B-GGUF",
+  "archivo": "LFM2.5-8B-A1B-Q4_K_M.gguf",
+  "rev": "49c14831707011e64d70b2ebd8462ba08d608434",
+  "tam": 5155564768,
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "commit": "627b49f3da55ea048dfa9a0951c38f45a5bd1190"
+}

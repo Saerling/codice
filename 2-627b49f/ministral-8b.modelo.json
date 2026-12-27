@@ -1,0 +1,8 @@
+{
+  "repo": "mistralai/Ministral-3-8B-Instruct-2512-GGUF",
+  "archivo": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+  "rev": "0102285ad796bd99af90f58de616092e5630e970",
+  "tam": 5198911904,
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "commit": "627b49f3da55ea048dfa9a0951c38f45a5bd1190"
+}
