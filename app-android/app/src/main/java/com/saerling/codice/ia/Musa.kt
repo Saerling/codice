@@ -182,19 +182,23 @@ class Musa(
                     "escena" to parte,
                 ),
             ) }
-            val lista = leidas.flatMap { r -> r.objetos("lineas") + r.objetos("huecos").map { it + ("choca" to "hueco") } }.mapNotNull { a ->
+            val lista = leidas.flatMap { r -> r.objetos("lineas") + r.objetos("reglas") + r.objetos("huecos").map { it + ("choca" to "hueco") } }.mapNotNull { a ->
+                val hueco = Texto.normalizar(a.texto("choca")).trim() == "hueco"
+                // A veces pone en «huecos» lo que va contra una regla, y dice cuál.
+                val n = (a["n"] as? Number)?.toInt() ?: Regex("regla (\\d+)").find(Texto.normalizar(a.texto("mensaje")))?.groupValues?.get(1)?.toIntOrNull()
+                val linea = n?.let { todas.getOrNull(it - 1) }
                 val tipo = when (Texto.normalizar(a.texto("choca")).trim()) {
                     "si", "true" -> TipoAviso.CONTRADICCION
                     "quiza", "duda" -> TipoAviso.DUDA
-                    "hueco" -> TipoAviso.HUECO
+                    "hueco" -> if (linea != null) TipoAviso.CONTRADICCION else TipoAviso.HUECO
                     else -> return@mapNotNull null
                 }
-                val linea = (a["n"] as? Number)?.toInt()?.let { todas.getOrNull(it - 1) }
-                if (linea == null && tipo != TipoAviso.HUECO) return@mapNotNull null
+                if (linea == null && !hueco) return@mapNotNull null
                 val dice = a.texto("dice")
-                val msg = a.texto("mensaje").trim().ifBlank { linea?.let { "${it.first}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
+                val msg = a.texto("mensaje").replace(Regex("\\(?[Rr]egla (\\d+)\\)?")) { m -> todas.getOrNull(m.groupValues[1].toInt() - 1)?.let { "regla «${it.first.substringAfter(": ").trim('.')}»" } ?: "regla" }.trim().ifBlank { linea?.let { "${it.first}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
                 // Un choque señala una frase de la escena, y no «avisa» de que algo coincide o de que no se menciona.
-                if (!estaEn(dice, texto) || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
+                val sostenido = if (dice.isBlank()) linea != null && a.texto("mensaje").isNotBlank() else estaEn(dice, texto) || (hueco && linea != null)
+                if (!sostenido || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
                 if (msg.isBlank() || p.avisos.any { it.escenaId == escenaId && Texto.normalizar(it.mensaje) == Texto.normalizar(msg) }) null
                 else Aviso(
                     Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), listOfNotNull(linea?.second, codigo),
@@ -227,7 +231,7 @@ class Musa(
             // Cada parte se guarda al salir: si una falla o se corta, lo anterior ya está.
             val r = runCatching { pedirJson(
                 "organizar",
-                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO }.joinToString("; ") { it.nombre }.take(2000), "texto" to parte),
+                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.filter { e -> e.tipo != TipoEntidad.DOCUMENTO && e.nombres.any { nombrada(it, parte) } }.joinToString("; ") { it.nombre }.take(2000).ifBlank { "(ninguna)" }, "texto" to parte),
             ) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull() ?: return@porPartes null
             alLeer(Organizador.juntar(MundoImportado(
                 r.objetos("fichas").mapNotNull { f ->
@@ -359,11 +363,14 @@ class Musa(
                 "modo" to if (p.ajustes.modoTaller) "Además de los errores, puedes aclarar una frase que se enrede, sin cambiarle el tono."
                 else "Corrige solo errores: tildes, letras, puntuación, concordancia. No toques el estilo.",
             ), 0.1)
-            val corregido = m?.let { enTexto(it["corregido"]) }.orEmpty()
+            val suyo = m?.let { enTexto(it["corregido"]) }.orEmpty()
+            // El error que a los modelos pequeños se les pasa siempre: «habían doce escalones».
+            val corregido = HABIAN.replace(suyo) { it.groupValues[1] + "abía" }
             if (corregido.isNotBlank()) {
                 fun pelado(x: String) = x.trim(' ', '.', ',', '«', '»', '"')
                 // Un «cambio» que deja todo igual no se cuenta.
-                val cambios = m!!.lista("cambios").map { enTexto(it) }
+                val cambios = (m!!.lista("cambios").map { enTexto(it) }.filterNot { corregido != suyo && "habi" in Texto.normalizar(it) && "habian" in Texto.normalizar(it) } +
+                    listOfNotNull("habían → había: cuando habla de lo que existe, va en singular.".takeIf { corregido != suyo }))
                     .filter { c -> c.isNotBlank() && c.split("→").let { it.size < 2 || pelado(it[0]) != pelado(it[1].substringBefore(':').substringBefore('(')) } }
                 return MensajeChat(false, corregido + if (cambios.isEmpty()) "" else "\n\nQué cambié:\n" + cambios.joinToString("\n") { "• $it" })
             }
@@ -583,6 +590,8 @@ class Musa(
         p.entidad(e.padreId)?.let { add("Está en: ${it.nombre}") }
         p.entidad(e.duenoId)?.let { add("Lo tiene: ${it.nombre}") }
         p.relaciones.forEach { r ->
+            // Para revisar basta con decir cada vínculo una vez, desde su primera ficha.
+            if (!conRol && r.a != e.id) return@forEach
             val otra = p.entidad(if (r.a == e.id) r.b else if (r.b == e.id) r.a else return@forEach) ?: return@forEach
             add(if (r.a == e.id || !vinculoConSentido(r.tipo)) "${r.tipo} → ${otra.nombre}" else VINCULOS_AL_REVES[r.tipo]?.let { "$it → ${otra.nombre}" } ?: "${otra.nombre}: ${r.tipo} → ${e.nombre}")
         }
@@ -625,13 +634,14 @@ class Musa(
 
     private companion object {
         val CORREGIR = Regex("\\b(corrige|corrigeme|corrigelo|corregir|corregirme|corrijas|corrección|correccion)\\b|\\brevisa(me)? (la ortografia|este|el siguiente)|ortografia")
+        val HABIAN = Regex("\\b([Hh])abían(?= (?:\\d|un[oa]s? |dos |tres |cuatro |cinco |seis |siete |ocho |nueve |diez |once |doce |veinte|treinta|cien|mil |much[oa]s |poc[oa]s |vari[oa]s |algun[oa]s |demasiad[oa]s ))")
         val SALUDO = Regex("^(hola|buenas|buenos dias|hey|gracias|muchas gracias|ok|listo|vale)\\b.{0,60}$|que (puedes|sabes) hacer|en que (me )?(puedes|ayudas)|como funcionas|quien eres")
         /** Cuántas líneas del canon (y cuántas reglas) se revisan por escena: más, y la Musa se pierde. */
         const val MAX_LINEAS = 30
         /** Los códigos que mete en medio de la frase: van en los chips, no en el texto. */
         val ENTRE_CORCHETES = Regex(" ?\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],]+|Proyecto|Texto)(?:[,;] ?)?)+]", RegexOption.IGNORE_CASE)
         val CODIGO = Regex("\\bE\\d+\\.\\d+(?: ¶\\d+)?|\\b[FR]:[^\\]\",;#]+(?:#\\d+)?")
-        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide con|coinciden con|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
+        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide|coinciden|concuerda|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
         val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
         val NUMEROS = listOf(

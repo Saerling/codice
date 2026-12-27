@@ -143,7 +143,7 @@ class PruebasMusa {
             override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
                 vistos.add(prompt)
                 return when {
-                    "<pedido>" in prompt -> """{"corregido":"Kaelen subió.","cambios":["subio → subió: tilde"]}"""
+                    "<pedido>" in prompt -> """{"corregido":"Kaelen subió. Habían doce escalones y todos habían dormido.","cambios":["subio → subió: tilde"]}"""
                     "<apuntes>" in prompt -> """{"fichas":[{"nombre":"Kaelen","tipo":"personaje","descripcion":"está en la lista"},{"nombre":"Remedios","tipo":"personaje","descripcion":"boticaria"}]}"""
                     "<canon>" in prompt -> """{"lineas":[
                         {"n":1,"dice":"una frase que nadie escribió jamás en la escena","choca":"si","mensaje":"inventado"},
@@ -157,7 +157,7 @@ class PruebasMusa {
         }
         val musa = Musa(r, modelo, prompts())
         musa.preguntar("Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Kaelen subio la escalera del taller sin mirar a nadie.»")
-        assertEquals("Kaelen subió.\n\nQué cambié:\n• subio → subió: tilde", musa.chat.value.last().texto)
+        assertEquals("Kaelen subió. Había doce escalones y todos habían dormido.\n\nQué cambié:\n• subio → subió: tilde\n• habían → había: cuando habla de lo que existe, va en singular.", musa.chat.value.last().texto)
         assertTrue("runa se encendió" !in vistos.single())
         vistos.clear(); musa.preguntar("Hola, ¿qué puedes hacer?"); assertTrue("runa se encendió" !in vistos.single())
         // Los códigos van aparte, no en medio de la frase.

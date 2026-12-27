@@ -150,8 +150,8 @@ def main():
                          "pregunta": "¿Es un rumor o una mentira a propósito, o hay que corregir uno de los dos?"}
             else:                    # ok: se repite el mismo hecho
                 en_escena, choca, extra = h["cita"], "no", {}
-            salida = {"lineas": [{"n": i, "dice": en_escena, "choca": choca, **extra} if d is h else {"n": i, "dice": "", "choca": "no"}
-                                 for i, d in enumerate(canon, 1)], "huecos": []}
+            salida = {"lineas": [{"n": i, "antes": d["texto"], "dice": en_escena, "choca": choca, **extra} if d is h else {"n": i, "antes": d["texto"], "dice": "", "choca": "no"}
+                                 for i, d in enumerate(canon, 1)], "reglas": [], "huecos": []}
             prompt = llenar("continuidad", canon="\n".join(f"{i}. {d['entidad']}: {d['texto']}" for i, d in enumerate(canon, 1)),
                             reglas="(sin reglas)", id=cod_b, escena=en_escena)
             ejemplos.append(ejemplo(prompt, salida, "continuidad_sintetica", libro=libro))
@@ -166,13 +166,14 @@ def main():
         # La línea 1 es el canon; las reglas siguen la numeración, igual que en la app.
         reglas_txt = "\n".join(f"{i + 2}. {nombre}: {r}" for i, r in enumerate(reglas))
         frase = hecho[0].upper() + hecho[1:] + "."
-        lineas = [{"n": 1, "dice": "", "choca": "no"}] + [{"n": i + 2, "dice": "", "choca": "no"} for i in range(len(reglas))]
+        lineas = [{"n": 1, "antes": f"practica {nombre}", "dice": "", "choca": "no"}]
+        por_regla = [{"n": i + 2, "antes": r, "dice": "", "choca": "no"} for i, r in enumerate(reglas)]
         huecos = []
         if veredicto == "contradiccion":
-            lineas[regla] = {"n": regla + 1, "dice": frase, "choca": "si", "mensaje": f"{frase[:-1]}, pero la regla dice: «{reglas[regla - 1]}»"}
+            por_regla[regla - 1] = {"n": regla + 1, "antes": reglas[regla - 1], "dice": frase, "choca": "si", "mensaje": f"{frase[:-1]}, pero la regla dice: «{reglas[regla - 1]}»"}
         elif veredicto != "ok":
             huecos = [{"dice": frase, "mensaje": f"{frase[:-1]}: ninguna regla de {nombre} dice si eso es posible."}]
-        salida = {"lineas": lineas, "huecos": huecos}
+        salida = {"lineas": lineas, "reglas": por_regla, "huecos": huecos}
         prompt = llenar("continuidad", canon=f"1. {p}: practica {nombre}", reglas=reglas_txt, id=cod, escena=frase)
         ejemplos.append(ejemplo(prompt, salida, "reglas_magia"))
 

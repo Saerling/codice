@@ -22,7 +22,7 @@ from comun import extraer_json, leer_jsonl, normalizar
 def veredicto(d: dict | None) -> str:
     if not d or not isinstance(d.get("lineas"), list):
         return "invalido"
-    chocan = {normalizar(str(x.get("choca", ""))) for x in d["lineas"] if isinstance(x, dict)}
+    chocan = {normalizar(str(x.get("choca", ""))) for x in d["lineas"] + (d.get("reglas") or []) if isinstance(x, dict)}
     return "contradiccion" if "si" in chocan else "duda" if "quiza" in chocan else "hueco" if d.get("huecos") else "ok"
 
 

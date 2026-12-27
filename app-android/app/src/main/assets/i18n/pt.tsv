@@ -591,14 +591,16 @@ vínculos	vínculos
 Árbol familiar	Árvore genealógica
 Última sincronización	Última sincronização
 Últimas 15 semanas	Últimas 15 semanas
-Descargar Gemma 4 E2B (≈2,6 GB)	Baixar Gemma 4 E2B (≈2,6 GB)
-En el teléfono	No celular
+Descargar	Baixar
+En este equipo	Neste aparelho
+La Musa corre en este equipo, sin internet. Escoge un modelo o importa el tuyo; puedes tener varios y cambiar cuando quieras.	A Musa roda neste aparelho, sem internet. Escolha um modelo ou importe o seu; você pode ter vários e trocar quando quiser.
+Entiende y escribe mejor. Tarda más en responder.	Entende e escreve melhor. Demora mais para responder.
+Más rápido y liviano. Se equivoca más.	Mais rápido e leve. Erra mais.
 Enviar	Enviar
 Escribe sin parar	Escreva sem parar
 Fija la pantalla en Códice durante el sprint (Android pide confirmarlo)	Fixa a tela no Códice durante o sprint (o Android pede confirmação)
 Herramienta · {}	Ferramenta · {}
 Importar mi modelo (.litertlm)	Importar meu modelo (.litertlm)
-La Musa corre en tu celular con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.	A Musa roda no seu celular com LiteRT-LM. Use o Gemma 4 E2B como está ou importe a versão que você treinar com a pasta entrenamiento/.
 Modelo apagado (se carga al usarlo)	Modelo desligado (carrega ao usar)
 Modo Lector: analiza y responde con citas. No escribe tu prosa.	Modo Leitor: analisa e responde com citações. Não escreve sua prosa.
 Modo Taller: propone ideas, nombres y alternativas, siempre marcadas como sugerencias.	Modo Oficina: sugere ideias, nomes e alternativas, sempre marcadas como sugestões.

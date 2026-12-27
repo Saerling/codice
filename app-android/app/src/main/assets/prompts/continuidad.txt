@@ -8,12 +8,13 @@
 {{escena}}
 </escena>
 <tarea>
-<canon> es lo que ya es verdad en la novela y <reglas> es cómo funciona su mundo. Revisa la escena {{id}} contra cada línea numerada, en orden y sin saltarte ninguna.
-Por cada línea:
-- "dice": la frase exacta de la escena que habla de lo mismo (los ojos, la edad, la mano que usa, cuántos años pasaron, a qué hora se hace algo, si alguien hace lo que no sabe hacer). Si la escena no habla de eso, "".
-- "choca": "no" si coincide o si la escena no habla de eso; "si" si no pueden ser verdad las dos cosas; "quiza" si choca pero la historia podría explicarlo (alguien miente, se equivoca o pasó el tiempo).
-- "mensaje": solo si choca, el choque en una frase corta para el autor. "pregunta": solo si es "quiza", una pregunta corta.
-En "huecos", solo si la escena usa la magia o el sistema de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío.
+<canon> es lo que ya es verdad en la novela y <reglas> es cómo funciona su mundo. Busca en la escena {{id}} lo que los contradice.
+Ve por los números de <canon>, en orden y sin saltarte ninguno, y después por los de <reglas>. Por cada número:
+- "antes": lo que dice esa línea, copiado.
+- "dice": la frase exacta de la escena sobre ese mismo tema: el color de los ojos, la edad, la mano que usa, cuántos años pasaron, a qué hora lo hace, si hace algo que no sabe hacer. Si la escena no toca ese tema, "".
+- "choca": "si" cuando no pueden ser verdad las dos cosas (otro color, otra cifra, otra mano, otra hora, hace lo que no sabía hacer); "quiza" cuando la historia podría explicarlo; "no" en todo lo demás.
+- "mensaje": solo si choca, el choque en una frase corta para el autor. "pregunta": solo si es "quiza".
+En "huecos", solo si la escena usa la magia de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío.
 Responde solo con este JSON:
-{"lineas":[{"n":1,"dice":"","choca":"no"},{"n":2,"dice":"frase de la escena","choca":"si","mensaje":""}],"huecos":[{"dice":"","mensaje":""}]}
+{"lineas":[{"n":1,"antes":"","dice":"","choca":"no"}],"reglas":[{"n":2,"antes":"","dice":"","choca":"no"}],"huecos":[]}
 </tarea>
