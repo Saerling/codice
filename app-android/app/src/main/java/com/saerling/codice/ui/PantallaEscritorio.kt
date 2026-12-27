@@ -199,6 +199,31 @@ private fun Escritorio(nav: Navegador) {
         }
     }
 
+    // En el PC la Musa dice lo que encontró, y cada línea lleva a ese punto.
+    val musaDice: @Composable () -> Unit = {
+        if (!pr.ajustes.iaApagada) {
+            val avisos = pr.avisosAbiertos.filter { pr.escena(it.escenaId) != null }.sortedBy { it.tipo.ordinal }
+            val ficha = pr.entidades.firstOrNull { it.propuesta }
+            val nuevas = pr.entidades.count { it.propuesta }
+            val sinopsis = pr.escenasOrdenadas().count { it.third.sinopsisMusa }
+            Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(start = 14.dp, end = 8.dp, top = 14.dp, bottom = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Orbe(20.dp, pensando = tarea != null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (tarea != null) "La Musa está trabajando" else if (avisos.isEmpty() && ficha == null) "La Musa" else "La Musa notó", style = Tipo.fuerte, color = p.texto)
+                }
+                Spacer(Modifier.height(4.dp))
+                tarea?.let { Text(it, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.padding(vertical = 4.dp)) }
+                avisos.take(2).forEach { x -> FilaDice(Iconos.alerta, p.amarillo, x.mensaje) { abrirFragmento(a.repo, nav, x.escenaId, x.citas.firstOrNull().orEmpty()) } }
+                if (ficha != null) FilaDice(Iconos.mas, p.acento, t("«{}»: ¿ficha nueva?").replace("{}", ficha.nombre)) { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Ficha(ficha.id)) }
+                val mas = (avisos.size - 2).coerceAtLeast(0) + (nuevas - 1).coerceAtLeast(0)
+                if (mas > 0) FilaDice(Iconos.puntos, p.texto2, if (mas == 1) t("Y 1 cosa más") else t("Y {} cosas más").replace("{}", "$mas")) { if (avisos.size > 2) nav.raiz(Ruta.Musa) else nav.raiz(Ruta.Mundo) }
+                if (sinopsis > 0) FilaDice(Iconos.lineas, p.verde, if (sinopsis == 1) t("1 sinopsis escrita por la Musa") else t("{} sinopsis escritas por la Musa").replace("{}", "$sinopsis")) { nav.raiz(Ruta.Manuscrito) }
+                if (tarea == null && avisos.isEmpty() && ficha == null && sinopsis == 0) Text("Sin avisos por ahora. Lee tus capítulos con el PC enchufado y Códice abierto.", style = Tipo.pequeno, color = p.texto2, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+            }
+        }
+    }
+
     if (enPc()) {
         val ultima = pr.escena(pr.ultimaEscenaId) ?: pr.escenasOrdenadas().firstOrNull()?.third
         val cap = ultima?.let { pr.capituloDe(it.id) }
@@ -213,20 +238,29 @@ private fun Escritorio(nav: Navegador) {
                         if (pr.autor.isNotBlank()) TextoPropio(", " + pr.autor, style = Tipo.titulo, color = p.tenue, maxLines = 1)
                     }
                 }
-                Boton("Buscar o saltar a…", icono = Iconos.buscar) { Pc.saltar = true }
+                Row(
+                    Modifier.toque { Pc.saltar = true }.width(280.dp).height(48.dp).clip(CircleShape).background(p.tarjeta).padding(start = 18.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Iconos.buscar, null, tint = p.texto, modifier = Modifier.size(18.dp))
+                    Text("Buscar o saltar a…", style = Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
+                    Tecla("Ctrl K", color = p.texto2)
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pildora(Iconos.pluma, "$hoyPal", t("palabras hoy"))
-                Pildora(Iconos.llama, "${pr.racha()}", t("días seguidos"))
-                Pildora(Iconos.libro, "${pr.capitulosDe(pr.historia?.id.orEmpty()).size}", t("capítulos"))
-                Pildora(Iconos.persona, "${pr.personajes().size}", t("personajes"))
+                Pildora(Iconos.pluma, miles(hoyPal), t(if (hoyPal == 1) "palabra hoy" else "palabras hoy"))
+                val capitulos = pr.capitulosDe(pr.historia?.id.orEmpty()).size
+                val gente = pr.personajes().size
+                Pildora(Iconos.llama, "${pr.racha()}", t(if (pr.racha() == 1) "día seguido" else "días seguidos"))
+                Pildora(Iconos.libro, "$capitulos", t(if (capitulos == 1) "capítulo" else "capítulos"))
+                Pildora(Iconos.persona, "$gente", t(if (gente == 1) "personaje" else "personajes"))
             }
             pista()
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1.6f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1.6f)) {
                     if (ultima != null) TarjetaLuz(Modifier.fillMaxWidth().height(380.dp)) {
                         Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 24.dp)) {
-                            Text("${miles(ultima.palabras)} ${t("palabras")}", style = Tipo.diminuto, color = CREMA.copy(alpha = 0.75f), traducir = false)
+                            Text(cuantos(ultima.palabras, "palabra", "palabras"), style = Tipo.diminuto, color = CREMA.copy(alpha = 0.75f), traducir = false)
                             TextoPropio(cap?.titulo ?: ultima.titulo, style = Tipo.titulo, color = CREMA, maxLines = 2, modifier = Modifier.padding(vertical = 8.dp))
                             val final = remember(ultima.id, pr.modificado) { com.saerling.codice.formato.Marcado.textoPlano(a.repo.texto(ultima.id).takeLast(700).substringAfter('\n')) }
                             Box(Modifier.weight(1f).fillMaxWidth(0.8f).clipToBounds()) {
@@ -242,8 +276,11 @@ private fun Escritorio(nav: Navegador) {
                                 Text("Seguir escribiendo", style = Tipo.fuerte, color = NOCHE_LUZ)
                             }
                         }
+                    } else Tarjeta(Modifier.fillMaxWidth()) {
+                        Text("Tu novela empieza aquí", style = Tipo.titulo, color = p.texto)
+                        Text("Crea el primer capítulo y empieza a escribir.", style = Tipo.cuerpo, color = p.texto2, modifier = Modifier.padding(vertical = 10.dp))
+                        Boton("Nuevo capítulo", principal = true, icono = Iconos.mas) { crearCapitulo(a, nav) }
                     }
-                    proyecto()
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tarjeta(Modifier.fillMaxWidth(), alPulsar = { nav.ir(Ruta.Progreso) }) {
@@ -258,9 +295,10 @@ private fun Escritorio(nav: Navegador) {
                         Spacer(Modifier.height(12.dp))
                         DiasDeLaSemana(pr.palabrasPorDia, hoy)
                     }
-                    musa()
+                    musaDice()
                 }
             }
+            EstanteGrande(nav)
         }
     } else Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp),
@@ -278,6 +316,18 @@ private fun FilaMusa(icono: androidx.compose.ui.graphics.vector.ImageVector, col
         Spacer(Modifier.width(10.dp))
         Text(texto, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
         Icon(Iconos.derecha, null, tint = p.tenue, modifier = Modifier.size(15.dp))
+    }
+}
+
+/** Una línea de la Musa, con sus palabras completas (hasta dos renglones). */
+@Composable
+private fun FilaDice(icono: androidx.compose.ui.graphics.vector.ImageVector, color: Color, texto: String, alPulsar: () -> Unit) {
+    val p = nord
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = alPulsar).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        CuadroIcono(icono, color, 32.dp)
+        Spacer(Modifier.width(10.dp))
+        TextoPropio(texto, style = Tipo.cuerpo, color = p.texto, maxLines = 2, modifier = Modifier.weight(1f))
+        Icon(Iconos.derecha, null, tint = p.texto2, modifier = Modifier.padding(horizontal = 6.dp).size(15.dp))
     }
 }
 

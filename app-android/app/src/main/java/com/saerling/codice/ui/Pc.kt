@@ -22,6 +22,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,6 +75,8 @@ object Pc {
     var devolverFoco by mutableStateOf(0)
     /** Cuántos menús o ventanitas hay encima de la pantalla (ver Capa). */
     var capas by mutableStateOf(0)
+    /** El formulario de «Crear» que está abierto: novela, editar, historia o vinculo. */
+    var crear by mutableStateOf("")
     fun cerrarSalto() { saltar = false; devolverFoco++ }
 }
 
@@ -79,25 +87,29 @@ fun enPc(): Boolean = Pc.ancho && LocalTitulo.current != null
 @Composable
 private fun FilaMenu(texto: String, icono: ImageVector?, activo: Boolean, atajo: String = "", propio: Boolean = false, alPulsar: () -> Unit) {
     val p = nord
+    // La sección abierta es una hoja clara con sombra; el negro queda solo para «Crear».
+    val forma = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (activo) p.lleno else Color.Transparent)
-            .clickable(onClick = alPulsar).padding(horizontal = 11.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().then(if (activo) Modifier.shadow(3.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)) else Modifier).clip(forma).background(if (activo) p.solido else Color.Transparent)
+            .clickable(onClick = alPulsar).height(40.dp).padding(start = 11.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icono != null) {
-            Icon(icono, null, tint = if (activo) p.sobreLleno else p.texto2, modifier = Modifier.size(18.dp))
+            Icon(icono, null, tint = p.texto, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(11.dp))
         }
-        val color = if (activo) p.sobreLleno else p.texto
-        if (propio) TextoPropio(texto, style = Tipo.cuerpo, color = color, maxLines = 1, modifier = Modifier.weight(1f))
-        else Text(texto, style = Tipo.cuerpo, color = color, maxLines = 1, modifier = Modifier.weight(1f))
-        if (atajo.isNotEmpty()) Text(atajo, style = Tipo.diminuto, color = if (activo) p.sobreLleno else p.tenue, traducir = false)
+        val estilo = if (activo) Tipo.fuerte else Tipo.cuerpo
+        if (propio) TextoPropio(texto, style = estilo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
+        else Text(texto, style = estilo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
+        if (atajo.startsWith("Ctrl")) Tecla(atajo, color = p.texto2)
+        else if (atajo.isNotEmpty()) Text(atajo, style = Tipo.diminuto, color = p.texto2, traducir = false)
     }
 }
 
-private fun seguirEscribiendo(nav: Navegador, pr: Proyecto) {
-    val id = pr.ultimaEscenaId.takeIf { pr.escena(it) != null } ?: pr.escenasDe(pr.historia?.id.orEmpty()).firstOrNull()?.third?.id
-    if (id != null && (nav.actual as? Ruta.Editor)?.escenaId != id) nav.ir(Ruta.Editor(id))
+private fun seguirEscribiendo(a: com.saerling.codice.CodiceApp, nav: Navegador, pr: Proyecto) {
+    val id = pr.ultimaEscenaId.takeIf { pr.escena(it) != null } ?: pr.capitulosDe(pr.historia?.id.orEmpty()).firstOrNull()?.let { a.repo.hojaDeCapitulo(it.id) }
+    if (id == null) { crearCapitulo(a, nav); return }
+    if ((nav.actual as? Ruta.Editor)?.escenaId != id) nav.ir(Ruta.Editor(id))
 }
 
 @Composable
@@ -109,69 +121,29 @@ fun MenuLateral(nav: Navegador) {
     val ia = !pr.ajustes.iaApagada
     val manuscrito = r == Ruta.Manuscrito || r is Ruta.Editor || r is Ruta.Buscar || r is Ruta.Versiones || r is Ruta.Exportar || r == Ruta.Papelera
     val mundo = r == Ruta.Mundo || r is Ruta.ListaMundo || r is Ruta.Ficha || r == Ruta.LineaTiempo || r == Ruta.Estaturas || r == Ruta.Reparto || r == Ruta.Plantillas
-    val version by a.biblioteca.version.collectAsState()
-    val proyectos = remember(version, pr.titulo) { a.biblioteca.lista().filter { !it.ilegible } }
+    var novelas by remember { mutableStateOf(false) }
     var crear by remember { mutableStateOf(false) }
     Row(Modifier.width(ANCHO_MENU).fillMaxHeight()) {
         Column(
             Modifier.width(72.dp).fillMaxHeight().background(p.tarjeta).verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            proyectos.forEach { n ->
-                val abierto = n.id == a.repo.base.name
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = n.titulo) { if (!abierto) { a.biblioteca.abrir(n.id); nav.raiz(Ruta.Escritorio) } }) {
-                        val portada = n.portada
-                        if (portada != null) ImagenArchivo(portada, Modifier.size(42.dp, 56.dp).clip(RoundedCornerShape(8.dp)), lado = 160)
-                        else Portada("", Modifier.size(42.dp, 56.dp))
-                        if (!abierto) Box(Modifier.matchParentSize().background(p.tarjeta.copy(alpha = 0.25f)))
-                    }
-                    TextoPropio(n.titulo, style = Tipo.diminuto, color = if (abierto) p.texto else p.tenue, maxLines = 1, modifier = Modifier.width(60.dp), textAlign = TextAlign.Center)
-                }
-            }
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(p.control).clickable(onClickLabel = t("Nueva novela")) { nav.ir(Ruta.Biblioteca) }, contentAlignment = Alignment.Center) {
-                Icon(Iconos.mas, t("Nueva novela"), tint = p.texto, modifier = Modifier.size(18.dp))
-            }
-        }
+            verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) { Estante(nav) }
         Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Column(Modifier.weight(1f).fillMaxHeight().background(p.tarjeta).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Biblioteca) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (pr.portada.isNotBlank()) ImagenArchivo(a.repo.archivo(pr.portada), Modifier.size(36.dp, 48.dp).clip(RoundedCornerShape(6.dp)), lado = 160)
-                else Portada("", Modifier.size(36.dp, 48.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    TextoPropio(pr.titulo, style = Tipo.fuerte, color = p.texto, maxLines = 1)
-                    Text("${miles(pr.palabrasTotales)} ${t("palabras")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+            Box {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { novelas = true }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        TextoPropio(pr.titulo, style = Tipo.subtitulo, color = p.texto, maxLines = 1)
+                        Text((if (pr.genero.isNotBlank()) pr.genero + " · " else "") + cuantos(pr.palabrasTotales, "palabra", "palabras"), style = Tipo.pequeno, color = p.texto2, traducir = false, maxLines = 1)
+                    }
+                    Icon(Iconos.abajo, t("Tus novelas"), tint = p.texto, modifier = Modifier.size(16.dp))
                 }
-                Icon(Iconos.abajo, t("Proyectos"), tint = p.tenue, modifier = Modifier.size(14.dp))
+                MenuNovela(novelas, nav) { novelas = false }
             }
             Spacer(Modifier.height(8.dp))
             Box {
                 Boton("Crear", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) { crear = true }
-                DropdownMenu(expanded = crear, onDismissRequest = { crear = false }, shape = RoundedCornerShape(20.dp), containerColor = p.solido) {
-                    val opciones: List<Triple<String, ImageVector, () -> Unit>> = listOf(
-                        Triple("Capítulo", Iconos.libro, {
-                            val cid = a.repo.nuevoCapitulo()
-                            nav.raiz(Ruta.Manuscrito); nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(cid)))
-                        }),
-                        Triple("Personaje", Iconos.persona, {
-                            val e = nuevaFicha(pr, TipoEntidad.PERSONAJE)
-                            a.repo.guardarEntidad(e); nav.ir(Ruta.Ficha(e.id))
-                        }),
-                        Triple("Otra ficha", Iconos.mundo, { nav.raiz(Ruta.Mundo) }),
-                        Triple("Vínculo", Iconos.red, { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }),
-                        Triple("Historia o AU", Iconos.hilo, { nav.raiz(Ruta.Manuscrito) }),
-                        Triple("Novela", Iconos.mas, { nav.ir(Ruta.Biblioteca) }),
-                        Triple("Subir archivos", Iconos.importar, { Subida.abrir(a) }),
-                    )
-                    opciones.forEach { (texto, icono, accion) ->
-                        DropdownMenuItem(
-                            text = { Text(texto, style = Tipo.cuerpo, color = p.texto) },
-                            leadingIcon = { Icon(icono, null, tint = p.texto, modifier = Modifier.size(18.dp)) },
-                            onClick = { crear = false; accion() },
-                        )
-                    }
-                }
+                MenuCrear(crear, nav) { crear = false }
             }
             Spacer(Modifier.height(8.dp))
             FilaMenu("Inicio", Iconos.inicio, r == Ruta.Escritorio, "Ctrl 1") { nav.portada = false; nav.raiz(Ruta.Escritorio) }
@@ -185,7 +157,7 @@ fun MenuLateral(nav: Navegador) {
             Spacer(Modifier.weight(1f))
             FilaMenu("Ajustes", Iconos.ajustes, r == Ruta.Ajustes || r == Ruta.Apariencia || r == Ruta.Respaldos) { if (r != Ruta.Ajustes) nav.ir(Ruta.Ajustes) }
             Spacer(Modifier.height(6.dp))
-            Boton("Seguir escribiendo", Modifier.fillMaxWidth(), principal = true, pequeno = true, icono = Iconos.pluma) { seguirEscribiendo(nav, pr) }
+            Boton("Seguir escribiendo", Modifier.fillMaxWidth(), pequeno = true, icono = Iconos.pluma) { seguirEscribiendo(a, nav, pr) }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
     }
@@ -319,7 +291,38 @@ fun tituloHoja(pr: Proyecto, escenaId: String): String {
     return if (ES_PC && c != null && c.escenas.size == 1) c.titulo else pr.escena(escenaId)?.titulo.orEmpty()
 }
 
-/** Ctrl + K: escribe y ve a una sección, una escena o una ficha. */
+/** Una fila de «Buscar o saltar»: [tipo] dice qué es (Capítulo, Lugar…); [otros], por qué más se encuentra. */
+private class Salto(val grupo: String, val nombre: String, val icono: ImageVector, val tipo: String = "", val atajo: String = "", val otros: List<String> = emptyList(), val accion: () -> Unit)
+
+private fun saltos(a: com.saerling.codice.CodiceApp, nav: Navegador, pr: Proyecto): List<Salto> = buildList {
+    pr.historias.sortedByDescending { it.id == pr.historia?.id }.forEach { h ->
+        pr.capitulosDe(h.id).forEach { c ->
+            add(Salto("Capítulos", c.titulo, Iconos.libro, if (h.au) "AU · ${h.titulo}" else t("Capítulo")) { nav.ir(Ruta.Editor(a.repo.hojaDeCapitulo(c.id))) })
+            if (c.escenas.size > 1) c.escenas.forEach { e -> add(Salto("Capítulos", e.titulo, Iconos.pagina, t("Parte de «{}»").replace("{}", c.titulo)) { nav.ir(Ruta.Editor(e.id)) }) }
+        }
+    }
+    pr.entidades.filter { !it.propuesta }.sortedBy { it.tipo != TipoEntidad.PERSONAJE }.forEach { e ->
+        add(Salto("Tu mundo", e.nombre, iconoDe(e.tipo), pr.tiposPropios.firstOrNull { it.id == e.tipoPropio }?.nombre ?: t(e.tipo.etiqueta), otros = e.alias) { nav.ir(Ruta.Ficha(e.id)) })
+    }
+    val hid = pr.historia?.id.orEmpty()
+    fun hacer(nombre: String, icono: ImageVector, atajo: String = "", accion: () -> Unit) { add(Salto("Acciones", t(nombre), icono, atajo = atajo, accion = accion)) }
+    hacer("Nuevo capítulo", Iconos.mas) { crearCapitulo(a, nav) }
+    hacer("Nuevo personaje", Iconos.persona) { crearFicha(a, nav, TipoEntidad.PERSONAJE) }
+    hacer("Nuevo vínculo", Iconos.red) { Pc.crear = "vinculo" }
+    hacer("Nueva novela", Iconos.libro) { Pc.crear = "novela" }
+    hacer("Subir archivos", Iconos.importar) { Subida.abrir(a) }
+    hacer("Exportar", Iconos.exportar, "Ctrl Mayús E") { nav.ir(Ruta.Exportar(hid)) }
+    fun lugar(nombre: String, icono: ImageVector, r: Ruta, atajo: String = "") { add(Salto("Ir a", t(nombre), icono, atajo = atajo) { if (nav.actual != r) nav.ir(r) }) }
+    lugar("Inicio", Iconos.inicio, Ruta.Escritorio, "Ctrl 1"); lugar("Manuscrito", Iconos.libro, Ruta.Manuscrito, "Ctrl 2"); lugar("Mundo", Iconos.mundo, Ruta.Mundo, "Ctrl 3")
+    lugar("Mapa de relaciones", Iconos.red, Ruta.Relaciones(), "Ctrl 4")
+    if (!pr.ajustes.iaApagada) lugar("La Musa", Iconos.chispa, Ruta.Musa, "Ctrl 5")
+    lugar("Leer", Iconos.tarjetas, Ruta.Lectura(hid), "Ctrl 6"); lugar("Genealogía", Iconos.arbol, Ruta.Relaciones(1)); lugar("Cronología", Iconos.tiempo, Ruta.LineaTiempo)
+    lugar("Estaturas", Iconos.regla, Ruta.Estaturas); lugar("Reparto", Iconos.persona, Ruta.Reparto); lugar("Progreso", Iconos.llama, Ruta.Progreso); lugar("Papelera", Iconos.basura, Ruta.Papelera)
+    lugar("Mis novelas", Iconos.carpeta, Ruta.Biblioteca); lugar("Apariencia", Iconos.paleta, Ruta.Apariencia); lugar("Ajustes", Iconos.ajustes, Ruta.Ajustes, "Ctrl ,"); lugar("Respaldos y sincronización", Iconos.sincronizar, Ruta.Respaldos)
+}
+
+/** Ctrl + K: escribe y ve a un capítulo, una ficha o una pantalla, o haz algo. Flechas y Enter, o el ratón. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SaltoRapido(nav: Navegador) {
     val a = app()
@@ -328,28 +331,61 @@ fun SaltoRapido(nav: Navegador) {
     var q by remember { mutableStateOf("") }
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
-    val destinos = buildList<Pair<String, Ruta>> {
-        add(t("Inicio") to Ruta.Escritorio); add(t("Manuscrito") to Ruta.Manuscrito); add(t("Mundo") to Ruta.Mundo)
-        add(t("Cronología") to Ruta.LineaTiempo); add(t("Mapa de relaciones") to Ruta.Relaciones()); add(t("Ajustes") to Ruta.Ajustes)
-        pr.escenasOrdenadas().forEach { (cod, _, e) -> add((if (ES_PC) tituloHoja(pr, e.id) else "$cod · ${e.titulo}") to Ruta.Editor(e.id)) }
-        pr.entidades.filter { !it.propuesta }.forEach { add(it.nombre to Ruta.Ficha(it.id)) }
-    }
-    val n = Texto.normalizar(q)
-    val hallados = destinos.filter { Texto.normalizar(it.first).contains(n) }.take(12)
-    fun ir(r: Ruta) { Pc.cerrarSalto(); nav.ir(r) }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable { Pc.cerrarSalto() }, contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.padding(top = 90.dp).width(520.dp).clip(RoundedCornerShape(20.dp)).background(p.solido).clickable(enabled = false) {}.padding(14.dp)) {
-            Campo(q, { q = it }, "Buscar o saltar a…", Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) false
-                else if (e.key == Key.Enter || e.key == Key.NumPadEnter) { hallados.firstOrNull()?.let { ir(it.second) }; true }
-                else if (e.key == Key.Escape) { Pc.cerrarSalto(); true }
-                else false
+    val todos = remember(pr) { saltos(a, nav, pr) }
+    val n = Texto.normalizar(q).trim()
+    val hallados = remember(todos, n) {
+        val grupos = listOf("Capítulos", "Tu mundo", "Acciones", "Ir a")
+        if (n.isEmpty()) {
+            // Sin escribir nada: dónde ibas, lo primero.
+            val ibas = pr.capituloDe(pr.ultimaEscenaId)?.titulo
+            grupos.flatMap { g -> todos.filter { it.grupo == g }.sortedByDescending { g == "Capítulos" && it.nombre == ibas && it.icono == Iconos.libro }.take(if (g == "Capítulos" || g == "Tu mundo") 4 else 20) }
+        } else {
+            fun nota(x: Salto): Int = (listOf(x.nombre) + x.otros).map { Texto.normalizar(it) }.minOf { if (it == n) 0 else if (it.startsWith(n)) 1 else if (" $n" in it) 2 else if (n in it) 3 else 9 }
+            val con = todos.map { it to nota(it) }.filter { it.second < 9 }.sortedBy { it.second }
+            // El grupo de lo más parecido va arriba.
+            con.map { it.first.grupo }.distinct().flatMap { g -> con.filter { it.first.grupo == g }.take(7).map { it.first } }
+        }
+    } + if (q.isBlank()) emptyList() else listOf(Salto("", t("Buscar «{}» dentro del texto").replace("{}", q.trim()), Iconos.buscar) { nav.ir(Ruta.Buscar(q.trim())) })
+    var sel by remember(n) { mutableIntStateOf(0) }
+    fun hacer(s: Salto) { Pc.cerrarSalto(); s.accion() }
+    var dentro by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { dentro = true }
+    val sale by androidx.compose.animation.core.animateFloatAsState(if (dentro) 1f else 0f, androidx.compose.animation.core.spring(0.8f, 520f), label = "salto")
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f * sale.coerceIn(0f, 1f))).clickable(remember { MutableInteractionSource() }, null) { Pc.cerrarSalto() }, contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.padding(top = 90.dp, bottom = 40.dp, start = 24.dp, end = 24.dp).graphicsLayer { alpha = sale.coerceIn(0f, 1f); scaleX = 0.96f + 0.04f * sale; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f) }
+                .widthIn(max = 600.dp).fillMaxWidth().shadow(24.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(p.solido).clickable(enabled = false) {}.padding(14.dp),
+        ) {
+            Campo(q, { q = it }, t("Capítulo, personaje, pantalla o acción…"), Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.Enter, Key.NumPadEnter -> { hallados.getOrNull(sel)?.let { hacer(it) }; true }
+                    Key.DirectionDown -> { if (hallados.isNotEmpty()) sel = (sel + 1) % hallados.size; true }
+                    Key.DirectionUp -> { if (hallados.isNotEmpty()) sel = (sel - 1 + hallados.size) % hallados.size; true }
+                    Key.Escape -> { Pc.cerrarSalto(); true }
+                    else -> false
+                }
             }, icono = Iconos.buscar, foco = foco)
-            Spacer(Modifier.height(8.dp))
-            hallados.forEach { (nombre, ruta) ->
-                TextoPropio(nombre, style = Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { ir(ruta) }.padding(horizontal = 10.dp, vertical = 8.dp))
+            Spacer(Modifier.height(6.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                hallados.forEachIndexed { i, s ->
+                    if (s.grupo.isNotEmpty() && (i == 0 || hallados[i - 1].grupo != s.grupo)) Text(s.grupo, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp))
+                    val a1 = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                    if (i == sel) LaunchedEffect(sel, n) { runCatching { a1.bringIntoView() } }
+                    Row(
+                        Modifier.fillMaxWidth().bringIntoViewRequester(a1).clip(RoundedCornerShape(14.dp)).background(if (i == sel) p.control else Color.Transparent)
+                            // El ratón mueve la misma marca que las flechas (solo si se mueve de verdad, no al correrse la lista).
+                            .pointerInput(i, n) { awaitPointerEventScope { while (true) if (awaitPointerEvent().type == PointerEventType.Move) sel = i } }
+                            .clickable(remember { MutableInteractionSource() }, null) { hacer(s) }.height(42.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(s.icono, null, tint = p.texto, modifier = Modifier.size(18.dp))
+                        TextoPropio(s.nombre, style = if (i == sel) Tipo.fuerte else Tipo.cuerpo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
+                        if (s.tipo.isNotEmpty()) TextoPropio(s.tipo, style = Tipo.pequeno, color = p.texto2, maxLines = 1, modifier = Modifier.widthIn(max = 220.dp))
+                        if (i == sel) Tecla("Enter", color = p.texto2) else if (s.atajo.isNotEmpty()) Tecla(s.atajo, color = p.texto2)
+                    }
+                }
             }
-            if (q.isNotBlank()) Text("Buscar «$q» dentro del texto", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.fillMaxWidth().clickable { ir(Ruta.Buscar(q)) }.padding(10.dp))
         }
     }
 }

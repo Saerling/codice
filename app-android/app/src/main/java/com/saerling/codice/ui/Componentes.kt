@@ -237,7 +237,7 @@ fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color? = null)
 }
 
 @Composable
-fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String = "Atrás", acciones: @Composable RowScope.() -> Unit = {}) {
+fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String = "Atrás", detalle: String = "", acciones: @Composable RowScope.() -> Unit = {}) {
     val p = nord
     val plegado = LocalTitulo.current
     if (plegado != null) {
@@ -256,6 +256,7 @@ fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String
             Text(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!arriba) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
         }
+        if (detalle.isNotEmpty()) Text(detalle, style = Tipo.pequeno, color = p.texto2, traducir = false)
     }
 }
 

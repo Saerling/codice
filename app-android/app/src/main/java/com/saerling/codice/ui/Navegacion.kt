@@ -276,6 +276,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
         }
         if (ES_PC && EditorAbierto.enFoco && nav.actual is Ruta.Editor) BordeDeFoco()
         if (Pc.saltar) SaltoRapido(nav)
+        if (ES_PC) FormulariosDeCrear(nav)
         if (!pc && nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
             Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))
         }

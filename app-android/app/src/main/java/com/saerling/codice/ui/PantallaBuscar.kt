@@ -1,7 +1,6 @@
 package com.saerling.codice.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +75,7 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
         hallados = withContext(Dispatchers.IO) {
             (if (todas) pr.escenasOrdenadas() else pr.escenasDe(hid)).mapNotNull { (cod, _, e) ->
                 val txt = repo.texto(e.id)
-                Busqueda.buscar(txt, consulta, op, Int.MAX_VALUE).takeIf { it.isNotEmpty() }?.let { Hallado(e.id, cod, e.titulo, txt, it) }
+                Busqueda.buscar(txt, consulta, op, Int.MAX_VALUE).takeIf { it.isNotEmpty() }?.let { Hallado(e.id, if (ES_PC) "" else cod, tituloHoja(pr, e.id), txt, it) }
             }
         }
         buscado = listOf(consulta, op, todas, hid)
@@ -90,12 +89,12 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
         Campo(consulta, { consulta = it }, t("Una palabra, un nombre, una frase"), Modifier.fillMaxWidth(), icono = Iconos.buscar, foco = foco, alTerminar = {})
         Spacer(Modifier.height(8.dp))
         Campo(nuevo, { nuevo = it }, t("Cambiar por"), Modifier.fillMaxWidth(), icono = Iconos.pluma)
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaDeChips(Modifier.padding(vertical = 10.dp), 6.dp) {
             OpcionesBusqueda(op) { op = it }
             if (pr.historias.size > 1) Chip(t("También los AU"), elegido(todas)) { todas = !todas }
         }
         if (antes.isNotEmpty()) Tarjeta(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Text("Cambiado en {} escenas.".conNumero(antes.size), style = Tipo.fuerte, color = p.texto, traducir = false)
+            Text((if (antes.size == 1) "Cambiado en 1 escena." else "Cambiado en {} escenas.").conNumero(antes.size), style = Tipo.fuerte, color = p.texto, traducir = false)
             Text("Cada una guardó antes una versión, por si quieres volver después.", style = Tipo.pequeno, color = p.tenue)
             Spacer(Modifier.height(10.dp))
             Boton("Deshacer el cambio", pequeno = true, icono = Iconos.deshacer, habilitado = !trabajando) {
@@ -107,20 +106,22 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
                     // Solo si la escena sigue como quedó: lo escrito después no se pisa.
                     val vueltas = withContext(Dispatchers.IO) { previo.count { (id, par) -> (repo.texto(id) == par.second).also { if (it) repo.cambiarTexto(id, par.first) } }.also { repo.guardarAhora() } }
                     UltimoCambio.escenas = emptyMap(); vuelta++; trabajando = false
-                    a.avisar(t("Volvieron {} escenas a como estaban.").replace("{}", "$vueltas"))
+                    a.avisar((if (vueltas == 1) "Volvió 1 escena a como estaba." else "Volvieron {} escenas a como estaban.").conNumero(vueltas))
                 }
             }
         }
         if (hallados != null) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (total == 0) t("No aparece.") else if (lista.size == 1) t("{} veces en 1 escena").replace("{}", "$total") else t("{} veces en {} escenas").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}"), style = Tipo.fuerte, color = p.texto, traducir = false, modifier = Modifier.weight(1f))
+                Text(if (total == 0) t("No aparece.") else if (total == 1) t("1 vez en 1 escena") else if (lista.size == 1) t("{} veces en 1 escena").replace("{}", "$total") else t("{} veces en {} escenas").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}"), style = Tipo.fuerte, color = p.texto, traducir = false, modifier = Modifier.weight(1f))
                 if (total > 0 && nuevo != consulta) Boton(if (nuevo.isEmpty()) "Quitar todo" else "Cambiar todo", principal = nuevo.isNotEmpty(), pequeno = true, habilitado = alDia) { confirmar = true }
             }
         } else Text("Toca un resultado para ir a ese punto de la escena.", style = Tipo.pequeno, color = p.tenue)
         lista.take(80).forEach { h ->
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(h.codigo, style = Tipo.diminuto, color = p.acento, traducir = false)
-                Spacer(Modifier.width(8.dp))
+                if (h.codigo.isNotEmpty()) {
+                    Text(h.codigo, style = Tipo.diminuto, color = p.acento, traducir = false)
+                    Spacer(Modifier.width(8.dp))
+                }
                 TextoPropio(h.titulo, style = Tipo.pestana, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
                 Text("${h.rangos.size}", style = Tipo.diminuto, color = p.tenue, traducir = false)
             }
@@ -139,12 +140,14 @@ fun PantallaBuscar(nav: Navegador, inicial: String) {
             }
             if (h.rangos.size > 12) Text("Y {} más en esta escena.".conNumero(h.rangos.size - 12), style = Tipo.pequeno, color = p.tenue, traducir = false)
         }
-        if (lista.size > 80) Text("Y en {} escenas más.".conNumero(lista.size - 80), style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 12.dp))
+        if (lista.size > 80) Text((if (lista.size == 81) "Y en 1 escena más." else "Y en {} escenas más.").conNumero(lista.size - 80), style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 12.dp))
     }
 
     if (confirmar && alDia) DialogoConfirmar(
         if (nuevo.isEmpty()) t("¿Quitar «{}»?").replace("{}", consulta) else "«$consulta» → «$nuevo»",
-        t("Cambia {} veces en {} escenas. Antes se guarda una versión de cada una y puedes deshacerlo aquí mismo.").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}"),
+        (if (total == 1) t("Cambia 1 vez en 1 escena. Antes se guarda una versión y puedes deshacerlo aquí mismo.")
+        else if (lista.size == 1) t("Cambia {} veces en 1 escena. Antes se guarda una versión y puedes deshacerlo aquí mismo.").replace("{}", "$total")
+        else t("Cambia {} veces en {} escenas. Antes se guarda una versión de cada una y puedes deshacerlo aquí mismo.").replaceFirst("{}", "$total").replaceFirst("{}", "${lista.size}")),
         if (nuevo.isEmpty()) t("Quitar") else t("Cambiar"), { confirmar = false }, peligroso = nuevo.isEmpty(),
     ) {
         if (trabajando) return@DialogoConfirmar

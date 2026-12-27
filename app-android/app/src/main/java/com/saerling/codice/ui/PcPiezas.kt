@@ -170,6 +170,9 @@ fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier
 /** Una línea de menú. [atajo] es solo el letrero de la tecla. */
 class Opcion(val texto: String, val icono: ImageVector? = null, val atajo: String = "", val peligro: Boolean = false, val accion: () -> Unit)
 
+/** Las mismas opciones para el menú del celular, que marca lo peligroso con «!». */
+fun List<Opcion>.enPares(): List<Pair<String, () -> Unit>> = map { o -> ((if (o.peligro) "!" else "") + t(o.texto)) to o.accion }
+
 @Composable
 fun FilasDeMenu(opciones: List<Opcion>, alCerrar: () -> Unit) {
     val p = nord

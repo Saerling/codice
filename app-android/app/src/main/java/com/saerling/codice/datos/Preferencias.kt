@@ -41,6 +41,8 @@ data class Prefs(
     val driveActivo: Boolean = false,
     val ultimaDrive: Long = 0,
     val bienvenidaVista: Boolean = false,
+    /** La bienvenida se abrió otra vez desde Ajustes: hay cosas tuyas y no se borra ningún proyecto. */
+    val bienvenidaRepetida: Boolean = false,
     val colorDialogos: Boolean = true,
     /** La línea que escribes se queda a la misma altura, como en una máquina de escribir. */
     val maquina: Boolean = false,
@@ -73,7 +75,7 @@ class Preferencias(private val archivo: File) {
             carpetaSync = m.texto("carpetaSync"), ultimaSync = m.decimal("ultimaSync").toLong(),
             syncDe = (m["syncDe"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (v as? Number)?.let { "$k" to it.toLong() } }.toMap(),
             archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), falloNube = m.texto("falloNube"), nubeAMedias = m.logico("nubeAMedias"), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
-            bienvenidaVista = m.logico("bienvenidaVista"), colorDialogos = m.logico("colorDialogos", true),
+            bienvenidaVista = m.logico("bienvenidaVista"), bienvenidaRepetida = m.logico("bienvenidaRepetida"), colorDialogos = m.logico("colorDialogos", true),
             maquina = m.logico("maquina"), rayas = m.logico("rayas", true), velocidadVoz = m.decimal("velocidadVoz", 1.0).toFloat().coerceIn(0.5f, 2f),
             modelo = m.texto("modelo"),
         )
@@ -94,7 +96,7 @@ class Preferencias(private val archivo: File) {
                     "fuenteInterfaz" to p.fuenteInterfaz, "idioma" to p.idioma, "corrector" to p.corrector, "diccionario" to p.diccionario,
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,
                     "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "syncDe" to p.syncDe,
-                    "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "falloNube" to p.falloNube, "nubeAMedias" to p.nubeAMedias, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
+                    "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "falloNube" to p.falloNube, "nubeAMedias" to p.nubeAMedias, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista, "bienvenidaRepetida" to p.bienvenidaRepetida,
                     "colorDialogos" to p.colorDialogos, "maquina" to p.maquina, "rayas" to p.rayas, "velocidadVoz" to p.velocidadVoz.toDouble(), "modelo" to p.modelo,
                 ),
                 bonito = true,

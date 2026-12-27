@@ -24,6 +24,9 @@ data class ResumenProyecto(
     val borrado: Long = 0,
     /** Está en el equipo pero no se pudo leer. */
     val ilegible: Boolean = false,
+    val genero: String = "",
+    val color: Int = 0,
+    val creado: Long = 0,
 )
 
 /**
@@ -94,6 +97,7 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             id = dir.name.substringBefore("__"), titulo = p.titulo, palabras = p.palabrasTotales, historias = p.historias.size,
             portada = p.portada.takeIf { it.isNotBlank() }?.let { File(dir, it) }?.takeIf { it.exists() },
             modificado = maxOf(p.modificado, File(dir, "proyecto.json").lastModified()), ejemplo = p.ejemplo, borrado = borrado,
+            genero = p.genero, color = p.colorPortada, creado = p.creado,
         )
     }.getOrNull()
 
@@ -112,8 +116,21 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         abrirRepo(Repositorio(repo.base, alcance, almacen))
     }
 
-    fun crear(titulo: String, abrirlo: Boolean = true): String {
-        val (p, textos) = proyectoVacio(titulo)
+    /** Cambia un proyecto cualquiera, esté abierto o no (título, portada, color). */
+    fun editar(id: String, cambio: (Repositorio) -> Unit) {
+        if (repo.base.name == id) { cambio(repo); repo.guardarAhora() } else {
+            val dir = File(carpeta, id)
+            if (!esProyecto(dir)) return
+            val r = Repositorio(dir, alcance, almacen)
+            if (r.ilegible) return
+            cambio(r)
+            r.guardarAhora()
+        }
+        _version.value++
+    }
+
+    fun crear(titulo: String, abrirlo: Boolean = true, genero: String = "", color: Int = 0): String {
+        val (p, textos) = proyectoVacio(titulo).let { (p0, t) -> p0.copy(genero = genero, colorPortada = color) to t }
         Repositorio(File(carpeta, p.id), alcance, almacen) { p to textos }.guardarAhora()
         if (abrirlo) abrir(p.id) else _version.value++
         return p.id
@@ -126,14 +143,16 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
         return id
     }
 
-    /** Va a la papelera de proyectos. Si era el abierto, se abre otro (o uno nuevo). */
-    fun eliminar(id: String) {
+    /** Va a la papelera de proyectos. Si era el abierto, se abre otro (o uno nuevo). Devuelve cómo deshacerlo. */
+    fun eliminar(id: String): () -> Unit {
         val dir = File(carpeta, id)
-        if (!dir.exists()) return
+        if (!dir.exists()) return {}
+        var relleno: String? = null
         val abierto = repo.base.name == id
         if (abierto) repo.guardarAhora()
         carpetaPapelera.mkdirs()
-        dir.renameTo(File(carpetaPapelera, "${id}__${System.currentTimeMillis()}"))
+        val borrado = File(carpetaPapelera, "${id}__${System.currentTimeMillis()}")
+        dir.renameTo(borrado)
         if (abierto) {
             val otro = lista().firstOrNull { !it.ilegible }?.id
             if (otro != null) {
@@ -142,10 +161,20 @@ class Biblioteca(private val raiz: File, private val alcance: CoroutineScope, va
             } else {
                 val (p, t) = proyectoVacio("Mi historia")
                 archivoUltimo.writeText(p.id)
+                relleno = p.id
                 abrirRepo(Repositorio(File(carpeta, p.id), alcance, almacen) { p to t })
             }
         }
         _version.value++
+        return {
+            if (borrado.exists() && !dir.exists() && borrado.renameTo(dir)) {
+                val vacio = relleno?.takeIf { it == repo.base.name && repo.actual.palabrasTotales == 0 && repo.actual.entidades.isEmpty() && repo.actual.capitulos.size <= 1 }
+                if (abierto) abrir(id)
+                // El proyecto en blanco que se puso en su lugar ya no hace falta.
+                if (vacio != null && abierto) File(carpeta, vacio).deleteRecursively()
+                _version.value++
+            }
+        }
     }
 
     fun papelera(): List<ResumenProyecto> =

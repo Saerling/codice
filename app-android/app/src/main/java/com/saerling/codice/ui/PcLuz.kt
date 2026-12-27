@@ -51,12 +51,37 @@ private fun segundos(): State<Float> = produceState(0f) {
     }
 }
 
-/** Tarjeta oscura con hilos de luz de vela que se mecen. */
+/** Fase de los hilos: se mecen unos segundos al entrar o cuando llega el ratón y se van deteniendo. Quietos no gastan nada. */
+@Composable
+private fun mecer(origen: MutableInteractionSource): State<Float> {
+    val fase = remember { mutableFloatStateOf(0f) }
+    val encima by origen.collectIsHoveredAsState()
+    var impulso by remember { mutableIntStateOf(0) }
+    LaunchedEffect(encima) { if (encima) impulso++ }
+    LaunchedEffect(impulso) {
+        val dura = if (impulso == 0) 5f else 3.5f
+        val inicio = withFrameNanos { it }
+        var antes = inicio
+        while (true) {
+            val ahora = withFrameNanos { it }
+            val s = (ahora - inicio) / 1_000_000_000f
+            if (s >= dura) break
+            val k = 1f - s / dura
+            fase.floatValue += (ahora - antes) / 1_000_000_000f * 1.8f * minOf(1f, s / 0.5f) * k * (2f - k)
+            antes = ahora
+            kotlinx.coroutines.delay(28)
+        }
+    }
+    return fase
+}
+
+/** Tarjeta oscura con hilos de luz de vela que se mecen un momento. */
 @Composable
 fun TarjetaLuz(modifier: Modifier = Modifier, contenido: @Composable BoxScope.() -> Unit) {
-    val t = segundos()
+    val origen = remember { MutableInteractionSource() }
+    val t = mecer(origen)
     Box(
-        modifier.clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF2A1A0E), Color(0xFF120A05)))),
+        modifier.hoverable(origen).clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF2A1A0E), Color(0xFF120A05)))),
     ) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
@@ -184,9 +209,12 @@ fun DiasDeLaSemana(dias: Map<String, Int>, hoy: LocalDate) {
 /** Borde de luz cálida alrededor de la ventana en el modo foco. No recibe clics. */
 @Composable
 fun BordeDeFoco() {
-    val t = segundos()
+    // Se enciende al entrar y se queda quieto: mientras se escribe no gasta nada.
+    var dentro by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { dentro = true }
+    val luz by animateFloatAsState(if (dentro) 1f else 0f, spring(1f, 60f), label = "foco")
     Canvas(Modifier.fillMaxSize()) {
-        val fuerza = 0.28f + 0.08f * sin(t.value * 0.9f)
+        val fuerza = 0.3f * luz
         val calido = Color(0xFFFF8A2A).copy(alpha = fuerza)
         val g = 90.dp.toPx()
         drawRect(Brush.verticalGradient(listOf(calido, Color.Transparent), 0f, g), size = androidx.compose.ui.geometry.Size(size.width, g))
