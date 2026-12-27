@@ -1,0 +1,8 @@
+{
+  "repo": "litert-community/gemma-4-E4B-it-litert-lm",
+  "archivo": "gemma-4-E4B-it.litertlm",
+  "rev": "b36a48015f01c40eb6f973fc4dd3b7e67d1f734e",
+  "tam": 3486040064,
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "commit": "5c54ebf9c4002dd690598fe2edf1094594de46f7"
+}
