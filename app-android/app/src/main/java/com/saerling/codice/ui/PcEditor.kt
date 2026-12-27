@@ -523,7 +523,9 @@ internal fun BarraPc(
     var menu by remember { mutableStateOf(false) }
     var letra by remember { mutableStateOf(false) }
     @Composable fun raya() = Box(Modifier.padding(horizontal = 5.dp).size(1.dp, 22.dp).background(p.linea))
-    Box(Modifier.fillMaxWidth().sinFoco().padding(top = 2.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().sinFoco().padding(top = 2.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+        // Si no cabe entera se quitan letreros, nunca botones.
+        val corta = maxWidth < 600.dp
         Row(
             Modifier.shadow(8.dp, CircleShape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000)).clip(CircleShape).background(p.vidrio).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -533,10 +535,10 @@ internal fun BarraPc(
             raya()
             Pista("Negrita", "Ctrl B") { TeclaPc("N", negrita = true, alPulsar = alNegrita) }
             Pista("Cursiva", "Ctrl I") { TeclaPc("C", cursiva = true, alPulsar = alCursiva) }
-            Pista("Raya de diálogo", "Ctrl Mayús -") { TeclaPc("— Diálogo", alPulsar = alRaya) }
+            Pista("Raya de diálogo", "Ctrl Mayús -") { TeclaPc(if (corta) "—" else "— Diálogo", alPulsar = alRaya) }
             raya()
             Box {
-                TeclaPc("Insertar", icono = Iconos.mas, activa = menu) { menu = true }
+                TeclaPc(if (corta) "" else "Insertar", icono = Iconos.mas, activa = menu, descripcion = if (corta) "Insertar" else null) { menu = true }
                 DropdownMenu(menu, { menu = false }) { FilasDeMenu(insertar) { menu = false } }
             }
             Pista("Buscar y reemplazar", "Ctrl F") { TeclaPc(icono = Iconos.buscar, descripcion = "Buscar y reemplazar", activa = buscando, alPulsar = alBuscar) }

@@ -196,7 +196,7 @@ fun PantallaManuscrito(nav: Navegador) {
                 Boton("Nuevo capítulo", Modifier.padding(top = 10.dp), principal = true, icono = Iconos.mas) { nuevoCapitulo() }
                 Tarjeta(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                        listOf("Palabras" to miles(palabras), "Capítulos" to "${capitulos.size}", "Finales" to "${capitulos.count { c -> c.escenas.isNotEmpty() && c.escenas.all { it.estado == EstadoEscena.FINAL } }} ${t("de")} ${capitulos.size}", "Tiempo de lectura" to "${(palabras / 230).coerceAtLeast(1)} min").forEach { (de, cifra) ->
+                        listOf("Palabras" to miles(palabras), "Capítulos" to "${capitulos.size}", "Finales" to "${capitulos.count { c -> c.escenas.isNotEmpty() && c.escenas.all { it.estado == EstadoEscena.FINAL } }} ${t("de")} ${capitulos.size}", "Tiempo de lectura" to if (palabras == 0) "—" else "${(palabras / 230).coerceAtLeast(1)} min").forEach { (de, cifra) ->
                             Column { Text(de, style = Tipo.pequeno, color = p.texto2); Text(cifra, style = Tipo.subtitulo, color = p.texto, traducir = false) }
                         }
                     }
@@ -365,20 +365,21 @@ private fun TarjetaCapitulo(n: Int, c: Capitulo, mayor: Int, asa: Modifier, desp
     val p = nord
     val palabras = c.escenas.sumOf { it.palabras }
     ConMenu(opciones, Modifier.padding(vertical = 5.dp)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.tarjeta)) {
+        androidx.compose.foundation.layout.BoxWithConstraints { val angosta = maxWidth < 620.dp; Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.tarjeta)) {
             Row(Modifier.fillMaxWidth().clickable(onClick = alPulsar).height(64.dp).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Asa(asa)
                 Row(Modifier.weight(1f).padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextoPropio("$n. ${c.titulo}", style = Tipo.subtitulo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (desplegado != null) Icon(if (desplegado) Iconos.arriba else Iconos.abajo, t(if (desplegado) "Cerrar" else "Ver sus partes"), tint = p.texto2, modifier = Modifier.padding(start = 10.dp).size(16.dp))
                 }
-                Barra(if (mayor == 0) 0f else palabras.toFloat() / mayor, Modifier.width(120.dp))
+                // En una ventana angosta el título importa más que la barra.
+                if (!angosta) Barra(if (mayor == 0) 0f else palabras.toFloat() / mayor, Modifier.width(120.dp))
                 Text(if (palabras > 0) cuantos(palabras, "palabra", "palabras") else t("Sin texto"), style = Tipo.pequeno, color = p.texto2, traducir = false, maxLines = 1, modifier = Modifier.padding(start = 12.dp).width(108.dp))
                 Box(Modifier.width(96.dp), contentAlignment = Alignment.Center) { EstadoConMenu(estadoDe(c), alEstado) }
                 PuntosDe(opciones)
             }
             debajo()
-        }
+        } }
     }
 }
 

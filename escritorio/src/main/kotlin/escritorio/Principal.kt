@@ -186,7 +186,7 @@ fun main(args: Array<String>) {
                     TemaCodice(prefs.tema) {
                         AvisoFlotante()
                         AvisoConAccion()
-                        if (v.ayuda) AyudaAtajos { v.ayuda = false }
+                        androidx.compose.animation.AnimatedVisibility(v.ayuda, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) { AyudaAtajos { v.ayuda = false } }
                     }
                 }
             }

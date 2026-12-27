@@ -53,6 +53,15 @@ fun lomoDe(id: String, color: Int): Pair<Color, Color> = LOMOS[if (color in 1..L
 fun Libro(rotulo: String, tono: Pair<Color, Color>, ancho: Dp, alto: Dp, modifier: Modifier = Modifier, foto: File? = null, estilo: TextStyle = Tipo.subtitulo, centrado: Boolean = false) {
     val forma = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = ancho * 0.11f, bottomEnd = ancho * 0.11f)
     val canto = (ancho.value * 0.045f).coerceIn(2f, 6f).dp
+    // La palabra más larga manda en el tamaño: así ninguna se parte por la mitad en la tapa.
+    val regla = androidx.compose.ui.text.rememberTextMeasurer()
+    val densidad = androidx.compose.ui.platform.LocalDensity.current
+    val letra = remember(rotulo, estilo, ancho, densidad) {
+        val mayor = rotulo.split(Regex("\\s+")).maxOfOrNull { regla.measure(it, estilo, softWrap = false).size.width } ?: 0
+        val cabe = with(densidad) { (ancho * 0.84f - 7.dp).toPx() }
+        val k = if (centrado || mayor <= cabe) 1f else (cabe / mayor).coerceAtLeast(0.55f)
+        if (k == 1f) estilo else estilo.copy(fontSize = estilo.fontSize * k, lineHeight = if (estilo.lineHeight.isSp) estilo.lineHeight * k else estilo.lineHeight)
+    }
     Box(
         modifier.size(ancho, alto).drawBehind {
             val c = canto.toPx()
@@ -71,7 +80,7 @@ fun Libro(rotulo: String, tono: Pair<Color, Color>, ancho: Dp, alto: Dp, modifie
             },
         )
         if (foto == null) TextoPropio(
-            rotulo, style = estilo, color = Color(0xFFFFF6E4), maxLines = 4,
+            rotulo, style = letra, color = Color(0xFFFFF6E4), maxLines = 4,
             modifier = if (centrado) Modifier.align(Alignment.Center).padding(start = ancho * 0.07f) else Modifier.align(Alignment.BottomStart).padding(start = ancho * 0.16f, end = 6.dp, bottom = 8.dp),
         )
     }
@@ -86,7 +95,7 @@ fun Libro(n: ResumenProyecto, ancho: Dp, alto: Dp, modifier: Modifier = Modifier
 fun Modifier.asoma(origen: MutableInteractionSource, cuanto: Dp = 3.dp): Modifier {
     val encima by origen.collectIsHoveredAsState()
     val sube by animateFloatAsState(if (encima) 1f else 0f, spring(0.72f, 420f), label = "asoma")
-    return hoverable(origen).graphicsLayer { translationY = -cuanto.toPx() * sube }
+    return aroSi(origen, 6.dp).hoverable(origen).graphicsLayer { translationY = -cuanto.toPx() * sube }
 }
 
 /** Borde a rayas: aquí se puede poner algo nuevo. */

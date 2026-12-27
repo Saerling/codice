@@ -317,9 +317,9 @@ private fun RetoAMedida(alCerrar: () -> Unit, alGuardar: (com.saerling.codice.da
             }
         },
         confirmButton = {
-            TextButton(enabled = meta > 0, onClick = {
+            Confirmar("Empezar", meta > 0) {
                 alGuardar(com.saerling.codice.datos.Reto(com.saerling.codice.util.Texto.nuevoId(), nombre.trim().ifBlank { "${miles(meta)} ${t("palabras")}" }, inicio.toString(), fin.toString(), meta, palabraDia))
-            }) { Text("Empezar", color = if (meta > 0) p.acento else p.tenue) }
+            }
         },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )

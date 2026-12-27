@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalDensity
@@ -178,8 +179,24 @@ fun Modifier.toque(papel: Role = Role.Button, habilitado: Boolean = true, alPuls
         drawContent()
         if (realce > 0f) drawRoundRect(p.acento, alpha = realce, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())))
         // Solo con teclado: el aro dice cuál está elegido.
-        if (enfocado && teclado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
+        if (enfocado && teclado) aro(p.acento)
     }
+}
+
+/** El aro del teclado: va por fuera, con aire, para que se vea también en los botones negros. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.aro(color: Color, radio: Float = 28.dp.toPx()) {
+    val f = if (ES_PC) 3.dp.toPx() else 0f
+    drawRoundRect(color, Offset(-f, -f), androidx.compose.ui.geometry.Size(size.width + 2 * f, size.height + 2 * f), CornerRadius(minOf(size.height / 2, radio) + f), style = Stroke(2.dp.toPx()))
+}
+
+/** El mismo aro para lo que se toca sin [toque]: tapas, carpetas y retratos. Va antes del recorte. */
+@Composable
+fun Modifier.aroSi(origen: MutableInteractionSource, radio: Dp): Modifier {
+    if (!ES_PC) return this
+    val enfocado by origen.collectIsFocusedAsState()
+    if (!enfocado || LocalInputModeManager.current.inputMode != InputMode.Keyboard) return this
+    val color = nord.acento
+    return drawWithContent { drawContent(); aro(color, radio.toPx()) }
 }
 
 /** Píldora. La principal va llena y al revés: una por pantalla. */
@@ -247,6 +264,16 @@ fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).onGloballyPositioned { plegado?.fuera = it.positionInRoot().y + it.size.height * 0.8f < plegado?.borde ?: 0f }) {
         // En los paneles angostos de la tablet (sin título plegado) los botones van arriba y el título solo, para que no se parta.
         val arriba = volver != null || plegado == null
+        // En el PC la flecha, el título y los botones van en una sola línea, como en Ajustes y en Relaciones.
+        if (ES_PC && volver != null && plegado != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BotonIcono(Iconos.atras, if (textoVolver == "Atrás") t("Volver") else "${t("Volver")}: ${t(textoVolver)}", alPulsar = volver)
+                Text(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(start = 16.dp, end = 12.dp).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
+            }
+            if (detalle.isNotEmpty()) Text(detalle, style = Tipo.pequeno, color = p.texto2, traducir = false)
+            return@Column
+        }
         if (arriba) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (volver != null) BotonIcono(Iconos.atras, if (textoVolver == "Atrás") t("Volver") else "${t("Volver")}: ${t(textoVolver)}", alPulsar = volver)
             Spacer(Modifier.weight(1f))
@@ -367,7 +394,8 @@ fun Campo(
     val propio = remember { FocusRequester() }
     val aqui = foco ?: propio
     // En el PC se puede escribir de una vez y con lo de antes seleccionado: teclear lo reemplaza.
-    var interno by remember { mutableStateOf(TextFieldValue(valor, if (alEntrar) TextRange(0, valor.length) else TextRange(valor.length))) }
+    var interno by remember { mutableStateOf(TextFieldValue(valor, if (alEntrar) TextRange(0, valor.length) else TextRange(if (ES_PC && unaLinea) 0 else valor.length))) }
+    var dentro by remember { mutableStateOf(false) }
     if (interno.text != valor) interno = interno.copy(text = valor, selection = TextRange(interno.selection.start.coerceAtMost(valor.length), interno.selection.end.coerceAtMost(valor.length)))
     if (ES_PC && alEntrar) LaunchedEffect(Unit) { runCatching { aqui.requestFocus() } }
     Row(
@@ -394,7 +422,12 @@ fun Campo(
                 cursorBrush = SolidColor(p.acento),
                 keyboardOptions = if (alTerminar == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { alTerminar?.invoke() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(aqui).onPreviewKeyEvent { e ->
+                // En el PC, un texto más largo que su casilla se ve desde el principio; al entrar, el cursor va al final.
+                modifier = Modifier.fillMaxWidth().focusRequester(aqui).then(if (!ES_PC || !unaLinea) Modifier else Modifier.onFocusChanged {
+                    if (it.isFocused == dentro) return@onFocusChanged
+                    dentro = it.isFocused
+                    if (!dentro) interno = interno.copy(selection = TextRange.Zero) else if (interno.selection == TextRange.Zero) interno = interno.copy(selection = TextRange(interno.text.length))
+                }).onPreviewKeyEvent { e ->
                     if (alEnter == null || e.type != KeyEventType.KeyDown || (e.key != Key.Enter && e.key != Key.NumPadEnter)) false
                     else if (!e.isShiftPressed) { alEnter(); true }
                     else if (!ES_PC || unaLinea) false
@@ -482,7 +515,7 @@ fun DialogoTexto(titulo: String, inicial: String, alCerrar: () -> Unit, marcador
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
         text = { Campo(t, { t = it }, marcador, Modifier.fillMaxWidth(), unaLinea = !varias, alEntrar = true, alEnter = if (varias) null else ({ if (t.isNotBlank()) alGuardar(t.trim()) })) },
-        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) alGuardar(t.trim()) }) { Text("Guardar", color = p.acento) } },
+        confirmButton = { Confirmar("Guardar", t.isNotBlank()) { alGuardar(t.trim()) } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )
 }
@@ -495,7 +528,7 @@ fun DialogoConfirmar(titulo: String, texto: String, boton: String, alCerrar: () 
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
         text = { Text(texto, style = Tipo.cuerpo, color = p.texto2) },
-        confirmButton = { TextButton(onClick = { alConfirmar(); alCerrar() }) { Text(boton, color = if (peligroso) p.rojo else p.acento) } },
+        confirmButton = { Confirmar(boton, peligroso = peligroso) { alConfirmar(); alCerrar() } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )
 }

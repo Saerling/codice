@@ -91,6 +91,8 @@ val LocalIndice = androidx.compose.runtime.compositionLocalOf<Boolean?> { null }
 object Pc {
     /** La ventana da para el menú lateral y las columnas. */
     var ancho by mutableStateOf(false)
+    /** El menú cabe, pero con lo justo: las rejillas ponen una columna menos. */
+    var angosto by mutableStateOf(false)
     /** «Buscar o saltar a…» (Ctrl + K). */
     var saltar by mutableStateOf(false)
     /** La lista de capítulos al lado de la hoja: null sigue al ancho de la ventana; su botón la fija. */
@@ -118,7 +120,7 @@ private fun FilaMenu(texto: String, icono: ImageVector?, activo: Boolean, atajo:
     // La sección abierta es una hoja clara con sombra; el negro queda solo para «Crear».
     val forma = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().then(if (activo) Modifier.shadow(3.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)) else Modifier).clip(forma).background(if (activo) p.solido else Color.Transparent)
+        Modifier.fillMaxWidth().then(if (activo) Modifier.shadow(3.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)) else Modifier).clip(forma).background(if (!activo) Color.Transparent else if (p.claro) p.solido else lerp(p.solido, p.texto, 0.13f))
             .clickable(onClick = alPulsar).height(40.dp).padding(start = 11.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -141,7 +143,7 @@ private fun seguirEscribiendo(a: com.saerling.codice.CodiceApp, nav: Navegador, 
 }
 
 @Composable
-fun MenuLateral(nav: Navegador) {
+fun MenuLateral(nav: Navegador, estante: Boolean = true) {
     val a = app()
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
@@ -151,12 +153,12 @@ fun MenuLateral(nav: Navegador) {
     val mundo = r == Ruta.Mundo || r is Ruta.ListaMundo || r is Ruta.Ficha || r == Ruta.LineaTiempo || r == Ruta.Estaturas || r == Ruta.Reparto || r == Ruta.Plantillas
     var novelas by remember { mutableStateOf(false) }
     var crear by remember { mutableStateOf(false) }
-    Row(Modifier.width(ANCHO_MENU).fillMaxHeight()) {
-        Column(
+    Row(Modifier.width(if (estante) ANCHO_MENU else ANCHO_MENU - 73.dp).fillMaxHeight()) {
+        if (estante) Column(
             Modifier.width(72.dp).fillMaxHeight().background(p.tarjeta).verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) { Estante(nav) }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        if (estante) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Column(Modifier.weight(1f).fillMaxHeight().background(p.tarjeta).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Box {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { novelas = true }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -612,7 +614,9 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int, alVer: (S
                                 }
                             },
                     ) {
-                        if (hojas.isEmpty()) Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.align(Alignment.Center))
+                        if (hojas.isEmpty()) Box(Modifier.fillMaxWidth(0.5f).fillMaxHeight().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+                            Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue)
+                        }
                         else AnimatedContent(
                             actual, Modifier.fillMaxSize(), label = "pagina",
                             transitionSpec = {

@@ -393,7 +393,7 @@ private fun DibujoArbol(pr: Proyecto, arbol: Genealogia.Arbol, abrir: (String) -
         arbol.lugar.forEach { (id, sitio) ->
             val e = pr.entidad(id) ?: return@forEach
             Column(
-                Modifier.offset(margen + ancho * sitio.first + aire / 2, margen + (alto + hueco) * sitio.second).size(ancho - aire, alto).clip(RoundedCornerShape(18.dp)).background(p.solido).clickable { abrir(id) }.padding(6.dp),
+                Modifier.offset(margen + ancho * sitio.first + aire / 2, margen + (alto + hueco) * sitio.second).size(ancho - aire, alto).clip(RoundedCornerShape(18.dp)).background(if (p.claro) p.solido else androidx.compose.ui.graphics.lerp(p.solido, p.texto, 0.08f)).clickable { abrir(id) }.padding(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 if (pc) Retrato(e, 72.dp) else MiniaturaFicha(pr, e, 42.dp)

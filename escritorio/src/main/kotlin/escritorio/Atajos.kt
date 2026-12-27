@@ -125,14 +125,16 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
 @Composable
 fun AyudaAtajos(alCerrar: () -> Unit) {
     val p = nord
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, null, onClick = alCerrar), contentAlignment = Alignment.Center) {
+    // Con ancho de sobra va en dos columnas: cabe entera, sin tener que bajar.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, null, onClick = alCerrar), contentAlignment = Alignment.Center) {
+        val dos = maxWidth >= 860.dp
         Column(
-            Modifier.padding(24.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(28.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(28.dp))
+            Modifier.padding(24.dp).widthIn(max = if (dos) 940.dp else 560.dp).clip(RoundedCornerShape(28.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(28.dp))
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             
         ) {
             Text(t("Atajos de teclado"), style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(bottom = 6.dp))
-            ListaDeAtajos()
+            ListaDeAtajos(dos)
             Text(t("También puedes soltar archivos sobre la ventana y volver con el botón lateral del ratón."), style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp))
         }
     }

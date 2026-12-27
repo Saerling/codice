@@ -214,8 +214,9 @@ fun DialogoSubir() {
                             }
                         }
                     }
-                    if (pr.historias.size > 1 && Subida.archivos.any { it.clase == Clase.CAPITULOS }) Fila {
-                        pr.historias.forEach { h -> Chip((if (h.au) "AU · " else "") + h.titulo, elegido(h.id == pr.historia?.id), traducir = false) { a.repo.elegirHistoria(h.id) } }
+                    if (pr.historias.size > 1 && Subida.archivos.any { it.clase == Clase.CAPITULOS }) {
+                        Etiqueta("Historia", Modifier.padding(top = 10.dp, bottom = 4.dp))
+                        Fila { pr.historias.forEach { h -> Chip((if (h.au) "AU · " else "") + h.titulo, elegido(h.id == pr.historia?.id), traducir = false) { a.repo.elegirHistoria(h.id) } } }
                     }
                     Subida.archivos.forEach { s ->
                         Spacer(Modifier.height(10.dp))
@@ -241,13 +242,15 @@ fun DialogoSubir() {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Boton(if (Subida.archivos.isEmpty()) "Elegir archivos" else "Añadir más", icono = Iconos.importar) { elegir() }
+                    val foco = androidx.compose.ui.platform.LocalFocusManager.current
+                    // Suelta el foco: con los archivos ya puestos, Enter es «Subir», no volver a elegir.
+                    Boton(if (Subida.archivos.isEmpty()) "Elegir archivos" else "Añadir más", icono = Iconos.importar) { foco.clearFocus(); elegir() }
                 }
             }
         },
         confirmButton = {
-            if (Subida.resumen != null) TextButton(onClick = { Subida.abierta = false }) { Text("Listo", color = p.acento) }
-            else if (!ocupada && Subida.archivos.any { it.clase != Clase.OTRO }) TextButton(onClick = {
+            if (Subida.resumen != null) Confirmar("Listo") { Subida.abierta = false }
+            else if (!ocupada && Subida.archivos.any { it.clase != Clase.OTRO }) Confirmar("Subir") {
                 val lista = Subida.archivos
                 Subida.avance = "Leyendo…"
                 Subida.parar = false
@@ -255,7 +258,7 @@ fun DialogoSubir() {
                     val r = runCatching { subir(a, lista) }.getOrElse { "No se pudo: ${it.message}" }
                     withContext(Dispatchers.Main) { Subida.archivos = emptyList(); Subida.resumen = r; Subida.avance = null }
                 }
-            }) { Text("Subir", color = p.acento) }
+            }
         },
         dismissButton = { if (!ocupada && Subida.resumen == null) TextButton(onClick = { Subida.abierta = false }) { Text("Cancelar", color = p.tenue) } },
     )

@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.CodiceApp
 
@@ -249,16 +250,22 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
         val alto = maxHeight
-        val pc = ES_PC && ancho >= 1130.dp
-        SideEffect { Pc.ancho = pc }
+        // El menú lateral aguanta hasta 980 dp (un portátil a 130 %): ahí cede el estante, que también está en «Tus novelas» y en Inicio.
+        val pc = ES_PC && ancho >= 980.dp
+        val estante = ancho >= 1130.dp
+        val anchoMenu = if (estante) ANCHO_MENU else ANCHO_MENU - 73.dp
+        SideEffect { Pc.ancho = pc; Pc.angosto = ancho < 1200.dp }
         val menu = pc && !EditorAbierto.enFoco
-        val util = if (menu) ancho - ANCHO_MENU else ancho
+        val util = if (menu) ancho - anchoMenu else ancho
         val tablet = util >= 840.dp
         FondoLuz()
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
         Row(Modifier.fillMaxSize()) {
-        if (menu) MenuLateral(nav)
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        if (menu) MenuLateral(nav, estante)
+        // Al cambiar de novela la pantalla nueva aparece, no salta.
+        val entra = remember { androidx.compose.animation.core.Animatable(if (ES_PC && !enPortada) 0.4f else 1f) }
+        LaunchedEffect(Unit) { if (entra.value < 1f) entra.animateTo(1f, tween(200)) }
+        Box(Modifier.weight(1f).fillMaxHeight().then(if (entra.value < 1f) Modifier.alpha(entra.value) else Modifier)) {
         CompositionLocalProvider(LocalTitulo provides titulo) {
             AnimatedContent(
                 nav.actual to nav.pila.size, Modifier.fillMaxSize().statusBarsPadding(), label = "pantalla", contentKey = { if (tablet && it.first is Ruta.Editor) "tres" else if (pc && (it.first is Ruta.ListaMundo || it.first is Ruta.Ficha)) "columnas" else it.first },
@@ -281,7 +288,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
             // En el PC, una franja de lado a lado: lo que sube pasa por debajo y no queda nada a medio tapar.
             // Lleva la misma luz del fondo, puesta en su sitio, así que parece el fondo mismo.
             Box(Modifier.fillMaxWidth().height(52.dp).clipToBounds()) {
-                val corrido = if (menu) ANCHO_MENU else 0.dp
+                val corrido = if (menu) anchoMenu else 0.dp
                 Box(Modifier.layout { m, c -> val f = m.measure(Constraints.fixed(ancho.roundToPx(), alto.roundToPx())); layout(c.maxWidth, c.maxHeight) { f.place(-corrido.roundToPx(), 0) } }.luz())
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(p.linea))
             }
@@ -304,7 +311,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
         }
         }
         if (ES_PC && EditorAbierto.enFoco && nav.actual is Ruta.Editor) BordeDeFoco()
-        if (Pc.saltar) SaltoRapido(nav)
+        if (ES_PC) androidx.compose.animation.AnimatedVisibility(Pc.saltar, enter = androidx.compose.animation.EnterTransition.None, exit = fadeOut(tween(130))) { SaltoRapido(nav) }
         if (ES_PC) FormulariosDeCrear(nav)
         if (!pc && nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
             Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))
