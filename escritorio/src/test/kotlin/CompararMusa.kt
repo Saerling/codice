@@ -62,69 +62,71 @@ private class PorHttp(private val base: String) : GeneradorTexto {
     }
 }
 
-fun main() = runBlocking {
-    val etiqueta = System.getenv("ETIQUETA")
-    val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val motor = System.getenv("LLAMA")?.takeIf { it.isNotBlank() }?.let { PorHttp(it) } ?: MotorLocal(Context()).also {
-        val t = System.nanoTime()
-        it.cargar(File(System.getenv("MODELO")), gpu = false, maxTokens = System.getenv("CONTEXTO")?.toIntOrNull() ?: 8192)
-        println("carga: ${it.estado.value} en ${(System.nanoTime() - t) / 1_000_000_000} s")
-        check(it.listo)
-    }
-    val prompts = Prompts { File("../app-android/app/src/main/assets/prompts/$it").readText() }
-    val salida = ArrayList<Map<String, Any?>>()
+object CompararMusa {
+    @JvmStatic fun main(args: Array<String>): Unit = runBlocking {
+        val etiqueta = System.getenv("ETIQUETA")
+        val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val motor = System.getenv("LLAMA")?.takeIf { it.isNotBlank() }?.let { PorHttp(it) } ?: MotorLocal(Context()).also {
+            val t = System.nanoTime()
+            it.cargar(File(System.getenv("MODELO")), gpu = false, maxTokens = System.getenv("CONTEXTO")?.toIntOrNull() ?: 8192)
+            println("carga: ${it.estado.value} en ${(System.nanoTime() - t) / 1_000_000_000} s")
+            check(it.listo)
+        }
+        val prompts = Prompts { File("../app-android/app/src/main/assets/prompts/$it").readText() }
+        val salida = ArrayList<Map<String, Any?>>()
 
-    suspend fun prueba(nombre: String, vuelta: Int, bloque: suspend (Repositorio, Musa) -> Any?) {
-        val dir = Files.createTempDirectory("musa").toFile()
-        val repo = Repositorio(dir, alcance).also { NovelaPrueba.poner(it) }
-        val c = Cronometro(motor)
-        val r = runCatching { bloque(repo, Musa(repo, c, prompts)) }
-        val seg = c.llamadas.sumOf { it.decimal("seg") }
-        println("[$etiqueta] $nombre #$vuelta ${"%.0f".format(seg)} s · ${r.exceptionOrNull() ?: r.getOrNull().toString().take(300)}")
-        salida.add(mapOf("prueba" to nombre, "vuelta" to vuelta, "seg" to seg, "resultado" to r.getOrNull(), "error" to r.exceptionOrNull()?.toString(), "llamadas" to c.llamadas))
-        File(System.getenv("SALIDA")).writeText(Json.stringify(mapOf("etiqueta" to etiqueta, "pruebas" to salida)))
-        dir.deleteRecursively()
-    }
+        suspend fun prueba(nombre: String, vuelta: Int, bloque: suspend (Repositorio, Musa) -> Any?) {
+            val dir = Files.createTempDirectory("musa").toFile()
+            val repo = Repositorio(dir, alcance).also { NovelaPrueba.poner(it) }
+            val c = Cronometro(motor)
+            val r = runCatching { bloque(repo, Musa(repo, c, prompts)) }
+            val seg = c.llamadas.sumOf { it.decimal("seg") }
+            println("[$etiqueta] $nombre #$vuelta ${"%.0f".format(seg)} s · ${r.exceptionOrNull() ?: r.getOrNull().toString().take(300)}")
+            salida.add(mapOf("prueba" to nombre, "vuelta" to vuelta, "seg" to seg, "resultado" to r.getOrNull(), "error" to r.exceptionOrNull()?.toString(), "llamadas" to c.llamadas))
+            File(System.getenv("SALIDA")).writeText(Json.stringify(mapOf("etiqueta" to etiqueta, "pruebas" to salida)))
+            dir.deleteRecursively()
+        }
 
-    for (v in 1..(System.getenv("VUELTAS")?.toIntOrNull() ?: 1)) {
-        prueba("revisar", v) { r, m ->
-            val x = m.revisarEscena("n4")
-            mapOf(
-                "sinopsis" to x.sinopsis, "hechos" to r.actual.hechos.filter { it.escenaId == "n4" }.map { "${r.actual.entidad(it.entidadId)?.nombre}: ${it.texto}" },
-                "nuevas" to r.actual.entidades.filter { it.propuesta }.map { "${it.nombre} (${it.tipo.etiqueta}): ${it.descripcion}" },
-                "avisos" to r.actual.avisos.map { mapOf("tipo" to it.tipo.name, "mensaje" to it.mensaje, "pregunta" to it.pregunta, "citas" to it.citas) },
-            )
-        }
-        prueba("revisar-limpia", v) { r, m -> m.revisarEscena("n2"); r.actual.avisos.map { "${it.tipo.name}: ${it.mensaje}" } }
-        prueba("organizar", v) { _, m ->
-            val l = ArrayList<MundoImportado>()
-            m.organizar(NovelaPrueba.APUNTES, "apuntes.txt") { l.add(it) }
-            l.flatMap { it.fichas }.map { f -> mapOf("nombre" to f.nombre, "tipo" to f.tipo.name, "descripcion" to f.descripcion, "campos" to f.campos.map { "${it.first}: ${it.second}" }, "reglas" to f.reglas) }
-        }
-        prueba("lector", v) { r, m -> m.lectorBeta("n3"); r.actual.avisos.map { it.mensaje } }
-        prueba("realismo", v) { r, m ->
-            r.actualizar { p -> p.copy(capitulos = p.capitulos + Capitulo("c5", "El camino", escenas = listOf(Escena("n5", "El camino")))) }
-            r.guardarTexto("n5", NovelaPrueba.CAMINO)
-            m.realismo("n5"); r.actual.avisos.map { it.mensaje }
-        }
-        prueba("dialogos", v) { r, m ->
-            val n = m.atribuirDialogos("n2")
-            mapOf("asignados" to n, "quien" to r.actual.escena("n2")!!.dialogos.map { (k, e) -> "$k → ${r.actual.entidad(e)?.nombre}" })
-        }
-        NovelaPrueba.PREGUNTAS.forEach { (clave, taller, q) ->
-            prueba(clave, v) { r, m ->
-                r.actualizar { p -> p.copy(ajustes = p.ajustes.copy(modoTaller = taller)) }
-                m.preguntar(q)
-                m.chat.value.last().let { mapOf("pregunta" to q, "respuesta" to it.texto, "citas" to it.citas, "herramientas" to it.herramientas) }
+        for (v in 1..(System.getenv("VUELTAS")?.toIntOrNull() ?: 1)) {
+            prueba("revisar", v) { r, m ->
+                val x = m.revisarEscena("n4")
+                mapOf(
+                    "sinopsis" to x.sinopsis, "hechos" to r.actual.hechos.filter { it.escenaId == "n4" }.map { "${r.actual.entidad(it.entidadId)?.nombre}: ${it.texto}" },
+                    "nuevas" to r.actual.entidades.filter { it.propuesta }.map { "${it.nombre} (${it.tipo.etiqueta}): ${it.descripcion}" },
+                    "avisos" to r.actual.avisos.map { mapOf("tipo" to it.tipo.name, "mensaje" to it.mensaje, "pregunta" to it.pregunta, "citas" to it.citas) },
+                )
             }
+            prueba("revisar-limpia", v) { r, m -> m.revisarEscena("n2"); r.actual.avisos.map { "${it.tipo.name}: ${it.mensaje}" } }
+            prueba("organizar", v) { _, m ->
+                val l = ArrayList<MundoImportado>()
+                m.organizar(NovelaPrueba.APUNTES, "apuntes.txt") { l.add(it) }
+                l.flatMap { it.fichas }.map { f -> mapOf("nombre" to f.nombre, "tipo" to f.tipo.name, "descripcion" to f.descripcion, "campos" to f.campos.map { "${it.first}: ${it.second}" }, "reglas" to f.reglas) }
+            }
+            prueba("lector", v) { r, m -> m.lectorBeta("n3"); r.actual.avisos.map { it.mensaje } }
+            prueba("realismo", v) { r, m ->
+                r.actualizar { p -> p.copy(capitulos = p.capitulos + Capitulo("c5", "El camino", escenas = listOf(Escena("n5", "El camino")))) }
+                r.guardarTexto("n5", NovelaPrueba.CAMINO)
+                m.realismo("n5"); r.actual.avisos.map { it.mensaje }
+            }
+            prueba("dialogos", v) { r, m ->
+                val n = m.atribuirDialogos("n2")
+                mapOf("asignados" to n, "quien" to r.actual.escena("n2")!!.dialogos.map { (k, e) -> "$k → ${r.actual.entidad(e)?.nombre}" })
+            }
+            NovelaPrueba.PREGUNTAS.forEach { (clave, taller, q) ->
+                prueba(clave, v) { r, m ->
+                    r.actualizar { p -> p.copy(ajustes = p.ajustes.copy(modoTaller = taller)) }
+                    m.preguntar(q)
+                    m.chat.value.last().let { mapOf("pregunta" to q, "respuesta" to it.texto, "citas" to it.citas, "herramientas" to it.herramientas) }
+                }
+            }
+            // Una conversación: la segunda pregunta solo se entiende con la primera.
+            prueba("hilo", v) { _, m -> m.preguntar("¿Quién es Tomás?"); m.preguntar("¿Y qué esconde?"); m.chat.value.map { it.texto } }
         }
-        // Una conversación: la segunda pregunta solo se entiende con la primera.
-        prueba("hilo", v) { _, m -> m.preguntar("¿Quién es Tomás?"); m.preguntar("¿Y qué esconde?"); m.chat.value.map { it.texto } }
+        val mem = File("/proc/self/status").readLines().filter { it.startsWith("VmHWM") || it.startsWith("RssAnon") }.joinToString(" ") { it.replace(Regex("\\s+"), " ") }
+        println("[$etiqueta] memoria $mem")
+        File(System.getenv("SALIDA")).writeText(Json.stringify(mapOf("etiqueta" to etiqueta, "memoria" to mem, "pruebas" to salida)))
+        kotlin.system.exitProcess(0)
     }
-    val mem = File("/proc/self/status").readLines().filter { it.startsWith("VmHWM") || it.startsWith("RssAnon") }.joinToString(" ") { it.replace(Regex("\\s+"), " ") }
-    println("[$etiqueta] memoria $mem")
-    File(System.getenv("SALIDA")).writeText(Json.stringify(mapOf("etiqueta" to etiqueta, "memoria" to mem, "pruebas" to salida)))
-    kotlin.system.exitProcess(0)
 }
 
 /** Una novela inventada para medir. En el capítulo 4 hay seis errores a propósito contra las fichas y las reglas. */
