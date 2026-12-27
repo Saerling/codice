@@ -188,7 +188,7 @@ class Musa(
         var avisos = 0
         if (leidas.isNotEmpty()) {
             val hechosDeAqui = p.hechos.filter { it.escenaId == escenaId && it.cita.isNotBlank() }
-            val lista = leidas.flatMap { (grupo, r) -> (r.objetos("lineas") + r.objetos("reglas") + r.objetos("huecos").map { it + ("choca" to "hueco") }).map { grupo to it } }.mapNotNull { (grupo, a) ->
+            val lista = leidas.flatMap { (grupo, r) -> (r.objetos("lineas") + r.objetos("reglas") + huecos(r)).map { grupo to it } }.mapNotNull { (grupo, a) ->
                 val hueco = Texto.normalizar(a.texto("choca")).trim() == "hueco"
                 // A veces pone en «huecos» lo que va contra una regla, y dice cuál.
                 val n = (a["n"] as? Number)?.toInt() ?: Regex("regla (\\d+)").find(Texto.normalizar(a.texto("mensaje")))?.groupValues?.get(1)?.toIntOrNull()
@@ -205,7 +205,7 @@ class Musa(
                     .replace(Regex("\\(?[Rr]egla (\\d+)\\)?")) { m -> m.groupValues[1].toIntOrNull()?.let { grupo.getOrNull(it - 1) }?.let { "regla «${it.texto.substringAfter(": ").trim('.')}»" } ?: "regla" }
                     .trim().ifBlank { linea?.let { "${it.texto}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
                 // Un choque señala una frase de la escena, y no «avisa» de que algo coincide o de que no se menciona.
-                val sostenido = if (dice.isBlank()) linea != null && a.texto("mensaje").isNotBlank() else estaEn(dice, texto) || (hueco && linea != null)
+                val sostenido = if (dice.isBlank()) a.texto("mensaje").isNotBlank() && (linea != null || propias(msg).count { it in Texto.normalizar(texto) } >= 2) else estaEn(dice, texto) || (hueco && linea != null)
                 if (!sostenido || msg.isBlank() || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
                 // El hecho de esta escena del que habla. Si ya dijiste que es a propósito, no se vuelve a avisar.
                 val suyos = if (dice.isBlank()) emptyList() else Texto.normalizar(dice).let { d -> hechosDeAqui.filter { h -> Texto.normalizar(h.cita).let { it in d || d in it } } }
@@ -239,6 +239,13 @@ class Musa(
 
     /** Una regla larguísima se revisa entera, en varias líneas. */
     private fun trozos(t: String): List<String> = if (t.isBlank()) emptyList() else Texto.partes(t.trim(), 400, 0).map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** El prompt no le dice al modelo qué lleva un hueco (con más explicación, el modelo pequeño se pierde): se lee como venga. */
+    private fun huecos(r: Map<String, Any?>): List<Map<String, Any?>> = r.lista("huecos").mapNotNull { h ->
+        val m = (h as? Map<*, *>)?.entries?.associate { "${it.key}" to it.value } ?: (h as? String)?.takeIf { it.isNotBlank() }?.let { mapOf("mensaje" to it) } ?: return@mapNotNull null
+        val msg = m.texto("mensaje").ifBlank { listOf("hueco", "texto", "descripcion", "pregunta").firstNotNullOfOrNull { k -> m.texto(k).takeIf { it.isNotBlank() } }.orEmpty() }
+        m + mapOf("mensaje" to msg, "choca" to "hueco")
+    }
 
     private class Linea(val texto: String, val cita: String, val regla: Boolean = false)
 

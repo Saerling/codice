@@ -14,7 +14,7 @@ Ve por los números de <canon>, en orden y sin saltarte ninguno, y después por 
 - "dice": la frase exacta de la escena sobre ese mismo tema: el color de los ojos, la edad, la mano que usa, cuántos años pasaron, a qué hora lo hace, si hace algo que no sabe hacer. Si la escena no toca ese tema, "".
 - "choca": "si" cuando no pueden ser verdad las dos cosas (otro color, otra cifra, otra mano, otra hora, hace lo que no sabía hacer); "quiza" cuando la historia podría explicarlo; "no" en todo lo demás.
 - "mensaje": solo si choca, el choque en una frase corta para el autor. "pregunta": solo si es "quiza".
-En "huecos", solo si la escena usa la magia de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío. Cada uno: {"dice":"la frase exacta de la escena","mensaje":"qué falta explicar"}.
+En "huecos", solo si la escena usa la magia de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío.
 Responde solo con este JSON:
 {"lineas":[{"n":1,"antes":"","dice":"","choca":"no"}],"reglas":[{"n":2,"antes":"","dice":"","choca":"no"}],"huecos":[]}
 </tarea>
