@@ -959,7 +959,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                 alNegrita = { marcar("**") }, alCursiva = { marcar("*") }, alRaya = { poner(envolver(valor, "—", ""), suelto = true) },
                 insertar = listOf(
                     Opcion("Comillas «»", Iconos.cita) { poner(alternarComillas(valor), suelto = true) },
-                    Opcion("Corte de escena ⁂", Iconos.lineas) { poner(envolver(valor, "\n* * *\n", ""), suelto = true) },
+                    Opcion("Corte de escena ⁂", Iconos.lineas) { poner(ponerCorte(valor), suelto = true) },
                     Opcion("Párrafo nuevo", Iconos.pagina, "Intro") { poner(envolver(valor, "\n", ""), suelto = true) },
                     Opcion("Imagen", Iconos.imagen) { insertarImagen() },
                     Opcion("Nota al margen", Iconos.nota) { nuevaNota() },
@@ -1228,6 +1228,13 @@ private fun envolver(v: TextFieldValue, antes: String, despues: String): TextFie
     val nuevo = v.text.substring(0, ini) + antes + sel + despues + v.text.substring(fin)
     val cursor = if (sel.isEmpty()) ini + antes.length else ini + antes.length + sel.length + despues.length
     return TextFieldValue(nuevo, TextRange(cursor))
+}
+
+/** El corte en su propio renglón, sin dejar otro vacío a un solo lado. */
+private fun ponerCorte(v: TextFieldValue): TextFieldValue {
+    val x = v.selection.max; val s = v.text
+    val puesto = (if (x == 0 || s[x - 1] == '\n') "" else "\n") + "* * *" + if (x < s.length && s[x] == '\n') "" else "\n"
+    return TextFieldValue(s.substring(0, x) + puesto + s.substring(x), TextRange(x + puesto.length + if (puesto.endsWith("\n")) 0 else 1))
 }
 
 private fun insertar(v: TextFieldValue, texto: String) = envolver(v, texto, "")

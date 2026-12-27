@@ -629,7 +629,7 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int, alVer: (S
                                         if (h.imagen.isNotEmpty()) ImagenArchivo(a.repo.archivo(h.imagen), Modifier.fillMaxWidth().weight(1f), lado = 1200, escala = ContentScale.Fit)
                                         else {
                                             val dice = lectura?.tramos(suena, i).orEmpty()
-                                            Text(if (dice.isEmpty()) h.texto else AnnotatedString.Builder(h.texto).apply { dice.forEach { addStyle(androidx.compose.ui.text.SpanStyle(background = p.acento.copy(alpha = 0.2f)), it.first, it.last + 1) } }.toAnnotatedString(), style = estilo, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f))
+                                            Text(if (dice.isEmpty()) h.texto else AnnotatedString.Builder(h.texto).apply { dice.forEach { addStyle(androidx.compose.ui.text.SpanStyle(background = p.acento.copy(alpha = 0.2f)), it.first, it.last + 1) } }.toAnnotatedString(), style = estilo, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f).requiredWidth(with(densidad) { anchoPx.toDp() })) // el ancho con que se repartió: un píxel menos baja una palabra y corta el último renglón
                                         }
                                         Text("${i + 1}", style = Tipo.diminuto, color = p.tenue, traducir = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(36.dp))
                                     }
