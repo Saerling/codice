@@ -260,10 +260,18 @@ val ATAJOS: List<Pair<String, List<Pair<String, String>>>> = listOf(
 )
 
 @Composable
-fun ListaDeAtajos() {
+fun ListaDeAtajos(dos: Boolean = false) {
+    if (dos) Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+        GruposDeAtajos(ATAJOS.take(2), Modifier.weight(1f))
+        GruposDeAtajos(ATAJOS.drop(2), Modifier.weight(1f))
+    } else GruposDeAtajos(ATAJOS, Modifier)
+}
+
+@Composable
+private fun GruposDeAtajos(grupos: List<Pair<String, List<Pair<String, String>>>>, modifier: Modifier) {
     val p = nord
-    Column {
-        ATAJOS.forEachIndexed { i, (grupo, filas) ->
+    Column(modifier) {
+        grupos.forEachIndexed { i, (grupo, filas) ->
             Text(grupo, style = Tipo.fuerte, color = p.tenue, modifier = Modifier.padding(top = if (i == 0) 0.dp else 16.dp, bottom = 4.dp))
             filas.forEach { (teclas, que) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

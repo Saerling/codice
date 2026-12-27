@@ -50,8 +50,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -66,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -119,9 +122,10 @@ fun AlertDialog(
         // Enter vale por el botón principal aunque no haya ninguna casilla: la ventanita toma el foco al abrir.
         val confirma = remember { arrayOfNulls<() -> Unit>(1) }
         val foco = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
+        var tieneFoco by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { if (!tieneFoco) { androidx.compose.runtime.withFrameNanos { }; if (!tieneFoco) runCatching { foco.requestFocus() } } }
         Column(
-            modifier.onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) confirma[0]?.let { it(); true } ?: false else false }.focusRequester(foco).focusable()
+            modifier.onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) confirma[0]?.let { it(); true } ?: false else false }.onFocusChanged { tieneFoco = it.hasFocus }.focusRequester(foco).focusable()
                 .padding(24.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = scaleX }
                 .widthIn(min = 380.dp, max = 560.dp).width(IntrinsicSize.Max).shadow(24.dp, shape).clip(shape).background(containerColor)
                 .clickable(remember { MutableInteractionSource() }, null, enabled = false) {}.padding(24.dp),
@@ -192,8 +196,11 @@ fun DropdownMenu(
 @Composable
 fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier, leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null, enabled: Boolean = true) {
     if (!ES_PC) { androidx.compose.material3.DropdownMenuItem(text, onClick, modifier, leadingIcon, trailingIcon, enabled); return }
+    // La fila elegida con las flechas se ve igual que con el ratón encima.
+    var elegida by remember { mutableStateOf(false) }
     Row(
-        modifier.widthIn(min = 200.dp).fillMaxWidth().padding(horizontal = 8.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
+        modifier.widthIn(min = 200.dp).fillMaxWidth().padding(horizontal = 8.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).background(if (elegida) nord.control else Color.Transparent)
+            .onFocusChanged { elegida = it.isFocused }.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leadingIcon?.invoke()
@@ -237,8 +244,19 @@ fun MenuEn(donde: Offset?, opciones: List<Opcion>, alCerrar: () -> Unit) {
     val sitio = remember(donde) { EnPunto(donde) }
     Popup(sitio, onDismissRequest = alCerrar, properties = PopupProperties(focusable = true)) {
         val a = aparece()
+        // Con las flechas se recorre y con Enter se elige, como en cualquier menú del PC.
+        val manda = LocalFocusManager.current
+        val foco = remember { FocusRequester() }
+        var tieneFoco by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { if (!tieneFoco) { androidx.compose.runtime.withFrameNanos { }; if (!tieneFoco) runCatching { foco.requestFocus() } } }
         Column(
-            Modifier.padding(6.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.9f + 0.1f * a; scaleY = scaleX; transformOrigin = TransformOrigin(0f, 0f) }
+            Modifier.onKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) false else when (e.key) {
+                    Key.DirectionDown -> manda.moveFocus(FocusDirection.Next)
+                    Key.DirectionUp -> manda.moveFocus(FocusDirection.Previous)
+                    else -> false
+                }
+            }.onFocusChanged { tieneFoco = it.hasFocus }.focusRequester(foco).focusable().padding(6.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.9f + 0.1f * a; scaleY = scaleX; transformOrigin = TransformOrigin(0f, 0f) }
                 .shadow(14.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(20.dp)).width(IntrinsicSize.Max).padding(vertical = 8.dp),
         ) { FilasDeMenu(opciones, alCerrar) }
     }

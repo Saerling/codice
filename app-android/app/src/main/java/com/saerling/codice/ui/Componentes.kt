@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalDensity
@@ -377,7 +378,8 @@ fun Campo(
     val propio = remember { FocusRequester() }
     val aqui = foco ?: propio
     // En el PC se puede escribir de una vez y con lo de antes seleccionado: teclear lo reemplaza.
-    var interno by remember { mutableStateOf(TextFieldValue(valor, if (alEntrar) TextRange(0, valor.length) else TextRange(valor.length))) }
+    var interno by remember { mutableStateOf(TextFieldValue(valor, if (alEntrar) TextRange(0, valor.length) else TextRange(if (ES_PC && unaLinea) 0 else valor.length))) }
+    var dentro by remember { mutableStateOf(false) }
     if (interno.text != valor) interno = interno.copy(text = valor, selection = TextRange(interno.selection.start.coerceAtMost(valor.length), interno.selection.end.coerceAtMost(valor.length)))
     if (ES_PC && alEntrar) LaunchedEffect(Unit) { runCatching { aqui.requestFocus() } }
     Row(
@@ -404,7 +406,12 @@ fun Campo(
                 cursorBrush = SolidColor(p.acento),
                 keyboardOptions = if (alTerminar == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { alTerminar?.invoke() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(aqui).onPreviewKeyEvent { e ->
+                // En el PC, un texto más largo que su casilla se ve desde el principio; al entrar, el cursor va al final.
+                modifier = Modifier.fillMaxWidth().focusRequester(aqui).then(if (!ES_PC || !unaLinea) Modifier else Modifier.onFocusChanged {
+                    if (it.isFocused == dentro) return@onFocusChanged
+                    dentro = it.isFocused
+                    if (!dentro) interno = interno.copy(selection = TextRange.Zero) else if (interno.selection == TextRange.Zero) interno = interno.copy(selection = TextRange(interno.text.length))
+                }).onPreviewKeyEvent { e ->
                     if (alEnter == null || e.type != KeyEventType.KeyDown || (e.key != Key.Enter && e.key != Key.NumPadEnter)) false
                     else if (!e.isShiftPressed) { alEnter(); true }
                     else if (!ES_PC || unaLinea) false

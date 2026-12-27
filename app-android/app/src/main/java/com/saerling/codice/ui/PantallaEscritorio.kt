@@ -194,7 +194,7 @@ private fun Escritorio(nav: Navegador) {
             Spacer(Modifier.height(4.dp))
             FilaMusa(Iconos.alerta, p.amarillo, if (continuidad == 1) "1 aviso de continuidad" else "$continuidad avisos de continuidad") { nav.raiz(Ruta.Manuscrito) }
             FilaMusa(Iconos.mas, p.acento, if (propuestas == 1) "1 cosa nueva para tu mundo" else "$propuestas cosas nuevas para tu mundo") { nav.raiz(Ruta.Mundo) }
-            FilaMusa(Iconos.lineas, p.verde, "$sinopsis sinopsis escritas por la Musa") { nav.raiz(Ruta.Manuscrito) }
+            if (!ES_PC || sinopsis > 0) FilaMusa(Iconos.lineas, p.verde, "$sinopsis sinopsis escritas por la Musa") { nav.raiz(Ruta.Manuscrito) }
         }
         }
     }

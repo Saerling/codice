@@ -160,7 +160,7 @@ fun PantallaLineaTiempo(nav: Navegador) {
                     FilaDeChips(espacio = 6.dp) {
                         pr.personajes().forEach { c -> Chip(c.nombre, elegido(c.id in quienes)) { quienes = if (c.id in quienes) quienes - c.id else quienes + c.id } }
                     }
-                    if (ev.escenaId.isNotBlank()) Text(if (ES_PC) "${t("Abrir")}: ${nombreEscena(pr, ev.escenaId)}" else "${t("Escena")} ${pr.codigo(ev.escenaId)}", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.clickable { editando = null; nav.ir(Ruta.Editor(ev.escenaId)) })
+                    if (pr.escena(ev.escenaId) != null) Text(if (ES_PC) "${t("Abrir")}: ${nombreEscena(pr, ev.escenaId)}" else "${t("Escena")} ${pr.codigo(ev.escenaId)}", style = Tipo.pequeno, color = p.acento, traducir = false, modifier = Modifier.clickable { editando = null; nav.ir(Ruta.Editor(ev.escenaId)) })
                     if (pr.eventos.any { it.id == ev.id }) Text("Eliminar evento", style = Tipo.pequeno, color = p.rojo, modifier = Modifier.clickable { eliminarConDeshacer(a, ev); editando = null })
                     if (ES_PC && titulo.isBlank() && (momento.isNotBlank() || desc.isNotBlank() || fecha.isNotBlank())) Text("Falta escribir qué pasa.", style = Tipo.pequeno, color = p.rojo)
                 }
@@ -206,7 +206,7 @@ private fun TarjetaEvento(pr: Proyecto, ev: Evento, modifier: Modifier, alPulsar
             if (ev.deMusa) { Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(12.dp)); Spacer(Modifier.width(4.dp)) }
             TextoPropio(ev.titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f, fill = false))
         }
-        val info = listOf(ev.momento, fechaVista(ev.fecha), ev.escenaId.takeIf { it.isNotBlank() }?.let { nombreEscena(pr, it) }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+        val info = listOf(ev.momento, fechaVista(ev.fecha), ev.escenaId.takeIf { pr.escena(it) != null }?.let { nombreEscena(pr, it) }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
         if (info.isNotBlank()) TextoPropio(info, style = Tipo.diminuto, color = p.tenue)
         if (ev.descripcion.isNotBlank()) TextoPropio(ev.descripcion, style = Tipo.pequeno, color = p.texto2, maxLines = 3)
         if (ev.entidades.isNotEmpty()) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
