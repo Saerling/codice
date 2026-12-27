@@ -128,10 +128,10 @@ internal fun Modifier.subrayarNombres(trazo: () -> Trazo?, menciones: () -> List
         @Suppress("UNCHECKED_CAST")
         val cajas = if (memoria[0] === t && memoria[1] === m) memoria[2] as List<Rect> else {
             val n = t.tr.layoutInput.text.length
-            m.filter { t.vista(it.first.last) < n }.flatMap { t.cajas(it.first) }.also { memoria[0] = t; memoria[1] = m; memoria[2] = it }
+            m.filter { t.vista(it.first.last) < n }.flatMap { t.cajas(it.first) }.map { it.copy(bottom = t.tr.getLineBaseline(t.tr.getLineForVerticalPosition(it.center.y))) }.also { memoria[0] = t; memoria[1] = m; memoria[2] = it }
         }
         val g = 2.dp.toPx()
-        cajas.forEach { c -> drawRoundRect(color, Offset(c.left, c.bottom - (c.height * 0.2f).coerceAtMost(7.dp.toPx())), Size(c.width, g), CornerRadius(g)) }
+        cajas.forEach { c -> drawRoundRect(color, Offset(c.left, c.bottom + 3.dp.toPx()), Size(c.width, g), CornerRadius(g)) }
     }
 }
 

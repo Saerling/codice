@@ -269,6 +269,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         fontFamily = fuente.familia, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta,
         // En el PC la sangría la pone Resaltado, párrafo por párrafo: esta solo alcanza al primero.
         textIndent = if (prefs.sangria && !ES_PC) TextIndent(firstLine = (prefs.tamano * 1.15f).sp) else TextIndent.None,
+        // Con el renglón centrado, lo resaltado abraza la letra en vez de subirse al de arriba.
+        lineHeightStyle = if (ES_PC) androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None) else Tipo.prosa.lineHeightStyle,
     )
 
     val leerLuego = remember { booleanArrayOf(false) }

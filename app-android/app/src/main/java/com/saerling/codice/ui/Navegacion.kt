@@ -1,7 +1,5 @@
 package com.saerling.codice.ui
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.Saver
 import com.saerling.codice.datos.Proyecto
@@ -315,7 +313,6 @@ fun Pantalla(nav: Navegador, r: Ruta) {
  * Tablet y PC (≥ 840 dp): el editor y, a la derecha, el mundo o la Musa. Desde 1100 dp cabe además el manuscrito a la
  * izquierda. Con el modo foco queda solo la hoja.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, indiceCabe: Boolean) {
     val p = nord
@@ -335,17 +332,21 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, i
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         if (!EditorAbierto.enFoco) Box(Modifier.width(if (ES_PC) 320.dp else 340.dp).fillMaxHeight()) { Column(Modifier.fillMaxSize()) {
             val pestanas: @Composable () -> Unit = {
-                if (ES_PC) {
-                    // Los avisos no salen sobre la hoja: aquí se ve cuántos hay.
-                    val n = if (pr.ajustes.iaApagada) 0 else pr.avisosAbiertos.count { it.escenaId == ruta.escenaId }
-                    Chip(if (n > 0) "${t("Margen")} · $n" else t("Margen"), elegido(panel == 3), traducir = false) { panel = 3 }
-                }
-                Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
-                Chip(if (ES_PC) "Tiempo" else "Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
-                if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
+                Chip("Mundo", elegido(panel == 0), Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
+                Chip("Cronología", elegido(panel == 1), Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
+                if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
-            // En el PC, si no caben en una línea, la última baja a la siguiente.
-            if (ES_PC) FlowRow(Modifier.fillMaxWidth().sinFoco().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
+            if (ES_PC) {
+                // Los avisos no salen sobre la hoja: la pestaña dice cuántos hay.
+                val n = if (pr.ajustes.iaApagada) 0 else pr.avisosAbiertos.count { it.escenaId == ruta.escenaId }
+                val orden = if (pr.ajustes.iaApagada) listOf(3, 0, 1) else listOf(3, 0, 1, 2)
+                Box(Modifier.fillMaxWidth().sinFoco().padding(horizontal = 10.dp, vertical = 10.dp)) {
+                    Segmentado(listOf(if (n > 0) "${t("Margen")} · $n" else t("Margen"), t("Mundo"), t("Tiempo"), t("Musa")).take(orden.size), orden.indexOf(panel).coerceAtLeast(0)) { i ->
+                        panel = orden[i]
+                        when (panel) { 0 -> derecha.raiz(Ruta.Mundo); 1 -> derecha.raiz(Ruta.LineaTiempo); 2 -> derecha.raiz(Ruta.Musa) }
+                    }
+                }
+            }
             else Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = panel != 3 && derecha.pila.size > 1) { derecha.atras() }
