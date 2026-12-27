@@ -145,17 +145,17 @@ fun PantallaLineaTiempo(nav: Navegador) {
             title = { Text(if (ev.titulo.isBlank()) "Nuevo evento" else "Evento", style = Tipo.subtitulo, color = p.texto) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Campo(titulo, { titulo = it }, t("Qué pasa"), Modifier.fillMaxWidth(), alEntrar = ES_PC, alEnter = ::guardar)
-                    Campo(momento, { momento = it }, t("Cuándo, en tu mundo (Año 3 de la Ruptura…)"), Modifier.fillMaxWidth(), alEnter = ::guardar)
+                    Campo(titulo, { titulo = it }, t("Qué pasa"), Modifier.fillMaxWidth(), alEntrar = ES_PC, alEnter = ::guardar, rotulo = true)
+                    Campo(momento, { momento = it }, t("Cuándo, en tu mundo (Año 3 de la Ruptura…)"), Modifier.fillMaxWidth(), alEnter = ::guardar, rotulo = true)
                     if (ES_PC) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Campo(fecha, { fecha = it }, t("Fecha para el calendario: 27/12/2026 (opcional)"), Modifier.weight(1f), alEnter = ::guardar)
+                            Campo(fecha, { fecha = it }, t("Fecha para el calendario: 27/12/2026 (opcional)"), Modifier.weight(1f), alEnter = ::guardar, rotulo = true)
                             BotonIcono(Iconos.calendario, t("Escoger en el calendario")) { calendario = true }
                         }
                         if (fechaMala) Text("No entiendo esa fecha. Escríbela como 27/12/2026.", style = Tipo.pequeno, color = p.rojo)
                         else if (dia != null) Text(diaLargo(dia), style = Tipo.pequeno, color = p.tenue, traducir = false)
-                    } else Campo(fecha, { fecha = it }, t("Fecha para el calendario (AAAA-MM-DD, opcional)"), Modifier.fillMaxWidth())
-                    Campo(desc, { desc = it }, t("Detalles"), Modifier.fillMaxWidth(), unaLinea = false)
+                    } else Campo(fecha, { fecha = it }, t("Fecha para el calendario (AAAA-MM-DD, opcional)"), Modifier.fillMaxWidth(), rotulo = true)
+                    Campo(desc, { desc = it }, t("Detalles"), Modifier.fillMaxWidth(), unaLinea = false, rotulo = true)
                     Etiqueta(t("Quiénes"))
                     FilaDeChips(espacio = 6.dp) {
                         pr.personajes().forEach { c -> Chip(c.nombre, elegido(c.id in quienes)) { quienes = if (c.id in quienes) quienes - c.id else quienes + c.id } }

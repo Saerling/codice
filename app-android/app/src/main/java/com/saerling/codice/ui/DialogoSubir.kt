@@ -1,7 +1,6 @@
 package com.saerling.codice.ui
 
 import android.net.Uri
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Clase(val etiqueta: String) { CAPITULOS("Capítulos"), FICHA("Ficha"), MUNDO("Mundo y contexto"), FOTO("Foto"), PROYECTO("Proyecto") }
+enum class Clase(val etiqueta: String) { CAPITULOS("Capítulos"), FICHA("Ficha"), MUNDO("Mundo y contexto"), FOTO("Foto"), PROYECTO("Proyecto"), OTRO("Otro") }
 
 data class Subido(val uri: Uri, val nombre: String, val clase: Clase, val tipo: TipoEntidad = TipoEntidad.PERSONAJE, val de: String = "") {
     val base: String get() = nombre.substringBeforeLast('.')
@@ -52,21 +51,34 @@ object Subida {
     }
 
     fun anadir(app: CodiceApp, uris: List<Uri>) {
-        archivos = archivos + uris.filter { u -> archivos.none { it.uri == u } }.map { u ->
+        val nuevos = uris.filter { u -> archivos.none { it.uri == u } }.map { u ->
             val n = nombreDe(app, u)
             val ext = Documentos.extension(n)
             val s = Texto.normalizar(n)
             val clase = when {
                 ext == "codice" -> Clase.PROYECTO
                 ext in Documentos.imagenes -> Clase.FOTO
-                Regex("cap[ií]?t|chapter|\\bcap\\b|prologo|epilogo").containsMatchIn(s) || ext == "html" || ext == "htm" -> Clase.CAPITULOS
+                ext.isNotEmpty() && ext != "pdf" && ext != "text" && ext !in Documentos.extensiones -> Clase.OTRO
+                nombreDeCapitulo.containsMatchIn(s) || ext == "html" || ext == "htm" -> Clase.CAPITULOS
                 Regex("ficha|personaje").containsMatchIn(s) -> Clase.FICHA
                 else -> Clase.MUNDO
             }
             Subido(u, n, clase)
         }
+        archivos = archivos + nuevos
+        // El nombre no lo dice todo: si el texto empieza con «Capítulo…», es un capítulo. Lo que ya cambiaste a mano se respeta.
+        nuevos.filter { it.clase == Clase.MUNDO }.forEach { s ->
+            app.alcance.launch(Dispatchers.IO) {
+                val primera = runCatching { textoDe(app, s) }.getOrNull()?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: return@launch
+                if (lineaDeCapitulo.containsMatchIn(Texto.normalizar(primera))) withContext(Dispatchers.Main) { archivos = archivos.map { if (it == s) it.copy(clase = Clase.CAPITULOS) else it } }
+            }
+        }
     }
 }
+
+/** «cap5», «cap_5», «Capítulo 3», «ch 2», «prólogo»… (ya sin tildes ni mayúsculas). */
+private val nombreDeCapitulo = Regex("capit|chapter|prologo|epilogo|interludio|(^|[^a-z])(cap|ch)([ _.\\-]*\\d|[ _.\\-]|$)")
+private val lineaDeCapitulo = Regex("^[#*_ ]*(capitulo|chapter|cap\\.|prologo|epilogo|interludio|prologue|epilogue)(?![a-z])")
 
 private val tiposSubibles = listOf(TipoEntidad.PERSONAJE, TipoEntidad.LUGAR, TipoEntidad.SISTEMA, TipoEntidad.FACCION, TipoEntidad.OBJETO, TipoEntidad.ESPECIE, TipoEntidad.PODER)
 
@@ -88,6 +100,8 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
     var nuevas = 0
     var completadas = 0
     var fotos = 0
+    var guardados = 0
+    val sinFichas = ArrayList<String>()
     var sinMusa = false
     fun intento(s: Subido, hacer: () -> Unit) {
         try { hacer() } catch (e: Exception) { fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})") } catch (e: OutOfMemoryError) { fallos.add("${s.nombre} (demasiado grande)") }
@@ -102,6 +116,8 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
             val mundo = s.clase == Clase.MUNDO
             // Primero se guarda el texto y lo que dicen sus títulos; la Musa completa después.
             repo.guardarDocumento(s.base, texto)
+            guardados++
+            val antes = nuevas + completadas
             val (n, c) = repo.importarMundo(Organizador.organizar(texto, if (mundo) null else s.base to s.tipo), propuesta = mundo, archivo = s.nombre)
             nuevas += n; completadas += c
             repo.guardarAhora()
@@ -117,12 +133,14 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
                     }.onFailure { sinMusa = true }
                 } else sinMusa = true
             }
+            if (nuevas + completadas == antes) sinFichas.add(s.nombre)
         } catch (e: Exception) {
             fallos.add("${s.nombre} (${e.message ?: "formato no reconocido"})")
         } catch (e: OutOfMemoryError) {
             fallos.add("${s.nombre} (demasiado grande)")
         }
     }
+    lista.filter { it.clase == Clase.OTRO }.forEach { fallos.add("${it.nombre} (${t("no sé leer ese tipo de archivo")})") }
     // Las fotos van al final, para que encuentren también las fichas recién creadas.
     for (s in lista.filter { it.clase == Clase.FOTO }) intento(s) {
         Subida.avance = s.nombre
@@ -137,13 +155,15 @@ private suspend fun subir(a: CodiceApp, lista: List<Subido>): String = withConte
         fotos++
     }
     repo.guardarAhora()
-    if (nuevas > 0) partes.add(if (nuevas == 1) "1 ficha nueva" else "$nuevas fichas nuevas")
-    if (completadas > 0) partes.add((if (completadas == 1) "1 ficha que ya tenías, completada" else "$completadas fichas que ya tenías, completadas") + " en un apartado con el nombre del archivo")
-    if (fotos > 0) partes.add(if (fotos == 1) "1 foto" else "$fotos fotos")
-    if (nuevas > 0 && lista.any { it.clase == Clase.MUNDO }) partes.add("Lo nuevo del contexto te espera en Mundo para que lo apruebes")
-    if (sinMusa) partes.add("Ordenado por los títulos del archivo, sin la Musa")
-    if (fallos.isNotEmpty()) partes.add("No se pudo: " + fallos.joinToString())
-    partes.joinToString(". ").ifBlank { "No había nada que añadir." }
+    if (guardados > 0) partes.add(t(if (guardados == 1) "1 documento guardado en Mundo › Documentos" else "$guardados documentos guardados en Mundo › Documentos"))
+    if (nuevas > 0) partes.add(t(if (nuevas == 1) "1 ficha nueva" else "$nuevas fichas nuevas"))
+    if (completadas > 0) partes.add(t(if (completadas == 1) "1 ficha que ya tenías, completada en un apartado con el nombre del archivo" else "$completadas fichas que ya tenías, completadas en un apartado con el nombre del archivo"))
+    if (fotos > 0) partes.add(t(if (fotos == 1) "1 foto" else "$fotos fotos"))
+    if (nuevas > 0 && lista.any { it.clase == Clase.MUNDO }) partes.add(t("Lo nuevo del contexto te espera en Mundo para que lo apruebes"))
+    if (sinFichas.isNotEmpty()) partes.add(t("No encontré fichas en ${sinFichas.joinToString()}: quedó solo como documento"))
+    if (sinMusa) partes.add(t("Ordenado por los títulos del archivo, sin la Musa"))
+    if (fallos.isNotEmpty()) partes.add(t("No se pudo:") + " " + fallos.joinToString())
+    partes.joinToString("\n") { "· $it" }.ifBlank { t("No había nada que añadir.") }
 }
 
 /** La ficha cuyo nombre aparece en el nombre del archivo («kaelen-retrato.png»). */
@@ -205,6 +225,7 @@ fun DialogoSubir() {
                         }
                         Spacer(Modifier.height(4.dp))
                         when (s.clase) {
+                            Clase.OTRO -> Text("No sé leer ese tipo de archivo: no se subirá.", style = Tipo.pequeno, color = p.naranja)
                             Clase.PROYECTO -> Text("Proyecto de Códice: se añade a tus novelas.", style = Tipo.diminuto, color = p.tenue)
                             Clase.FOTO -> Fila {
                                 val auto = fichaDeFoto(pr.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO && it.tipo != TipoEntidad.NOTA }.map { it.id to it.nombres }, s.base)
@@ -226,7 +247,7 @@ fun DialogoSubir() {
         },
         confirmButton = {
             if (Subida.resumen != null) TextButton(onClick = { Subida.abierta = false }) { Text("Listo", color = p.acento) }
-            else if (!ocupada && Subida.archivos.isNotEmpty()) TextButton(onClick = {
+            else if (!ocupada && Subida.archivos.any { it.clase != Clase.OTRO }) TextButton(onClick = {
                 val lista = Subida.archivos
                 Subida.avance = "Leyendo…"
                 Subida.parar = false
@@ -241,6 +262,4 @@ fun DialogoSubir() {
 }
 
 @Composable
-private fun Fila(contenido: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
-}
+private fun Fila(contenido: @Composable () -> Unit) = FilaDeChips(Modifier.padding(bottom = 4.dp), 6.dp, contenido)

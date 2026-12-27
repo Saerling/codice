@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
+import com.saerling.codice.datos.Proyecto
+import com.saerling.codice.datos.TipoEntidad
 import com.saerling.codice.ia.EstadoMotor
 import com.saerling.codice.ia.MensajeChat
 import kotlinx.coroutines.launch
@@ -66,12 +72,19 @@ fun PantallaMusa(nav: Navegador) {
     }
 
     val pc = enPc()
-    val sugerencias = listOf(
-        "¿Qué sabe Kaelen del Miasma hasta ahora?",
-        "¿Es creíble viajar 300 km a caballo en dos días?",
-        "¿Qué hilos dejé abiertos en la Parte I?",
-        "¿A qué temperatura funde el hierro?",
-    )
+    val sugerencias = remember(pr.entidades, pr.capitulos) { sugerenciasPara(pr) }
+    val casilla = remember { FocusRequester() }
+    val sinModelo = modelos.isEmpty() && estado !is EstadoMotor.Listo
+    val esperar = tarea != null || estado is EstadoMotor.Cargando
+    /** Se intentó preguntar sin modelo: la pregunta se queda en la casilla y se enseña cómo descargarlo. */
+    var falta by remember { mutableStateOf(false) }
+    fun preguntar() {
+        val q = pregunta.trim()
+        if (q.isEmpty() || esperar) return
+        if (sinModelo) { falta = true; return }
+        // La casilla se vacía cuando la pregunta entra a la conversación: si el modelo no carga, no se pierde.
+        a.conMusa { if (pregunta.trim() == q) pregunta = ""; a.musa.preguntar(q); null }
+    }
     Row(Modifier.fillMaxSize()) {
     if (pc) {
         val fase = when {
@@ -80,9 +93,12 @@ fun PantallaMusa(nav: Navegador) {
             chat.isNotEmpty() && !chat.last().deAutor -> 3
             else -> 0
         }
-        TarjetaLuz(Modifier.width(320.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp)) {
+        val raton = remember { MutableInteractionSource() }
+        val encima by raton.collectIsHoveredAsState()
+        val pulso = rememberPulso(when { fase == 2 -> 1f; fase == 1 -> 0.6f; encima -> 0.45f; else -> 0f })
+        TarjetaLuz(Modifier.width(320.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp).hoverable(raton), pulso) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                OrbeDePuntos(fase, 250.dp)
+                OrbeDePuntos(pulso, 250.dp)
                 Spacer(Modifier.height(10.dp))
                 Text(listOf("Aquí estoy", "Cargando el modelo", "Leyendo y pensando", "Esto encontré")[fase], style = Tipo.subtitulo, color = CREMA)
             }
@@ -117,13 +133,18 @@ fun PantallaMusa(nav: Navegador) {
             )
             FilaInterruptor("Consultar Wikipedia", "Para datos de ciencia, historia o geografía", Iconos.mundo, pr.ajustes.internet) { v -> a.repo.ajustes { it.copy(internet = v) } }
 
+            if (sinModelo && (ES_PC || falta)) Tarjeta(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Text("A la Musa le falta su modelo", style = Tipo.fuerte, color = p.texto)
+                Text(if (falta) "Tu pregunta sigue abajo. Descarga el modelo una vez y envíala." else "Se descarga una sola vez y después funciona sin internet.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+                Boton("Descargar el modelo", principal = true, icono = Iconos.nube) { nav.ir(Ruta.Modelo) }
+            }
             if (chat.isEmpty()) {
                 Etiqueta("Prueba a preguntar", Modifier.padding(top = 14.dp, bottom = 8.dp))
                 sugerencias.forEach { s ->
                     Text(
                         s, style = Tipo.cuerpo, color = p.texto2,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
-                            .clickable { pregunta = s }.padding(12.dp),
+                            .clickable { pregunta = s; if (ES_PC) runCatching { casilla.requestFocus() } }.padding(12.dp),
                     )
                 }
             }
@@ -143,16 +164,12 @@ fun PantallaMusa(nav: Navegador) {
                 .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Campo(pregunta, { pregunta = it }, "Pregúntale a tu mundo…", Modifier.weight(1f), unaLinea = false)
+            Campo(pregunta, { pregunta = it }, "Pregúntale a tu mundo…", Modifier.weight(1f), unaLinea = false, foco = casilla, alEnter = if (ES_PC) ::preguntar else null, alEntrar = pc)
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(if (pregunta.isBlank() || tarea != null) p.control else p.lleno)
-                    .clickable(enabled = pregunta.isNotBlank() && tarea == null) {
-                        val q = pregunta.trim()
-                        pregunta = ""
-                        a.conMusa { a.musa.preguntar(q); null }
-                    },
+                Modifier.size(40.dp).clip(CircleShape).background(if (pregunta.isBlank() || esperar) p.control else p.lleno)
+                    .sinFoco().clickable(enabled = pregunta.isNotBlank() && !esperar, onClick = ::preguntar),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Iconos.enviar, "Enviar", tint = if (pregunta.isBlank() || tarea != null) p.tenue else p.sobreLleno, modifier = Modifier.size(18.dp)) }
+            ) { Icon(Iconos.enviar, "Enviar", tint = if (pregunta.isBlank() || esperar) p.tenue else p.sobreLleno, modifier = Modifier.size(18.dp)) }
         }
     }
     val citas = chat.lastOrNull { !it.deAutor }?.citas.orEmpty()
@@ -173,6 +190,22 @@ fun PantallaMusa(nav: Navegador) {
         }
     }
     }
+}
+
+/** Preguntas de ejemplo con lo que de verdad hay en esta novela. */
+internal fun sugerenciasPara(pr: Proyecto): List<String> {
+    val gente = pr.personajes().sortedByDescending { "protagonista" in it.rol.lowercase() }
+    val cosa = pr.entidades.firstOrNull { !it.propuesta && it.tipo in setOf(TipoEntidad.SISTEMA, TipoEntidad.LUGAR, TipoEntidad.FACCION, TipoEntidad.OBJETO, TipoEntidad.TERMINO) }
+    val quien = gente.firstOrNull()?.nombre
+    val parte = pr.capitulosDe(pr.historia?.id.orEmpty()).map { it.parte.trim() }.filter { it.isNotEmpty() }.distinct().takeIf { it.size > 1 }?.first()
+    return listOfNotNull(
+        if (quien != null && cosa != null) "¿Qué sabe $quien de ${cosa.nombre} hasta ahora?" else if (quien != null) "¿Qué sé de $quien hasta ahora?" else null,
+        gente.getOrNull(1)?.let { "¿Cómo ha cambiado la relación de $quien con ${it.nombre}?" },
+        if (parte != null) "¿Qué hilos dejé abiertos en «$parte»?" else "¿Qué hilos he dejado abiertos?",
+        "¿Hay algo que se contradiga?",
+        "¿Es creíble viajar 300 km a caballo en dos días?",
+        "¿A qué temperatura funde el hierro?",
+    ).take(4)
 }
 
 @Composable

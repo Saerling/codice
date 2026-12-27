@@ -118,7 +118,7 @@ internal fun CampoLista(lista: List<String>, alCambiar: (List<String>) -> Unit, 
     var texto by remember { mutableStateOf(lista.joinToString(", ")) }
     // Solo si cambió por fuera (sincronizar, reordenar) se vuelve a escribir la casilla.
     if (leer(texto) != lista) texto = lista.joinToString(", ")
-    Campo(texto, { texto = it; alCambiar(leer(it)) }, marcador, modifier, estilo = estilo)
+    Campo(texto, { texto = it; alCambiar(leer(it)) }, marcador, modifier, estilo = estilo, rotulo = true)
 }
 
 /** «Países» → «País»: solo una propuesta, que se puede corregir. */

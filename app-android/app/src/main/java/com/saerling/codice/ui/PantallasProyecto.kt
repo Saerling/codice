@@ -39,6 +39,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.datos.ResumenProyecto
 import com.saerling.codice.trabajo.CopiaNube
@@ -362,14 +363,25 @@ object Diff {
 
 @Composable
 fun PantallaRespaldos(nav: Navegador) {
+    if (enPc()) { remember { AjustesPc.seccion = SeccionAjuste.COPIAS }; AjustesConSecciones(nav); return }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Encabezado(t("Respaldos y sincronización"), volver = { nav.atras() })
+        CuerpoRespaldos()
+    }
+}
+
+/** Las tarjetas de respaldos: pantalla propia en el celular y sección «Copias» de Ajustes en el PC. */
+@Composable
+internal fun CuerpoRespaldos() {
     val a = app()
+    val ctx = LocalContext.current
     val p = nord
     val alcance = rememberCoroutineScope()
     val prefs by a.preferencias.prefs.collectAsState()
     var trabajando by remember { mutableStateOf(false) }
     val crear = rememberCrearArchivo("application/zip") { uri ->
         alcance.launch(Dispatchers.IO) {
-            a.avisar(runCatching { (a.contentResolver.openOutputStream(uri) ?: error(t("no se pudo abrir el archivo"))).use { a.biblioteca.exportarRespaldo(salida = it) }; "Respaldo guardado." }.getOrElse { "No se pudo guardar el respaldo: ${it.message}" })
+            a.avisar(runCatching { (a.contentResolver.openOutputStream(uri) ?: error(t("no se pudo abrir el archivo"))).use { a.biblioteca.exportarRespaldo(salida = it) }; if (ES_PC) { avisarGuardado(a, ctx, uri); return@launch }; "Respaldo guardado." }.getOrElse { "No se pudo guardar el respaldo: ${it.message}" })
         }
     }
     val restaurar = rememberAbrirArchivo { uri ->
@@ -389,50 +401,47 @@ fun PantallaRespaldos(nav: Navegador) {
         alcance.launch { a.avisar(Respaldos.sincronizar(a)) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Encabezado(t("Respaldos y sincronización"), volver = { nav.atras() })
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta(t("Respaldo con un toque"), Modifier.padding(bottom = 6.dp))
-            Text("Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en otro teléfono para seguir allí.", style = Tipo.pequeno, color = p.tenue)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Boton(t("Guardar respaldo"), principal = true, icono = Iconos.exportar) { crear("${a.repo.actual.titulo} ${java.time.LocalDate.now()}.codice") }
-                Boton(t("Restaurar"), icono = Iconos.importar) { restaurar() }
-            }
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Hallable("Respaldo con un toque") { Etiqueta(t("Respaldo con un toque"), Modifier.padding(bottom = 6.dp)) }
+        Text("Un archivo .codice con todo el proyecto: textos, mundo, imágenes y versiones. Ábrelo en otro teléfono para seguir allí.", style = Tipo.pequeno, color = p.tenue)
+        Spacer(Modifier.height(10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Boton(t("Guardar respaldo"), principal = true, icono = Iconos.exportar) { crear("${a.repo.actual.titulo} ${java.time.LocalDate.now()}.codice") }
+            Boton(t("Restaurar"), icono = Iconos.importar) { restaurar() }
         }
-        TarjetaNube()
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta(t("Respaldo automático"), Modifier.padding(bottom = 4.dp))
-            Text("Cada día, una copia de todos tus proyectos en la carpeta que elijas (del teléfono o de la tarjeta SD). Se guardan las 7 más recientes.", style = Tipo.pequeno, color = p.tenue)
-            FilaInterruptor(t("Activado"), if (prefs.carpetaRespaldo.isBlank()) t("Sin carpeta") else t("Carpeta elegida"), Iconos.nube, prefs.respaldoAuto && prefs.carpetaRespaldo.isNotBlank()) { v ->
-                if (v && prefs.carpetaRespaldo.isBlank()) carpetaRespaldo() else { a.preferencias.cambiar { it.copy(respaldoAuto = v) }; TrabajoRespaldo.programar(a, v || prefs.carpetaSync.isNotBlank() || prefs.archivoNube.isNotBlank()) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Boton(t("Elegir carpeta"), pequeno = true, icono = Iconos.carpeta) { carpetaRespaldo() }
-                if (prefs.carpetaRespaldo.isNotBlank()) Boton(t("Respaldar ahora"), pequeno = true) { alcance.launch { a.avisar("Respaldados ${Respaldos.respaldarTodo(a)} proyectos.") } }
-            }
+    }
+    TarjetaNube()
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Hallable("Respaldo automático") { Etiqueta(t("Respaldo automático"), Modifier.padding(bottom = 4.dp)) }
+        Text("Cada día, una copia de todos tus proyectos en la carpeta que elijas (del teléfono o de la tarjeta SD). Se guardan las 7 más recientes.", style = Tipo.pequeno, color = p.tenue)
+        FilaInterruptor(t("Activado"), if (prefs.carpetaRespaldo.isBlank()) t("Sin carpeta") else t("Carpeta elegida"), Iconos.nube, prefs.respaldoAuto && prefs.carpetaRespaldo.isNotBlank()) { v ->
+            if (v && prefs.carpetaRespaldo.isBlank()) carpetaRespaldo() else { a.preferencias.cambiar { it.copy(respaldoAuto = v) }; TrabajoRespaldo.programar(a, v || prefs.carpetaSync.isNotBlank() || prefs.archivoNube.isNotBlank()) }
         }
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta(t("Celular y tablet sin cuenta"), Modifier.padding(bottom = 4.dp))
-            Text("Elige en los dos dispositivos una carpeta que se sincronice sola (Syncthing, FolderSync, Drive…). Códice deja ahí cada proyecto y, al abrir la app, trae lo que escribiste en el otro. Si escribiste la misma escena en los dos, la otra versión queda guardada en Versiones: nunca se pierde nada.", style = Tipo.pequeno, color = p.tenue)
-            Spacer(Modifier.height(8.dp))
-            Text("${t("Última sincronización")}: ${fecha(prefs.ultimaSync)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Boton(if (prefs.carpetaSync.isBlank()) t("Elegir carpeta") else t("Cambiar carpeta"), pequeno = true, icono = Iconos.carpeta) { carpetaSync() }
-                if (prefs.carpetaSync.isNotBlank()) {
-                    Boton(if (trabajando) t("Sincronizando…") else t("Sincronizar ahora"), principal = true, pequeno = true, icono = Iconos.sincronizar) {
-                        if (!trabajando) { trabajando = true; alcance.launch { a.avisar(Respaldos.sincronizar(a)); trabajando = false } }
-                    }
-                    Boton(t("Dejar de sincronizar"), pequeno = true) { a.preferencias.cambiar { it.copy(carpetaSync = "") } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Boton(t("Elegir carpeta"), pequeno = true, icono = Iconos.carpeta) { carpetaRespaldo() }
+            if (prefs.carpetaRespaldo.isNotBlank()) Boton(t("Respaldar ahora"), pequeno = true) { alcance.launch { a.avisar("Respaldados ${Respaldos.respaldarTodo(a)} proyectos.") } }
+        }
+    }
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Hallable("Celular y tablet sin cuenta") { Etiqueta(t("Celular y tablet sin cuenta"), Modifier.padding(bottom = 4.dp)) }
+        Text("Elige en los dos dispositivos una carpeta que se sincronice sola (Syncthing, FolderSync, Drive…). Códice deja ahí cada proyecto y, al abrir la app, trae lo que escribiste en el otro. Si escribiste la misma escena en los dos, la otra versión queda guardada en Versiones: nunca se pierde nada.", style = Tipo.pequeno, color = p.tenue)
+        Spacer(Modifier.height(8.dp))
+        Text("${t("Última sincronización")}: ${fecha(prefs.ultimaSync)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Boton(if (prefs.carpetaSync.isBlank()) t("Elegir carpeta") else t("Cambiar carpeta"), pequeno = true, icono = Iconos.carpeta) { carpetaSync() }
+            if (prefs.carpetaSync.isNotBlank()) {
+                Boton(if (trabajando) t("Sincronizando…") else t("Sincronizar ahora"), principal = true, pequeno = true, icono = Iconos.sincronizar) {
+                    if (!trabajando) { trabajando = true; alcance.launch { a.avisar(Respaldos.sincronizar(a)); trabajando = false } }
                 }
+                Boton(t("Dejar de sincronizar"), pequeno = true) { a.preferencias.cambiar { it.copy(carpetaSync = "") } }
             }
         }
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta(t("Privacidad"), Modifier.padding(bottom = 4.dp))
-            FilaInterruptor(t("Cifrar mis textos"), t("AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo."), Iconos.candado, prefs.cifrado) { a.cambiarCifrado(it) }
-            Text("Sin cuentas, sin anuncios y sin rastreadores. Internet solo se usa si tú lo pides: descargar el modelo, Wikipedia, portadas de canciones, actualizaciones y la carpeta de sincronización.", style = Tipo.pequeno, color = p.tenue)
-        }
+    }
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Etiqueta(t("Privacidad"), Modifier.padding(bottom = 4.dp))
+        Hallable("Cifrar mis textos") { FilaInterruptor(t("Cifrar mis textos"), t("AES-256 con una clave que nunca sale del teléfono. Los respaldos .codice van sin cifrar para que puedas abrirlos en otro dispositivo."), Iconos.candado, prefs.cifrado) { a.cambiarCifrado(it) } }
+        Text("Sin cuentas, sin anuncios y sin rastreadores. Internet solo se usa si tú lo pides: descargar el modelo, Wikipedia, portadas de canciones, actualizaciones y la carpeta de sincronización.", style = Tipo.pequeno, color = p.tenue)
     }
 }
 
@@ -451,7 +460,7 @@ private fun TarjetaNube() {
         copiar()
     }
     Tarjeta(Modifier.fillMaxWidth()) {
-        Etiqueta(t("En tu Google Drive"), Modifier.padding(bottom = 4.dp))
+        Hallable("En tu Google Drive") { Etiqueta(t("En tu Google Drive"), Modifier.padding(bottom = 4.dp)) }
         if (prefs.archivoNube.isBlank()) {
             Text("Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.", style = Tipo.pequeno, color = p.tenue)
             Spacer(Modifier.height(10.dp))

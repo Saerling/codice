@@ -51,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -350,6 +349,7 @@ private fun saltos(a: com.saerling.codice.CodiceApp, nav: Navegador, pr: Proyect
     pr.entidades.filter { !it.propuesta }.sortedBy { it.tipo != TipoEntidad.PERSONAJE }.forEach { e ->
         add(Salto("Tu mundo", e.nombre, iconoDe(e.tipo), pr.tiposPropios.firstOrNull { it.id == e.tipoPropio }?.nombre ?: t(e.tipo.etiqueta), otros = e.alias) { nav.ir(Ruta.Ficha(e.id)) })
     }
+    AjustesPc.lista.forEach { x -> add(Salto("Ajustes", t(x.first), Iconos.ajustes) { nav.ir(Ruta.Ajuste(x.first)) }) }
     val hid = pr.historia?.id.orEmpty()
     fun hacer(nombre: String, icono: ImageVector, atajo: String = "", accion: () -> Unit) { add(Salto("Acciones", t(nombre), icono, atajo = atajo, accion = accion)) }
     hacer("Nuevo capítulo", Iconos.mas) { crearCapitulo(a, nav) }
@@ -439,7 +439,7 @@ fun SaltoRapido(nav: Navegador) {
 /** Una hoja del libro abierto: el título si empieza capítulo y el tramo de texto que cabe, o una imagen. */
 private class Hoja(val titulo: String?, val texto: AnnotatedString, val escena: String, val inicio: Int, val imagen: String = "", val sigue: Boolean = false)
 
-private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, String>, medidor: TextMeasurer, estilo: TextStyle, sangria: TextIndent, anchoPx: Int, altoPx: Int, tituloPx: Int): List<Hoja> = buildList {
+private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, String>, medidor: TextMeasurer, estilo: TextStyle, sangria: TextIndent, espacio: Boolean, anchoPx: Int, altoPx: Int, tituloPx: Int): List<Hoja> = buildList {
     pr.escenasDe(hid).groupBy { it.second.id }.values.forEach { escenas ->
         var titulo: String? = escenas.first().second.titulo
         escenas.forEach { (_, _, e) ->
@@ -455,6 +455,8 @@ private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, Stri
                 val inicios = texto.paragraphStyles.map { it.start }.toSet()
                 var linea = 0
                 while (linea < t.lineCount) {
+                    // El espacio entre párrafos no abre una hoja.
+                    if (espacio && linea > 0 && texto.subSequence(t.getLineStart(linea), t.getLineEnd(linea)).isBlank()) { linea++; continue }
                     val tope = t.getLineTop(linea) + altoPx - (if (titulo != null) tituloPx else 0)
                     var fin = linea
                     while (fin + 1 < t.lineCount && t.getLineBottom(fin + 1) <= tope) fin++
@@ -470,7 +472,7 @@ private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, Stri
             }
             Marcado.bloques(textos[e.id].orEmpty()).forEach { b ->
                 when (b) {
-                    is Bloque.Parrafo -> trozo.withStyle(ParagraphStyle(textIndent = sangria)) { append(tramosAnotados(b.tramos)) }
+                    is Bloque.Parrafo -> trozo.withStyle(ParagraphStyle(textIndent = sangria)) { append(tramosAnotados(b.tramos)) }.also { if (espacio) trozo.withStyle(ParagraphStyle(lineHeight = estilo.lineHeight * 0.8f)) { append(" ") } }
                     is Bloque.Titulo -> trozo.withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append(b.texto) }
                     Bloque.Corte -> trozo.withStyle(ParagraphStyle(textAlign = TextAlign.Center)) { append("*   *   *") }
                     Bloque.Vacio -> trozo.withStyle(ParagraphStyle()) { append(" ") }
@@ -534,10 +536,10 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int, alVer: (S
         val altoPx = with(densidad) { (maxHeight - 60.dp - 40.dp - 52.dp).roundToPx() }
         val tituloPx = with(densidad) { 96.dp.roundToPx() }
         // Fuera del hilo de la ventana y con un respiro: una novela larga no la congela al cambiar de tamaño.
-        val listas by produceState<List<Hoja>?>(null, pr.modificado, hid, anchoPx, altoPx, estilo, sangria) {
+        val listas by produceState<List<Hoja>?>(null, pr.modificado, hid, anchoPx, altoPx, estilo, sangria, prefs.espacioParrafos) {
             if (value != null) delay(200)
             val textos = withContext(Dispatchers.IO) { pr.escenasDe(hid).associate { it.third.id to a.repo.texto(it.third.id) } }
-            value = maquetar(pr, hid, textos, medidor, estilo, sangria, anchoPx, altoPx, tituloPx)
+            value = maquetar(pr, hid, textos, medidor, estilo, sangria, prefs.espacioParrafos, anchoPx, altoPx, tituloPx)
         }
         val hojas = listas.orEmpty()
         var par by remember { mutableIntStateOf(0) }

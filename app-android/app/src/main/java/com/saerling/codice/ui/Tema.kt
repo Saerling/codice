@@ -10,6 +10,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -246,7 +249,8 @@ fun fuenteDe(clave: String): FuenteEditor = FUENTES.firstOrNull { it.clave == cl
 
 /** Fuente de la interfaz (se cambia en Ajustes › Apariencia). */
 object FuenteUI {
-    @Volatile var familia: FontFamily = Geist
+    /** Como estado: al cambiarla se repinta la letra y nada más; la pantalla sigue donde estaba. */
+    var familia: FontFamily by mutableStateOf(Geist)
 }
 
 /** Letras de la filosofía: cifra de portada 96, título 36, sección y frases 24, fila 16, detalle 14. Cifras de ancho fijo. */
