@@ -1,0 +1,90 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798371927.932334    2776 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa121058f50, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798371927.958991    2773 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1134, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=2363, num_inputs=35, num_outputs=32, num_ops=1731
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=2475, num_inputs=35, num_outputs=32, num_ops=1836
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 439 tensors of signature decode have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 444 tensors of signature verify have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 283 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 270 tensors of signature prefill_128 have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798371930.778743    2773 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=83, num_inputs=1, num_outputs=1, num_ops=42
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa0475f95a0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fa123db7600, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=34, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=mtp_drafter, subgraph_index=0, num_tensors=239, num_inputs=8, num_outputs=2, num_ops=165
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 54 tensors of signature mtp_drafter have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+carga: Listo(archivo=gemma-4-E2B-it.litertlm, backend=CPU) en 3 s
+W0000 00:00:1798371931.962533    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798371937.534563    2788 speculative_decoding_controller.cc:81] Adaptive speculative decoding enabled with MtpGatingConfig{ema_half_life_steps=32, min_samples=16, deadband=0.05, profit_margin=0.05, probe_interval=64, probe_length=4, max_probe_interval=128, max_flap_probe_interval=512, forced_switch_period=0}
+I0000 00:00:1798371937.592391    2788 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=false, local_mask_ok=true)
+W0000 00:00:1798371949.893555    2775 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798371971.713758    2787 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] revisar #1 67 s · []
+W0000 00:00:1798371998.932061    2774 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798372016.761310    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798372038.106814    2787 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] revisar-limpia #1 73 s · [DUDA: La mención de 'tres noches, tres martes' sugiere una conexión con la regla del reloj, pero no se especifica si esto se relaciona con las trece campanadas o si es una referencia temporal específica.]
+W0000 00:00:1798372072.408384    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "fichas": [ { "nombre": "Rector Pardo", "tipo": "personaje", "descripcion": "", "campos": [ { "campo": "rol", "valor": "Rector" } ], "reglas": [] }, { "nombre": "El reloj", "tipo": "objeto", "descripcion": "", "campos": [ { "campo": "característica", "valor": "Suena trece veces" } ], "reglas": [ { "nombre": "Regla nueva del reloj", "descripcion": "Si alguien escribe su propio nombre en la lista, el reloj lo deja en paz" } } ], { "nombre": "La hermana Lucía", "tipo": "personaje", "descripcion": "", "campos": [ { "campo": "rol", "valor": "Enfermera del internado" }, { "campo": "edad", "valor": "60 y pico" }, { "campo": "hábito", "valor": "Fuma a escondidas" }, { "campo": "conocimient
+[e2b-otra] organizar #1 25 s · []
+W0000 00:00:1798372097.674053    2775 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] realismo #1 37 s · []
+W0000 00:00:1798372134.346160    2775 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p1 #1 9 s · {pregunta=¿Quién es el novio de Samuel?, respuesta=El novio de Samuel es Nico., citas=[F:Nico]}
+W0000 00:00:1798372143.776372    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p2 #1 10 s · {pregunta=¿Por qué Samuel no olvidó nada?, respuesta=Samuel no olvidó nada porque su nombre estaba en la lista que estaba en la pared detrás del rector Pardo en el capítulo 3., citas=[E3.1, F:Samuel]}
+W0000 00:00:1798372153.889686    2831 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p3 #1 14 s · {pregunta=¿Qué pasa en el capítulo 1?, respuesta=En el capítulo 1, es martes y el reloj de la torre dio trece campanadas. Valeria contó las campanadas a Samuel mientras estaba acostada con el celular en la mano. Después de contar, Valeria no supo por qué tenía los zapatos puestos, y había barro en l
+W0000 00:00:1798372168.119071    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "respuesta": "Valeria no se menciona con un apellido en los pasajes proporcionados.", "citas": [ "F:Valeria" ], "solo_en_fichas": [] } } ```
+[e2b-otra] p4 #1 10 s · {pregunta=¿Cómo se apellida Valeria?, respuesta=Valeria no se menciona con un apellido en los pasajes proporcionados., citas=[F:Valeria]}
+W0000 00:00:1798372177.831899    2773 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p5 #1 9 s · {pregunta=¿Cuántas horas tarda un bus de Bogotá a Medellín?, respuesta=Un bus de Bogotá a Medellín tarda aproximadamente 7 a 8 horas, dependiendo de la ruta y el tráfico., citas=[]}
+W0000 00:00:1798372187.185366    2775 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p6 #1 13 s · {pregunta=Resume lo que va de la historia., respuesta=La historia sigue a cuatro estudiantes de un internado de Bogotá que investigan por qué el reloj de la torre suena trece veces. Valeria y Samuel son dos de ellos, y Nico es el novio de Samuel. El rector Pardo dirige el internado. El reloj solo su
+W0000 00:00:1798372199.902189    2831 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b-otra] p7 #1 12 s · {pregunta=Dame tres ideas para lo que ve Samuel en la lista., respuesta=Samuel ve el nombre de sí mismo en la lista de nombres que está escrita con tinta fresca, indicando que ha sido mencionado o está siendo señalado por el rector Pardo., citas=[E3.1, F:Samuel]}
+W0000 00:00:1798372211.673884    2831 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "corregido": "Nico había dejado el chelo en el pasillo, y nadie lo vio. Cuando volvió, faltaban dos cuerdas y habían tres notas pegadas en el estuche.", "cambios": [ "habia" -> "había" (Añadida tilde en el verbo 'haber' en pretérito imperfecto, concordando con 'Nico').", "vió" -> "vio" (Ajuste de conjugación: 'no lo vi' es más común en este contexto, aunque 'no lo vió' es gramaticalmente incorrecto).", "volvio" -> "volvió" (Añadida tilde en el verbo 'volver')." ] } ```
+[e2b-otra] p8 #1 12 s · {pregunta=¿Me corriges esto? «Nico habia dejado el chelo en el pasillo, y nadie lo vió. Cuando volvio, faltaban dos cuerdas y habían tres notas pegadas en el estuche.», respuesta=Nico había dejado el chelo en el pasillo, y nadie lo vio. Cuando volvió, faltaban dos cuerdas y había tres notas pegadas 
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fa123db7600, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fa0475f95a0, name=GPU WebGPU
