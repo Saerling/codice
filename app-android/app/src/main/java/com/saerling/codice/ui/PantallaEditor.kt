@@ -1411,7 +1411,8 @@ private fun renglonVecino(tr: Trazo, o: Int, hacia: Int, x: Float?): Pair<Int, F
     val l = tr.linea(o) + hacia
     if (l < 0) return 0 to col
     if (l >= tr.tr.lineCount) return tr.texto(tr.tr.layoutInput.text.length) to col
-    val fin = finDeRenglon(tr, l)
+    // Partido tras una raya, sin espacio, el final del renglón ya es el comienzo del siguiente: ahí se queda una letra antes.
+    val fin = finDeRenglon(tr, l).let { if (it > 0 && tr.linea(it) > l) it - 1 else it }
     val a = if (col >= tr.tr.getLineRight(l)) fin else tr.texto(tr.tr.getOffsetForPosition(Offset(col, (tr.tr.getLineTop(l) + tr.tr.getLineBottom(l)) / 2)))
     return a.coerceIn(tr.inicioDeLinea(l).coerceAtMost(fin), fin) to col
 }

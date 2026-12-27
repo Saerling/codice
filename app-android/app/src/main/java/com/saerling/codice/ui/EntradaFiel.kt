@@ -92,6 +92,7 @@ internal class EntradaFiel(inicio: TextFieldValue, private val ahora: () -> Text
                 return true
             }
         }
+        if (e.key == Key.MoveHome || e.key == Key.MoveEnd) columna = null
         haciaAtras = e.key == Key.MoveHome || e.key == Key.DirectionUp || e.key == Key.PageUp
         if ((e.key == Key.Enter || e.key == Key.NumPadEnter) && !ctrl) {
             if (igual(v, campo) && (igual(v, pintado) || v.text != pintado.text)) { escribe = true; return false }
