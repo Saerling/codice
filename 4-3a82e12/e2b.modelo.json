@@ -1,0 +1,8 @@
+{
+  "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+  "archivo": "gemma-4-E2B-it.litertlm",
+  "rev": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+  "tam": 2481831936,
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "commit": "3a82e12bb198ede28e754df0e1a88f5f2cc9cb05"
+}
