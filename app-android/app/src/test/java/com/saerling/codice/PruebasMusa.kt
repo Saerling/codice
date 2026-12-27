@@ -222,17 +222,32 @@ class PruebasMusa {
         val eco = Eco { q -> if ("<pedido>" in q) """{"corregido":"${corregido(q.substringBefore("</pedido>").substringAfter("«").substringBeforeLast("»"))}"}""" else """{"respuesta":"Del libro."}""" }
         val musa = Musa(r, eco, prompts())
         suspend fun va(q: String): Boolean { eco.vistos.clear(); musa.limpiarChat(); musa.preguntar(q); return "<pedido>" in eco.vistos.first() }
-        for (q in listOf("Corrige: «$largo»", "¿Me corriges esto? «$largo»", "«$largo» Corrígelo por favor", "Hola, ¿puedes corregir este párrafo?\n$largo", "Revisa la ortografía de esto: $largo", "Corrígeme este trozo:\n\n$largo")) assertTrue(q, va(q))
+        for (q in listOf("Corrige: «$largo»", "¿Me corriges esto? «$largo»", "«$largo» Corrígelo por favor", "Hola, ¿puedes corregir este párrafo?\n$largo", "Revisa la ortografía de esto: $largo", "Te paso un texto para corregir: $largo", "Necesito corregir esto: $largo", "Oye, corrige esto: $largo", "¿Podrías ayudarme a corregir este párrafo?\n$largo", "$largo\nCorrígelo", "Corrige las tildes y la coherencia de los tiempos: $largo", "Por favor corrige: $largo", "Corrige este capítulo:\n" + (largo + "\n").repeat(8), "Corrígeme este trozo:\n\n$largo")) assertTrue(q, va(q))
         for (q in listOf(
             "¿Qué debería corregir del capítulo 2 para que se entienda mejor por qué la aldea le tiene tanto miedo a Kaelen desde el comienzo?",
             "En el capítulo 2, cuando la maestra corrige a Kaelen por contar mal las vigas delante de todos: ¿qué le dice ella exactamente?",
             "Revisa este capítulo y dime si hay contradicciones con lo que dice la ficha de Kaelen: su edad, sus ojos, su estatura y todo lo demás",
             "¿Por qué la maestra corrige a Kaelen cuando él dice «$largo»?",
+            "Al final llega la maestra y corrige a Kaelen: no entiendo por qué lo hace delante de toda la aldea",
+            "Corrígeme si me equivoco: Kaelen recuerda su otra vida desde el primer día y nadie más lo sabe",
+            "Quiero corregir el capítulo 2: no se entiende por qué la aldea le tiene miedo a Kaelen",
         )) assertTrue(q, !va(q))
         // Una respuesta cortada a la mitad no se da por corrección.
         corregido = { it.take(it.length / 2) }
         val parrafos = (1..260).joinToString("\n") { "$it $largo" }
         musa.preguntar("Corrige: «$parrafos»"); assertTrue(musa.chat.value.last().texto.startsWith("No pude corregirlo entero"))
+        corregido = { it.take(it.length * 85 / 100) }
+        musa.preguntar("Corrige: «$parrafos»"); assertTrue(musa.chat.value.last().texto.startsWith("No pude corregirlo entero"))
+        // Un diálogo entre comillas a la mitad del capítulo no recorta lo demás.
+        corregido = { it }
+        val conDialogo = (1..60).joinToString("\n") { if (it == 20 || it == 50) "$it «Hola», dijo Ilse, y siguió caminando hacia la casa." else "$it $largo" }
+        for (pedido in listOf("Corrige:\n", "Corrige: ")) {
+            var visto = ""
+            corregido = { it }
+            val propio = Eco { q -> visto += q.substringAfter("<pedido>").substringBefore("</pedido>"); "{}" }
+            Musa(r, propio, prompts()).preguntar(pedido + conDialogo)
+            (1..60).forEach { n -> assertTrue("$pedido$n", "$n $largo" in visto || n == 20 || n == 50) }
+        }
         // Un capítulo entero va por partes y vuelve completo, con sus saltos de línea.
         corregido = { it.replace("subio", "subió").replace("conto", "contó").replace("\n", "\\n") }
         eco.vistos.clear(); musa.preguntar("Corrige: «$parrafos»")
@@ -263,5 +278,28 @@ class PruebasMusa {
         r.elegirHistoria(au)
         eco.vistos.clear(); musa.preguntar("¿Quién dejó el hilo de luz azul?")
         assertTrue("hilo de luz azul" in eco.vistos.first().substringBefore("<pregunta>"))
+    }
+
+    @Test fun avisosParecidosPeroDistintosYNovelasDeMuchosCapitulos() = runBlocking {
+        val r = Repositorio(dir, alcance)
+        val mensajes = listOf("Kaelen tiene 16 años en la ficha y aquí 20", "Kaelen tiene 3 hermanos en la ficha y aquí 2", "La década no coincide con la edad de Kaelen", "La edad coincide con la ficha")
+        val eco = Eco { q -> if ("<canon>" in q) """{"lineas":[${mensajes.joinToString(",") { """{"n":1,"dice":"Llevaba una década estudiando runas","choca":"si","mensaje":"$it"}""" }}]}""" else """{"respuesta":"Sí.","hechos":[]}""" }
+        val musa = Musa(r, eco, prompts())
+        musa.revisarEscena("e32"); musa.revisarEscena("e32")
+        assertEquals(mensajes.take(3), r.actual.avisos.map { it.mensaje })
+        r.actualizar { p -> p.copy(
+            ajustes = p.ajustes.copy(maxTokens = 4096),
+            entidades = p.entidades.map { if (it.tipo == TipoEntidad.SISTEMA) it.copy(reglas = listOf("Una regla larguísima. ".repeat(1200))) else it },
+            capitulos = (1..30).map { c -> com.saerling.codice.datos.Capitulo("c$c", "Capítulo $c", escenas = (1..10).map { com.saerling.codice.datos.Escena("c${c}_$it", "Escena $it", sinopsis = "Aquí pasa algo importante. ".repeat(14)) }) },
+        ) }
+        r.actual.capitulos.flatMap { it.escenas }.forEach { r.guardarTexto(it.id, "Kaelen camina por la aldea y cuenta las vigas del techo.\n".repeat(30)) }
+        eco.vistos.clear()
+        for (q in listOf("¿Qué pasa en los capítulos 1 al 21?", "Resume la historia", "¿Qué pasa en los capítulos 3 y 4?")) { musa.preguntar(q); assertEquals("Sí.", musa.chat.value.last().texto) }
+        musa.revisarEscena("c1_1"); musa.realismo("c1_1")
+        eco.vistos.forEach { assertTrue("${it.length}: ${it.take(60)}", it.length / 3.2 + 1300 <= 4096) }
+        // Con espacio de sobra, el resumen ve todos los capítulos.
+        r.actualizar { p -> p.copy(ajustes = p.ajustes.copy(maxTokens = 8192), capitulos = p.capitulos.map { it.copy(escenas = it.escenas.take(1)) }) }
+        eco.vistos.clear(); musa.preguntar("Resume la historia")
+        (1..30).forEach { n -> assertTrue("cap $n", "[E$n.1]" in eco.vistos.first()) }
     }
 }

@@ -163,13 +163,13 @@ class Musa(
         // Cada línea del canon y cada regla lleva su número y de dónde salió, para revisarlas una por una. Las que no
         // caben de una vez van en otra pasada: ninguna se queda sin mirar por ser la número treinta y uno.
         val sistemas = p.entidades.filter { it.tipo == TipoEntidad.SISTEMA && !it.propuesta }
-        val deReglas = sistemas.flatMap { s -> s.reglas.mapIndexed { i, r -> Linea("${s.nombre}: $r", "R:${s.nombre}#${i + 1}", true) }.ifEmpty { if (s.descripcion.isBlank()) emptyList() else listOf(Linea("${s.nombre}: ${Texto.recortar(s.descripcion, 400)}", "F:${s.nombre}", true)) } }
+        val deReglas = sistemas.flatMap { s -> s.reglas.mapIndexed { i, r -> Linea("${s.nombre}: ${Texto.recortar(r, 400)}", "R:${s.nombre}#${i + 1}", true) }.ifEmpty { if (s.descripcion.isBlank()) emptyList() else listOf(Linea("${s.nombre}: ${Texto.recortar(s.descripcion, 400)}", "F:${s.nombre}", true)) } }
         val leidas = ArrayList<Pair<List<Linea>, Map<String, Any?>>>()
         porPartes(codigo, partes) { parte ->
             val aqui = entidadesEn(parte)
             val ids = aqui.map { it.id }.toSet()
             val canon = p.hechos.filter { it.entidadId in ids && it.escenaId != escenaId && (it.estado == EstadoHecho.CONFIRMADO || it.estado == EstadoHecho.INTENCIONAL) }
-                .map { h -> Linea("${p.entidad(h.entidadId)?.nombre}: ${h.texto}", if (h.escenaId.isBlank()) "F:${p.entidad(h.entidadId)?.nombre}" else p.codigo(h.escenaId)) }
+                .map { h -> Linea("${p.entidad(h.entidadId)?.nombre}: ${Texto.recortar(h.texto, 400)}", if (h.escenaId.isBlank()) "F:${p.entidad(h.entidadId)?.nombre}" else p.codigo(h.escenaId)) }
             val deFichas = aqui.filter { it.tipo != TipoEntidad.SISTEMA }.flatMap { e -> datos(e, conRol = false).map { Linea("${e.nombre}: $it", "F:${e.nombre}") } }
             for (grupo in pasadas(canon + deFichas + deReglas, cupo(300) - parte.length)) {
                 fun numeradas(reglas: Boolean) = grupo.withIndex().filter { it.value.regla == reglas }.joinToString("\n") { (i, l) -> "${i + 1}. ${l.texto}" }
@@ -210,7 +210,10 @@ class Musa(
                 // El hecho de esta escena del que habla. Si ya dijiste que es a propósito, no se vuelve a avisar.
                 val suyos = if (dice.isBlank()) emptyList() else Texto.normalizar(dice).let { d -> hechosDeAqui.filter { h -> Texto.normalizar(h.cita).let { it in d || d in it } } }
                 val citas = listOfNotNull(linea?.cita, codigo)
-                if (suyos.any { it.estado == EstadoHecho.INTENCIONAL } || p.avisos.any { it.escenaId == escenaId && yaDicho(it, msg, citas) }) null
+                val aProposito = suyos.filter { it.estado == EstadoHecho.INTENCIONAL }
+                // Con varios datos en la misma frase, solo calla lo que habla del que marcaste.
+                val callado = aProposito.isNotEmpty() && (aProposito.size == suyos.size || (propias(msg) + propias(linea?.texto.orEmpty())).let { de -> aProposito.any { h -> propias(h.texto).any { it in de } } })
+                if (callado || p.avisos.any { it.escenaId == escenaId && yaDicho(it, msg, citas) }) null
                 else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), citas, suyos.firstOrNull { it.estado != EstadoHecho.DESCARTADO }?.texto.orEmpty(), creado = System.currentTimeMillis())
             }.distinctBy { Texto.normalizar(it.mensaje) }
             avisos = lista.size
@@ -227,7 +230,7 @@ class Musa(
         var bien = 0
         var fallos = 0
         for (e in p.escenasOrdenadas().map { it.third }.filter { it.modificada > it.analizada && it.palabras >= 20 }) {
-            if (bien >= limite || fallos >= 3) break
+            if (bien >= limite || fallos >= limite + 10) break
             try { revisarEscena(e.id); bien++ } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (_: Exception) { fallos++ }
         }
         return bien
@@ -247,13 +250,21 @@ class Musa(
         return res
     }
 
+    /** Las palabras con contenido de una frase, sin los nombres de las fichas. */
+    private fun propias(s: String): Set<String> {
+        val nombres = p.entidades.flatMap { it.nombres }.flatMap { Texto.normalizar(it).split(' ') }.toSet()
+        return Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.filter { it.length > 3 && it !in nombres }.toSet()
+    }
+
     /** ¿Ese aviso ya salió, aunque ahora venga con otras palabras? */
     private fun yaDicho(viejo: Aviso, msg: String, citas: List<String>): Boolean {
         if (Texto.normalizar(viejo.mensaje) == Texto.normalizar(msg)) return true
         if (viejo.citas.firstOrNull() != citas.firstOrNull()) return false
-        fun palabras(s: String) = Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.filter { it.length > 3 }.toSet()
-        val a = palabras(viejo.mensaje); val b = palabras(msg)
-        return a.isNotEmpty() && (a intersect b).size * 2 > (a union b).size
+        // «Tiene 16 años y aquí 20» no es «tiene 3 hermanos y aquí 2», por mucho que se parezcan.
+        fun cifras(s: String) = Regex("\\d+").findAll(s).map { it.value }.toSet()
+        if (cifras(viejo.mensaje) != cifras(msg)) return false
+        val a = propias(viejo.mensaje); val b = propias(msg)
+        return a.isNotEmpty() && (a intersect b).size * 5 >= (a union b).size * 3
     }
 
     /** Ordena apuntes del autor en fichas. Lo que no sepa contestar se salta. */
@@ -430,11 +441,25 @@ class Musa(
      * después de dos puntos) y que lo pida: «¿por qué la maestra corrige a Kaelen?» es una pregunta sobre el libro.
      */
     private fun paraCorregir(pregunta: String): Pair<String, String>? {
-        val m = Regex("[«\"“](.{40,})[»\"”]", RegexOption.DOT_MATCHES_ALL).find(pregunta)
-        val texto = m?.groupValues?.get(1)?.trim() ?: Regex("[:\\n]\\s*(.{40,})$", RegexOption.DOT_MATCHES_ALL).find(pregunta)?.groupValues?.get(1)?.trim() ?: return null
-        val pedido = if (m != null) pregunta.removeRange(m.range) else pregunta.trimEnd().removeSuffix(texto)
-        val norm = Texto.normalizar(pedido)
-        return if (CORREGIR.containsMatchIn(norm) && !OPINAR.containsMatchIn(norm)) pedido to texto else null
+        fun pide(x: String) = Texto.normalizar(x).trim().let { it.length < 300 && CORREGIR.containsMatchIn(it) && !OPINAR.containsMatchIn(it) }
+        // Entre comillas, si las comillas envuelven el texto y no son de un diálogo de adentro.
+        Regex("^([^«\"“]{0,300})[«\"“](.{40,})[»\"”]([^»\"”]{0,300})$", RegexOption.DOT_MATCHES_ALL).find(pregunta.trim())?.let { m ->
+            val (antes, dentro, despues) = m.destructured
+            var abiertas = 1
+            val envuelve = '"' !in dentro && dentro.all { c -> if (c in "«“") abiertas++ else if (c in "»”") abiertas--; abiertas > 0 }
+            if (envuelve && pide("$antes $despues")) return "$antes $despues".trim() to dentro.trim()
+        }
+        // Después de los dos puntos o en otro renglón: el primer corte que deje delante el pedido.
+        pregunta.take(300).withIndex().filter { it.value == ':' || it.value == '\n' }.forEach { (i, _) ->
+            val texto = pregunta.substring(i + 1).trim()
+            // «Quiero corregir el capítulo 2: ¿por qué…?» habla del libro; no trae ningún texto.
+            val delLibro = texto.length < 300 && Regex("\\b(capitulo|libro|novela|final|escena)\\b").containsMatchIn(Texto.normalizar(pregunta.take(i)))
+            if (texto.length >= 40 && !delLibro && pide(pregunta.take(i))) return pregunta.take(i).trim() to texto
+        }
+        // El texto primero y el pedido en el último renglón.
+        val fin = pregunta.trim().lastIndexOf('\n')
+        if (fin >= 40 && pide(pregunta.trim().substring(fin))) return pregunta.trim().substring(fin).trim() to pregunta.trim().take(fin).trim()
+        return null
     }
 
     /** Corrige sin el libro al lado: con él delante, la Musa mete cosas del libro en tu párrafo. Uno largo va por partes. */
@@ -450,20 +475,31 @@ class Musa(
                 else "Corrige solo errores: tildes, letras, puntuación, concordancia. No toques el estilo.",
             ), 0.1)
             val limpio = m?.let { pulir(enTexto(it["corregido"])) }.orEmpty()
-            // Una respuesta que se cortó a la mitad no es una corrección: ese trozo se queda como lo escribiste, y se dice.
-            if (Texto.contarPalabras(limpio) * 10 < Texto.contarPalabras(trozo) * 8) { listos.add(trozo.trim()); sinCorregir++ }
-            else { listos.add(limpio); cambios.addAll(cambiosEntre(trozo, limpio)) }
+            // Una respuesta que se cortó, se saltó un pedazo o lo repitió no es una corrección: ese trozo se queda como lo
+            // escribiste, y se dice.
+            val suyos = if (completo(trozo, limpio)) cambiosEntre(trozo, limpio) else null
+            if (suyos == null) { listos.add(trozo.trim()); sinCorregir++ } else { listos.add(limpio); cambios.addAll(suyos) }
             null
         }
         if (sinCorregir == trozos.size) return if (trozos.size == 1 && original.length < 600) null else MensajeChat(false, "No pude corregirlo entero. Pásamelo en trozos más cortos.")
         // Las partes se unen como estaban: con el salto de línea o el espacio que las separaba.
-        val corregido = listos.mapIndexed { i, x -> if (i == listos.lastIndex) x else x + trozos[i].takeLastWhile { it.isWhitespace() }.ifEmpty { " " } }.joinToString("")
+        val corregido = listos.mapIndexed { i, x -> if (i == listos.lastIndex) x else x + (trozos[i].takeLastWhile { it.isWhitespace() } + trozos[i + 1].takeWhile { it.isWhitespace() }).ifEmpty { " " } }.joinToString("")
         val lista = cambios.distinct().let { if (it.size > 15) it.take(15) + "y ${it.size - 15} más" else it }
         return MensajeChat(
             false,
             corregido + (if (lista.isEmpty()) "" else "\n\nQué cambié:\n" + lista.joinToString("\n") { "• $it" }) +
                 if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "",
         )
+    }
+
+    /** ¿La corrección llega hasta el final y mide más o menos lo mismo? */
+    private fun completo(antes: String, ahora: String): Boolean {
+        fun palabras(s: String) = Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.toList()
+        val a = palabras(antes); val b = palabras(ahora)
+        if (b.isEmpty()) return false
+        if (a.size > 25 && b.size * 100 !in a.size * 88..a.size * 120) return false
+        val final = b.takeLast(5)
+        return a.takeLast(3).let { f -> f.count { x -> final.any { it == x || (x.length > 3 && it.startsWith(x.take(3))) } } * 2 >= f.size }
     }
 
     /** Lo que a los modelos pequeños se les pasa siempre: «habían doce escalones», y los nombres de tus fichas sin tilde. */
@@ -492,14 +528,14 @@ class Musa(
                 // De un capítulo que no cabe: de qué va, el comienzo, lo que toca la pregunta y el final.
                 val de = x.first.third.sinopsis.takeIf { it.isNotBlank() }?.let { "Resumen: ${Texto.recortar(it, max / 5)}\n" }.orEmpty()
                 val medio = parrafosSobre("$previa $pregunta", listOf(x), max / 4)
-                val lado = (max - de.length - medio.length) / 2
+                val lado = ((max - de.length - medio.length) / 2).coerceAtLeast(0)
                 de + x.second.take(lado).substringBeforeLast('\n') + "\n[…]\n" + (if (medio.isBlank()) "" else "$medio\n[…]\n") + x.second.takeLast(lado).substringAfter('\n')
             }
         val norm = Texto.normalizar(pregunta)
         val pedidos = capitulosPedidos(norm)
         if (pedidos.isNotEmpty()) {
             val suyas = escenas.filter { it.first.second.id in pedidos }
-            if (suyas.isNotEmpty()) return suyas.joinToString("\n\n") { entera(it, tope / suyas.size) }
+            if (suyas.isNotEmpty()) return if (tope / suyas.size >= 600) suyas.joinToString("\n\n") { entera(it, tope / suyas.size) } else recorrido(suyas, tope)
         }
         fun largo(l: List<Pair<Triple<String, Capitulo, Escena>, String>>) = l.sumOf { it.second.length + it.first.second.titulo.length + 12 }
         if (largo(todas) <= tope) return todas.joinToString("\n\n") { entera(it, tope) }
@@ -510,12 +546,19 @@ class Musa(
             val ultima = escenas.last()
             val resto = escenas.dropLast(1)
             if (resto.isEmpty()) return entera(ultima, tope)
-            val cada = (tope / 2 / resto.size).coerceIn(120, 900)
-            return recortarLineas(resto.map { (t, texto) -> "[${t.first}] (${t.second.titulo}) " + t.third.sinopsis.ifBlank { Texto.recortar(texto.replace('\n', ' '), cada) } }, tope / 2) +
-                "\n\n" + entera(ultima, tope / 2)
+            return recorrido(resto, tope / 2) + "\n\n" + entera(ultima, tope / 2)
         }
         if (otras.isNotEmpty() && largo(escenas) <= tope / 2) return escenas.joinToString("\n\n") { entera(it, tope) } + "\n\n" + parrafosSobre("$previa $pregunta", otras, tope / 2)
         return parrafosSobre("$previa $pregunta", escenas + otras, tope * 2 / 3)
+    }
+
+    /** De qué va cada escena, en una línea y a partes iguales: así están todas, aunque sean muchas. */
+    private fun recorrido(escenas: List<Pair<Triple<String, Capitulo, Escena>, String>>, max: Int): String {
+        val cada = max / escenas.size
+        return recortarLineas(escenas.map { (t, texto) ->
+            val cabeza = "[${t.first}] (${Texto.recortar(t.second.titulo, 40)}) "
+            cabeza + Texto.recortar(t.third.sinopsis.ifBlank { texto.take(1000) }.replace('\n', ' '), (cada - cabeza.length - 6).coerceIn(20, 900))
+        }, max)
     }
 
     /** Los párrafos que hablan de eso, con el de antes y el de después para que se entiendan. */
@@ -720,8 +763,8 @@ class Musa(
         }
     }
 
-    /** Los cambios de una corrección, palabra por palabra: «subio → subió». */
-    private fun cambiosEntre(antes: String, ahora: String): List<String> {
+    /** Los cambios de una corrección, palabra por palabra: «subio → subió». Null si se saltó o se inventó un pedazo entero. */
+    private fun cambiosEntre(antes: String, ahora: String): List<String>? {
         val a = antes.trim().split(Regex("\\s+")); val b = ahora.trim().split(Regex("\\s+"))
         if (a.size > 2500 || b.size > 2500) return emptyList()
         val t = Array(a.size + 1) { IntArray(b.size + 1) }
@@ -735,6 +778,7 @@ class Musa(
                 if (j >= b.size || i < a.size && t[i + 1][j] >= t[i][j + 1]) i++ else j++
             }
             val quitado = a.subList(i0, i); val puesto = b.subList(j0, j)
+            if (kotlin.math.abs(quitado.size - puesto.size) > 15) return null
             if (quitado.size == puesto.size) quitado.zip(puesto).forEach { (x, y) ->
                 if (x == y) return@forEach
                 // Sin la coma o el punto pegados, salvo que el cambio sea ese signo.
@@ -785,18 +829,23 @@ class Musa(
 
     private companion object {
         /** Va sobre el pedido sin el texto pegado, en minúsculas y sin tildes: lo que pide, no lo que cuenta. */
-        val CORREGIR = Regex("^[\\s¿¡]*(corrig|correg|corrij|correccion)|\\b(me|nos|por favor|puedes|podrias|quiero que|necesito que|ayudame a|hola|musa|y|ahora),? (me |lo |la )?(corrig|correg|corrij)|\\b(corrigeme|corrigelo|corrigela|corregirme|corregirlo|corregirla|corrigemelo|corrigeme esto)\\b|\\brevisa(me)? (la ortografia|este (texto|parrafo|trozo|fragmento)|esta frase|el siguiente)|ortografia")
-        val OPINAR = Regex("contradic|coheren|opin|te parece|tiene sentido|dime si|logica")
+        val CORREGIR = Regex(
+            "^[\\s¿¡]*((hola|oye|musa|bueno|ok|vale|ahora|por favor|porfa)[\\s,.!¡¿]+)*(me |nos )?(corrig(?!e a (?!partir|continuacion)|io)|corrij|corregi[rm]|correccion)" +
+                "|\\b(me|nos) (lo |la |los |las )?(corrig|corrij|correg)|\\b(corrige(me|nos)?(lo|la|los|las)|corrige(me|nos)|corregir(me|lo|la|nos|melo|mela))\\b" +
+                "|\\b(puedes|podrias|quiero|necesito|quisiera|ayudas?|ayudame|ayudarme|para|favor de)( que| a)?,? (me |lo |la )?(corregir|corrijas|corrige)\\b|\\bpor favor,? corrige\\b" +
+                "|\\brevisa(me|r)? (la ortografia|este (texto|parrafo|trozo|fragmento)|esta frase|el siguiente)|ortografia",
+        )
+        val OPINAR = Regex("contradic|opin|te parece|dime si|si me equivoco|si estoy mal")
         val HABIAN = Regex("\\b([Hh])abían(?= (?:\\d|un[oa]s? |dos |tres |cuatro |cinco |seis |siete |ocho |nueve |diez |once |doce |veinte|treinta|cien|mil |much[oa]s |poc[oa]s |vari[oa]s |algun[oa]s |demasiad[oa]s ))")
         val SALUDO = Regex("^(hola|buenas|buenos dias|hey|gracias|muchas gracias|ok|listo|vale)\\b.{0,60}$|que (puedes|sabes) hacer|en que (me )?(puedes|ayudas)|como funcionas|quien eres")
         /** Cuántas líneas del canon y reglas se revisan en una pasada: más, y la Musa se pierde. */
         const val MAX_LINEAS = 30
         /** Los códigos que mete en medio de la frase: van en los chips, no en el texto. */
-        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],;]+|Proyecto|Texto)(?:[,;] ?)?)+]"
+        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],;]++|Proyecto|Texto)(?:[,;] ?| )?)++]"
         val ENTRE_CORCHETES = Regex("(\\S*)( ?)($UN_CODIGO(?:(?:,| y|, y)? ?$UN_CODIGO)*)", RegexOption.IGNORE_CASE)
         val ANTES_DE_NOMBRE = setOf("de", "en", "a", "con", "por", "según", "como", "desde", "hasta", "que", "sobre", "para", "ver", "y", "o", "entre", "tras", "del", "al")
         val CODIGO = Regex("\\bE\\d+\\.\\d+(?: ¶\\d+)?|\\b[FR]:[^\\]\",;#]+(?:#\\d+)?")
-        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide|coinciden|concuerda|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
+        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|(?<!\\bno )(?<!\\bno se )(coincide|concuerda)|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
         val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
         val NUMEROS = listOf(
