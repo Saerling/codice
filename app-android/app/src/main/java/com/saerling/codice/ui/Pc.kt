@@ -34,7 +34,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,7 +129,7 @@ private fun FilaMenu(texto: String, icono: ImageVector?, activo: Boolean, atajo:
         if (propio) TextoPropio(texto, style = estilo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
         else Text(texto, style = estilo, color = p.texto, maxLines = 1, modifier = Modifier.weight(1f))
         if (atajo.startsWith("Ctrl")) Tecla(atajo, color = p.texto2)
-        else if (atajo.isNotEmpty()) Text(atajo, style = Tipo.diminuto, color = p.texto2, traducir = false)
+        else if (atajo.isNotEmpty()) Text(atajo, modifier = Modifier.padding(start = 8.dp), maxLines = 1, style = Tipo.diminuto, color = p.texto2, traducir = false)
     }
 }
 
@@ -197,7 +202,7 @@ fun ColumnasMundo(nav: Navegador, r: Ruta, contenido: @Composable () -> Unit) {
     val propio = ficha?.tipoPropio ?: lista?.tipoPropio.orEmpty()
     val visibles = pr.entidades.filter { !it.propuesta }
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(180.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.width(204.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FilaMenu("Mundo", Iconos.atras, false) { nav.raiz(Ruta.Mundo) }
             TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.forEach { tp ->
                 FilaMenu(tp.plural, iconoDe(tp), tipo == tp.name, "${visibles.count { it.tipo == tp }}") { nav.reemplazar(Ruta.ListaMundo(tp.name)) }
@@ -211,7 +216,7 @@ fun ColumnasMundo(nav: Navegador, r: Ruta, contenido: @Composable () -> Unit) {
             Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 visibles.filter { it.tipo == ficha.tipo && it.tipoPropio == ficha.tipoPropio }.forEach { e ->
                     val activo = e.id == ficha.id
-                    Row(
+                    ConMenu({ menuDeFicha(a, nav, e) }) { Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (activo) p.control else Color.Transparent)
                             .clickable { if (!activo) nav.reemplazar(Ruta.Ficha(e.id)) }.padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -222,7 +227,7 @@ fun ColumnasMundo(nav: Navegador, r: Ruta, contenido: @Composable () -> Unit) {
                             TextoPropio(e.nombre, style = Tipo.fuerte, color = p.texto, maxLines = 1)
                             TextoPropio(listOf(e.rol, e.categoria).filter { it.isNotBlank() }.joinToString(" · "), style = Tipo.diminuto, color = p.tenue, maxLines = 1)
                         }
-                    }
+                    } }
                 }
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
@@ -278,27 +283,44 @@ fun PanelMargen(nav: Navegador, escenaId: String) {
 
 /** El panel de una ficha junto al mapa de relaciones. */
 @Composable
-fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto) {
+fun PanelRelacion(nav: Navegador, e: Entidad, pr: Proyecto, alCerrar: () -> Unit, alUnir: () -> Unit, alEditar: (com.saerling.codice.datos.Relacion) -> Unit) {
     val p = nord
     val a = app()
-    Column(Modifier.width(260.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MiniaturaFicha(pr, e)
-            Spacer(Modifier.width(10.dp))
-            TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto)
-        }
-        if (e.descripcion.isNotBlank()) TextoPropio(e.descripcion, style = Tipo.pequeno, color = p.texto2, modifier = Modifier.padding(vertical = 8.dp))
-        pr.relaciones.filter { it.a == e.id || it.b == e.id }.forEach { v ->
-            val otro = pr.entidad(if (v.a == e.id) v.b else v.a) ?: return@forEach
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text(if (v.a == e.id) "${t(v.tipo)} →" else "← ${t(v.tipo)}", style = Tipo.diminuto, color = p.tenue, traducir = false)
-                TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
-                if (v.cita.isNotBlank()) TextoPropio("«${v.cita}»", style = Tipo.pequeno, color = p.texto2, maxLines = 3)
-                if (pr.escena(v.escena) != null) Text("Abrir en el capítulo", style = Tipo.pequeno, color = p.acento, modifier = Modifier.clickable { abrirFragmento(a.repo, nav, v.escena, v.cita) }.padding(vertical = 4.dp))
+    val forma = RoundedCornerShape(28.dp)
+    Column(Modifier.width(320.dp).shadow(20.dp, forma).clip(forma).background(p.solido).border(1.dp, p.linea, forma).pointerInput(Unit) { detectTapGestures {} }.padding(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(20.dp)).background(colorVivo(e))) {
+            if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.fillMaxSize(), lado = 600)
+            else TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.portada, color = TINTA_RETRATO, modifier = Modifier.align(Alignment.Center))
+            Pista(t("Cerrar"), "Esc", Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                Box(Modifier.toque(alPulsar = alCerrar).size(32.dp).clip(CircleShape).background(p.solido), contentAlignment = Alignment.Center) { Icon(Iconos.cerrar, t("Cerrar"), tint = p.texto, modifier = Modifier.size(16.dp)) }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Boton("Abrir ficha", Modifier.fillMaxWidth()) { nav.ir(Ruta.Ficha(e.id)) }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 10.dp)) {
+            TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto)
+            val quien = listOf(e.rol.takeIf { it.isNotBlank() }?.let { t(it) }, e.alias.firstOrNull()).filterNot { it.isNullOrBlank() }.joinToString(" · ")
+            if (quien.isNotBlank()) TextoPropio(quien, style = Tipo.pequeno, color = p.tenue)
+            if (e.descripcion.isNotBlank()) TextoPropio(e.descripcion, style = Tipo.pequeno, color = p.texto2, maxLines = 4, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(10.dp))
+            pr.relacionesDe(e.id).forEach { v ->
+                val otro = pr.entidad(if (v.a == e.id) v.b else v.a) ?: return@forEach
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { alEditar(v) }.padding(8.dp), verticalAlignment = Alignment.Top) {
+                    Retrato(otro, 32.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
+                        TextoPropio(dichoDesde(pr, v, e), style = Tipo.diminuto, color = colorVinculo(v.tipo, p))
+                        if (v.nota.isNotBlank()) TextoPropio(v.nota, style = Tipo.pequeno, color = p.texto2, maxLines = 3)
+                        if (v.cita.isNotBlank()) TextoPropio("«${v.cita}»", style = Tipo.pequeno, color = p.texto2, maxLines = 3)
+                        if (pr.escena(v.escena) != null) Text("Abrir en el capítulo", style = Tipo.diminuto, color = p.acento, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { abrirFragmento(a.repo, nav, v.escena, v.cita) }.padding(vertical = 4.dp))
+                    }
+                }
+            }
+            if (pr.relacionesDe(e.id).isEmpty()) Text("Todavía no tiene vínculos.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(8.dp))
+        }
+        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Boton("Vínculo", Modifier.weight(1f), pequeno = true, icono = Iconos.mas, alPulsar = alUnir)
+            Boton("Abrir ficha", Modifier.weight(1f), pequeno = true) { nav.ir(Ruta.Ficha(e.id)) }
+        }
     }
 }
 

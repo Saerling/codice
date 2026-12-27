@@ -755,6 +755,9 @@ class Repositorio(
 
     fun eliminarRelacion(id: String) = actualizar { p -> p.copy(relaciones = p.relaciones.filter { it.id != id }) }
 
+    /** Guarda dónde quedó una ficha en el mapa de relaciones. */
+    fun ponerEnMapa(id: String, s: Sitio) = actualizar { p -> p.copy(mapa = p.mapa + (id to s)) }
+
     fun nuevoTipoVinculo(t: String) = actualizar { p -> if (t.isBlank() || t in p.tiposDeVinculo()) p else p.copy(tiposVinculo = p.tiposVinculo + t.trim()) }
 
     fun guardarPlantilla(pl: Plantilla) = actualizar { p ->
@@ -767,6 +770,10 @@ class Repositorio(
         val t = TipoPropio(Texto.nuevoId(), nombre.trim(), plural.trim().ifBlank { nombre.trim() })
         actualizar { it.copy(tiposPropios = it.tiposPropios + t) }
         return t.id
+    }
+
+    fun renombrarTipoPropio(id: String, nombre: String, plural: String) = actualizar { p ->
+        p.copy(tiposPropios = p.tiposPropios.map { if (it.id == id) it.copy(nombre = nombre.trim(), plural = plural.trim().ifBlank { nombre.trim() }) else it })
     }
 
     fun eliminarTipoPropio(id: String) = actualizar { p ->
@@ -796,8 +803,12 @@ class Repositorio(
     }
 
     fun reordenarEventos(ids: List<String>) = actualizar { p ->
-        val pos = ids.withIndex().associate { it.value to it.index.toDouble() }
-        p.copy(eventos = p.eventos.map { e -> pos[e.id]?.let { e.copy(orden = it) } ?: e })
+        // Los de la lista (que puede estar filtrada) se reparten entre los puestos que ya ocupaban: los demás no se mueven.
+        val porId = p.eventos.associateBy { it.id }
+        val cola = ArrayDeque(ids.mapNotNull { porId[it] })
+        val movidos = cola.map { it.id }.toSet()
+        val pos = p.eventos.sortedBy { it.orden }.map { if (it.id in movidos) cola.removeFirst().id else it.id }.withIndex().associate { it.value to it.index.toDouble() }
+        p.copy(eventos = p.eventos.map { it.copy(orden = pos.getValue(it.id)) })
     }
 
     fun eliminarEvento(id: String) {

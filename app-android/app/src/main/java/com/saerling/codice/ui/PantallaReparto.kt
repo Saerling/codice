@@ -28,6 +28,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +56,7 @@ fun PantallaReparto(nav: Navegador) {
     val a = app()
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
-    var hid by remember { mutableStateOf(pr.historia?.id.orEmpty()) }
+    var hid by rememberSaveable { mutableStateOf(pr.historia?.id.orEmpty()) }
     val escenas = remember(pr.capitulos, pr.historias, hid) { pr.escenasDe(hid) }
     val r by produceState<Reparto.Resultado?>(null, escenas, pr.entidades) {
         value = withContext(Dispatchers.IO) {
@@ -57,7 +65,7 @@ fun PantallaReparto(nav: Navegador) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Encabezado(t("Cómo se reparte"), volver = { nav.atras() }, textoVolver = t("Mundo"))
-        if (pr.historias.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (pr.historias.size > 1) FilaDeChips(espacio = 6.dp) {
             pr.historias.forEach { h -> Chip(h.titulo, elegido(h.id == hid), traducir = false) { hid = h.id } }
         }
         val res = r
@@ -95,26 +103,55 @@ fun PantallaReparto(nav: Navegador) {
             Etiqueta(t("Quién sale en cada escena"), Modifier.padding(bottom = 2.dp))
             Text("Cada columna es una escena. Toca una para abrirla.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(bottom = 8.dp))
             val filas = res.filas.take(14)
-            val lado = 18.dp; val alto = 26.dp
-            Row {
-                Column(Modifier.width(92.dp)) {
-                    filas.forEach { f -> Box(Modifier.height(alto).clickable { nav.ir(Ruta.Ficha(f.id)) }, contentAlignment = Alignment.CenterStart) { TextoPropio(pr.entidad(f.id)?.nombre.orEmpty(), style = Tipo.pequeno, color = p.texto, maxLines = 1) } }
-                }
-                val colores = filas.map { colorDe(pr.entidad(it.id), p) }
-                Box(Modifier.horizontalScroll(rememberScrollState())) {
-                    Canvas(
-                        Modifier.size(lado * escenas.size, alto * filas.size).pointerInput(escenas) {
-                            detectTapGestures { o -> escenas.getOrNull((o.x / lado.toPx()).toInt())?.let { nav.ir(Ruta.Editor(it.third.id)) } }
-                        },
-                    ) {
-                        val w = lado.toPx(); val h = alto.toPx(); val m = 2.dp.toPx()
-                        var antes = ""
-                        escenas.forEachIndexed { i, (_, c, _) ->
-                            if (i > 0 && c.id != antes) drawLine(p.linea, Offset(i * w, 0f), Offset(i * w, size.height), 1.dp.toPx())
-                            antes = c.id
-                        }
-                        filas.forEachIndexed { j, f ->
-                            for (i in escenas.indices) drawRoundRect(if (i in f.escenas) colores[j] else p.control, Offset(i * w + m, j * h + 4.dp.toPx()), Size(w - 2 * m, h - 8.dp.toPx()), CornerRadius(4.dp.toPx()))
+            val alto = if (ES_PC) 30.dp else 26.dp
+            val colores = filas.map { colorDe(pr.entidad(it.id), p) }
+            // En el PC las columnas llenan la tarjeta y, al pasar el ratón, arriba sale qué capítulo es.
+            var bajo by remember { mutableStateOf(-1) }
+            BoxWithConstraints {
+                val nombres = if (ES_PC) 130.dp else 92.dp
+                val lado = if (ES_PC) ((maxWidth - nombres) / escenas.size.coerceAtLeast(1)).coerceIn(22.dp, 64.dp) else 18.dp
+                Row {
+                    Column(Modifier.width(nombres).padding(top = if (ES_PC) 36.dp else 0.dp)) {
+                        filas.forEach { f -> Box(Modifier.height(alto).clickable { nav.ir(Ruta.Ficha(f.id)) }, contentAlignment = Alignment.CenterStart) { TextoPropio(pr.entidad(f.id)?.nombre.orEmpty(), style = Tipo.pequeno, color = p.texto, maxLines = 1) } }
+                    }
+                    Box(Modifier.filaCorrediza(rememberScrollState())) {
+                        Column(Modifier.width(lado * escenas.size)) {
+                            if (ES_PC) Box(Modifier.fillMaxWidth().height(36.dp)) {
+                                val quien = escenas.getOrNull(bajo)
+                                if (quien != null) {
+                                    val x by animateFloatAsState(bajo + 0.5f, spring(0.8f, 480f), label = "columna")
+                                    TextoPropio(
+                                        nombreEscena(pr, quien.third.id), style = Tipo.diminuto, color = p.sobreLleno, maxLines = 1,
+                                        modifier = Modifier.layout { m, c ->
+                                            val pl = m.measure(c.copy(minWidth = 0))
+                                            layout(c.maxWidth, pl.height) { pl.place((x * lado.toPx() - pl.width / 2).toInt().coerceIn(0, (c.maxWidth - pl.width).coerceAtLeast(0)), 0) }
+                                        }.clip(CircleShape).background(p.lleno).padding(horizontal = 12.dp, vertical = 5.dp),
+                                    )
+                                }
+                            }
+                            Canvas(
+                                Modifier.size(lado * escenas.size, alto * filas.size).pointerInput(escenas, lado) {
+                                    detectTapGestures { o -> escenas.getOrNull((o.x / lado.toPx()).toInt())?.let { nav.ir(Ruta.Editor(it.third.id)) } }
+                                }.then(if (!ES_PC) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand).pointerInput(escenas, lado) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            bajo = if (ev.type == PointerEventType.Exit) -1 else (ev.changes.first().position.x / lado.toPx()).toInt()
+                                        }
+                                    }
+                                }),
+                            ) {
+                                val w = lado.toPx(); val h = alto.toPx(); val m = 2.dp.toPx()
+                                if (bajo in escenas.indices) drawRoundRect(p.acento, Offset(bajo * w, 0f), Size(w, size.height), CornerRadius(8.dp.toPx()), alpha = 0.16f)
+                                var antes = ""
+                                escenas.forEachIndexed { i, (_, c, _) ->
+                                    if (i > 0 && c.id != antes) drawLine(p.linea, Offset(i * w, 0f), Offset(i * w, size.height), 1.dp.toPx())
+                                    antes = c.id
+                                }
+                                filas.forEachIndexed { j, f ->
+                                    for (i in escenas.indices) drawRoundRect(if (i in f.escenas) colores[j] else p.control, Offset(i * w + m, j * h + 4.dp.toPx()), Size(w - 2 * m, h - 8.dp.toPx()), CornerRadius(4.dp.toPx()))
+                                }
+                            }
                         }
                     }
                 }

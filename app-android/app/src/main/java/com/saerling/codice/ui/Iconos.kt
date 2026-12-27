@@ -38,6 +38,8 @@ object Iconos {
     val abajo = icono("abajo", "M6 9l6 6 6-6")
     val arriba = icono("arriba", "M6 15l6-6 6 6")
     val mas = icono("mas", "M12 5v14M5 12h14")
+    val menos = icono("menos", "M5 12h14")
+    val verTodo = icono("verTodo", "M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9", "M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9", "M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15", "M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15")
     val puntos = icono("puntos", c(5.5f, 12f, 1.1f), c(12f, 12f, 1.1f), c(18.5f, 12f, 1.1f))
     val ok = icono("ok", "M5 12.5l4.5 4.5L19 7.5")
     val alerta = icono("alerta", "M12 4l9 16H3z", "M12 10v4M12 17.2v.1")

@@ -193,6 +193,8 @@ data class Relacion(
     val escena: String = "", val cita: String = "",
 )
 
+data class Sitio(val x: Float, val y: Float)
+
 data class Plantilla(val id: String, val nombre: String, val tipo: TipoEntidad, val secciones: List<Seccion>)
 
 data class TipoPropio(val id: String, val nombre: String, val plural: String)
@@ -303,6 +305,8 @@ data class Proyecto(
     val plantillas: List<Plantilla> = emptyList(),
     val tiposPropios: List<TipoPropio> = emptyList(),
     val tiposVinculo: List<String> = emptyList(),
+    /** Dónde quedó cada ficha en el mapa de relaciones, medido desde el centro. Las que no están van en círculo. */
+    val mapa: Map<String, Sitio> = emptyMap(),
     val hechos: List<Hecho> = emptyList(),
     val eventos: List<Evento> = emptyList(),
     val avisos: List<Aviso> = emptyList(),
@@ -453,6 +457,7 @@ object Serializacion {
         "plantillas" to p.plantillas.map { mapOf("id" to it.id, "nombre" to it.nombre, "tipo" to it.tipo.name, "secciones" to it.secciones.map { s -> seccion(s) }) },
         "tiposPropios" to p.tiposPropios.map { mapOf("id" to it.id, "nombre" to it.nombre, "plural" to it.plural) },
         "tiposVinculo" to p.tiposVinculo,
+        "mapa" to p.mapa.mapValues { (_, s) -> listOf(s.x, s.y) },
         "hechos" to p.hechos.map { h ->
             mapOf(
                 "id" to h.id, "entidadId" to h.entidadId, "texto" to h.texto, "cita" to h.cita,
@@ -547,6 +552,10 @@ object Serializacion {
             },
             tiposPropios = m.objetos("tiposPropios").map { TipoPropio(it.texto("id"), it.texto("nombre"), it.texto("plural")) },
             tiposVinculo = m.textos("tiposVinculo"),
+            mapa = (m["mapa"] as? Map<*, *>).orEmpty().mapNotNull { (id, v) ->
+                val xy = (v as? List<*>)?.mapNotNull { (it as? Number)?.toFloat()?.takeIf { n -> n.isFinite() } }
+                if (id is String && xy?.size == 2) id to Sitio(xy[0], xy[1]) else null
+            }.toMap(),
             hechos = m.objetos("hechos").map { h ->
                 Hecho(
                     id = h.texto("id"), entidadId = h.texto("entidadId"), texto = h.texto("texto"), cita = h.texto("cita"),

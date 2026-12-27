@@ -47,7 +47,13 @@ object Dialogos {
         }
         val partes = s.split('—', '―', '–')
         // partes[0] vacío (o «Kaelen:»), luego dicho, inciso, dicho, inciso…
-        return partes.drop(1).filterIndexed { i, _ -> i % 2 == 0 }.joinToString(" ") { it.trim().trimStart('.', ',', ' ') }.trim()
+        // El signo que sigue al inciso («—dijo Ilse—. Mira») cierra lo que venía antes.
+        return partes.drop(1).filterIndexed { i, _ -> i % 2 == 0 }.map { it.trim() }.filter { it.isNotEmpty() }.fold("") { hecho, trozo ->
+            val signos = trozo.takeWhile { it in ".,;:…" }
+            val resto = trozo.drop(signos.length).trim()
+            val cierra = if (hecho.isEmpty() || hecho.last() in ".,;:…?!") "" else signos
+            (hecho + cierra + if (hecho.isEmpty() || resto.isEmpty()) resto else " $resto").trim()
+        }
     }
 
     /** Texto del narrador dentro del párrafo (incisos y lo que va antes de los dos puntos). */

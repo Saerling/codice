@@ -1,7 +1,14 @@
 package com.saerling.codice.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -83,25 +90,108 @@ internal fun nuevaFicha(pr: Proyecto, tipo: TipoEntidad, tipoPropio: String = ""
         secciones = pr.plantillas.firstOrNull { it.tipo == tipo }?.secciones ?: PlantillasBase.para(tipo),
     )
 
+/** Cómo se nombra un trozo del texto: en el PC, con el título de su hoja; en el celular, con su código. */
+internal fun nombreEscena(pr: Proyecto, escenaId: String): String = if (ES_PC) tituloHoja(pr, escenaId).ifBlank { pr.codigo(escenaId) } else pr.codigo(escenaId)
+
+/** El vínculo dicho desde [e]: «Hijo o hija de Ilse», no «Ilse: padre o madre de Kaelen». */
+internal fun dichoDesde(pr: Proyecto, r: Relacion, e: Entidad): String {
+    val otro = pr.entidad(if (r.a == e.id) r.b else r.a)?.nombre.orEmpty()
+    val alReves = VINCULOS_AL_REVES[r.tipo]
+    return if (r.a == e.id) (if (vinculoConSentido(r.tipo)) "${t(r.tipo)} $otro" else t(r.tipo)) else if (alReves != null) "${t(alReves)} $otro" else if (vinculoConSentido(r.tipo)) "$otro: ${t(r.tipo).lowercase()} ${e.nombre}" else t(r.tipo)
+}
+
+/** Clic derecho sobre una ficha. */
+internal fun menuDeFicha(a: com.saerling.codice.CodiceApp, nav: Navegador, e: Entidad): List<Opcion> = listOfNotNull(
+    Opcion(t("Abrir ficha"), iconoDe(e.tipo)) { if ((nav.actual as? Ruta.Ficha)?.entidadId != e.id) nav.ir(Ruta.Ficha(e.id)) },
+    if (e.tipo == TipoEntidad.PERSONAJE) Opcion(t("Ver sus vínculos"), Iconos.red) { PedidoMapa.pedir(e.id); nav.ir(Ruta.Relaciones(0)) } else null,
+    Opcion(t("Mandar a la papelera"), Iconos.basura, peligro = true) {
+        if ((nav.actual as? Ruta.Ficha)?.entidadId == e.id) nav.atras()
+        a.repo.eliminarEntidad(e.id)
+        avisarConBoton(a, t("Ficha eliminada")) { a.repo.actual.papelera.lastOrNull { it.tipo == "entidad" && it.datos["id"] == e.id }?.let { a.repo.restaurar(it.id) } }
+    },
+)
+
+/** Una lista escrita en una sola casilla, separada por comas: se ve lo que tecleas y la lista se arma aparte. */
+@Composable
+internal fun CampoLista(lista: List<String>, alCambiar: (List<String>) -> Unit, marcador: String, modifier: Modifier = Modifier, estilo: androidx.compose.ui.text.TextStyle = Tipo.cuerpo) {
+    fun leer(s: String) = s.split(',').map { it.trim() }.filter { it.isNotBlank() }
+    var texto by remember { mutableStateOf(lista.joinToString(", ")) }
+    // Solo si cambió por fuera (sincronizar, reordenar) se vuelve a escribir la casilla.
+    if (leer(texto) != lista) texto = lista.joinToString(", ")
+    Campo(texto, { texto = it; alCambiar(leer(it)) }, marcador, modifier, estilo = estilo)
+}
+
+/** «Países» → «País»: solo una propuesta, que se puede corregir. */
+internal fun enSingular(plural: String): String {
+    val s = plural.trim()
+    val m = s.lowercase()
+    return when {
+        m.endsWith("ciones") || m.endsWith("siones") -> s.dropLast(4) + "ón"
+        m.endsWith("íses") || m.endsWith("oses") || m.endsWith("eses") -> s.dropLast(2)
+        Regex(".*[aeiouáéíóú]ces").matches(m) -> s.dropLast(3) + "z"
+        Regex(".*[aeiouáéíóú][lrndj]es").matches(m) -> s.dropLast(2)
+        m.endsWith("s") && m.length > 3 -> s.dropLast(1)
+        else -> s
+    }
+}
+
+/** Nombre de un tipo de ficha propio, en plural y en singular. */
+@Composable
+private fun DialogoTipo(titulo: String, nombre: String, plural: String, alCerrar: () -> Unit, alGuardar: (String, String) -> Unit) {
+    val p = nord
+    var varios by remember { mutableStateOf(plural) }
+    var uno by remember { mutableStateOf(nombre) }
+    var aMano by remember { mutableStateOf(nombre.isNotBlank() && nombre != enSingular(plural)) }
+    val listo = varios.isNotBlank() && uno.isNotBlank()
+    fun guardar() { if (listo) alGuardar(uno.trim(), varios.trim()) }
+    AlertDialog(
+        onDismissRequest = alCerrar, containerColor = p.solido, shape = RoundedCornerShape(28.dp),
+        title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
+        text = {
+            Column {
+                Text("Varios", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                Campo(varios, { varios = it; if (!aMano) uno = enSingular(it) }, t("Culturas, Idiomas, Transportes…"), Modifier.fillMaxWidth(), alEntrar = true, alEnter = ::guardar)
+                Text("Uno solo", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp))
+                Campo(uno, { uno = it; aMano = it.isNotBlank() }, t("Cultura, Idioma, Transporte…"), Modifier.fillMaxWidth(), alEnter = ::guardar)
+            }
+        },
+        confirmButton = { TextButton(onClick = ::guardar, enabled = listo) { Text("Guardar", color = if (listo) p.acento else p.tenue.copy(alpha = 0.6f)) } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
+    )
+}
+
 @Composable
 fun PantallaMundo(nav: Navegador) {
     val a = app()
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
-    var consulta by remember { mutableStateOf("") }
+    var consulta by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var nuevoTipo by remember { mutableStateOf(false) }
     val visibles = pr.entidades.filter { !it.propuesta }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
+    val pc = enPc()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna(maximo = if (pc) 1080.dp else 880.dp).padding(bottom = if (pc) 40.dp else 110.dp)) {
         Encabezado("Mundo") {
-            BotonIcono(Iconos.mas, t("Nueva ficha")) {
+            if (pc) {
+                Campo(consulta, { consulta = it }, t("Buscar en tu mundo"), Modifier.width(260.dp), icono = Iconos.buscar)
+                Box {
+                    var abierto by remember { mutableStateOf(false) }
+                    Boton("Nueva ficha", principal = true, icono = Iconos.mas) { abierto = true }
+                    DropdownMenu(abierto, { abierto = false }) {
+                        FilasDeMenu(TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.map { tp -> Opcion(t(tp.etiqueta), iconoDe(tp)) { val e = nuevaFicha(pr, tp); a.repo.guardarEntidad(e); nav.ir(Ruta.Ficha(e.id)) } } +
+                            pr.tiposPropios.map { tp -> Opcion(tp.nombre, Iconos.plantilla) { val e = nuevaFicha(pr, TipoEntidad.PROPIO, tp.id); a.repo.guardarEntidad(e); nav.ir(Ruta.Ficha(e.id)) } }) { abierto = false }
+                    }
+                }
+            } else BotonIcono(Iconos.mas, t("Nueva ficha")) {
                 val e = nuevaFicha(pr, TipoEntidad.PERSONAJE)
                 a.repo.guardarEntidad(e)
                 nav.ir(Ruta.Ficha(e.id))
             }
         }
-        Campo(consulta, { consulta = it }, t("Buscar en tu mundo"), Modifier.fillMaxWidth(), icono = Iconos.buscar)
-        Spacer(Modifier.height(12.dp))
+        if (!pc) {
+            Campo(consulta, { consulta = it }, t("Buscar en tu mundo"), Modifier.fillMaxWidth(), icono = Iconos.buscar)
+            Spacer(Modifier.height(12.dp))
+        }
 
         if (consulta.isNotBlank()) {
             val q = Texto.normalizar(consulta)
@@ -110,7 +200,7 @@ fun PantallaMundo(nav: Navegador) {
                     pr.hechos.any { it.entidadId == e.id && Texto.normalizar(it.texto).contains(q) }
             }
             if (hallados.isEmpty()) Vacio("Nada con ese nombre. Pregúntale a la Musa: busca también dentro del manuscrito.")
-            hallados.forEach { FilaEntidad(pr, it) { nav.ir(Ruta.Ficha(it.id)) } }
+            hallados.forEach { ConMenu({ menuDeFicha(a, nav, it) }) { FilaEntidad(pr, it) { nav.ir(Ruta.Ficha(it.id)) } } }
             return@Column
         }
 
@@ -118,31 +208,33 @@ fun PantallaMundo(nav: Navegador) {
         val categorias = TipoEntidad.entries.filter { it != TipoEntidad.PROPIO }.map { tp -> Cat(tp.plural, iconoDe(tp), Ruta.ListaMundo(tp.name), visibles.count { it.tipo == tp }) } +
             pr.tiposPropios.map { tp -> Cat(tp.plural, Iconos.plantilla, Ruta.ListaMundo(TipoEntidad.PROPIO.name, tp.id), visibles.count { it.tipoPropio == tp.id }) }
         val porFila = if (LocalTitulo.current == null) 2 else if (Pc.ancho) 5 else 3 // en el panel angosto de la tablet, de a dos
-        if (enPc()) {
+        if (pc) {
             val tonos = listOf(Color(0xFFD9A066), Color(0xFF8FAE8A), Color(0xFFA996BD), Color(0xFFC99A94), Color(0xFF8FA9C4))
-            categorias.withIndex().toList().chunked(5).forEach { fila ->
-                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    fila.forEach { (i, c) ->
-                        val lista = c.ruta as Ruta.ListaMundo
-                        val dentro = visibles.filter { if (lista.tipoPropio.isBlank()) it.tipo.name == lista.tipo else it.tipoPropio == lista.tipoPropio }
-                        Carpeta(t(c.nombre), if (c.n == 1) t("1 ficha") else "${c.n} ${t("fichas")}", tonos[i % tonos.size], dentro.take(3).map { it.nombre.take(1).uppercase() }, Modifier.weight(1f)) { nav.ir(c.ruta) }
-                    }
-                    repeat(5 - fila.size) { Spacer(Modifier.weight(1f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                categorias.take(5).forEachIndexed { i, c ->
+                    val dentro = visibles.filter { it.tipo.name == (c.ruta as Ruta.ListaMundo).tipo }
+                    Carpeta(t(c.nombre), when (c.n) { 0 -> t("vacía"); 1 -> t("1 ficha"); else -> "${c.n} ${t("fichas")}" }, tonos[i], dentro.take(3).map { it.nombre.take(1).uppercase() }, Modifier.weight(1f)) { nav.ir(c.ruta) }
                 }
             }
-            pr.personajes().filter { !it.propuesta }.chunked(4).forEach { fila ->
-                Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    fila.forEach { e ->
-                        Tarjeta(Modifier.weight(1f), relleno = PaddingValues(8.dp), alPulsar = { nav.ir(Ruta.Ficha(e.id)) }) {
-                            val tono = colorDe(e, p)
-                            if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp)), lado = 600)
-                            else Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp)).background(tono.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
-                                TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.portada, color = p.texto)
-                            }
-                            TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto, maxLines = 1, modifier = Modifier.padding(top = 8.dp, start = 6.dp))
-                            TextoPropio(e.rol.ifBlank { e.categoria }, style = Tipo.pequeno, color = p.tenue, maxLines = 1, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
-                        }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    var abierto by remember { mutableStateOf(false) }
+                    val resto = categorias.drop(5)
+                    val n = resto.sumOf { it.n }
+                    Boton(if (n > 0) "${t("Más tipos")} · $n" else t("Más tipos"), pequeno = true, icono = Iconos.abajo) { abierto = true }
+                    DropdownMenu(abierto, { abierto = false }) {
+                        resto.forEach { c -> DropdownMenuItem(text = { Text(c.nombre, style = Tipo.cuerpo, color = p.texto, maxLines = 1) }, leadingIcon = { Icon(c.icono, null, tint = p.texto, modifier = Modifier.size(18.dp)) }, trailingIcon = { Text("${c.n}", style = Tipo.diminuto, color = p.tenue, traducir = false) }, onClick = { abierto = false; nav.ir(c.ruta) }) }
+                        FilasDeMenu(listOf(Opcion(t("Crear un tipo propio…"), Iconos.mas) { nuevoTipo = true })) { abierto = false }
                     }
+                }
+                Spacer(Modifier.weight(1f))
+                Boton("Cronología", pequeno = true, icono = Iconos.tiempo) { nav.ir(Ruta.LineaTiempo) }
+                Boton("Árbol familiar", pequeno = true, icono = Iconos.arbol) { nav.ir(Ruta.Relaciones(1)) }
+                Boton("Estaturas", pequeno = true, icono = Iconos.regla) { nav.ir(Ruta.Estaturas) }
+            }
+            pr.personajes().filter { !it.propuesta }.chunked(4).forEach { fila ->
+                Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    fila.forEach { e -> ConMenu({ menuDeFicha(a, nav, e) }, Modifier.weight(1f)) { TarjetaPersonaje(pr, e) { nav.ir(Ruta.Ficha(e.id)) } } }
                     repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -159,20 +251,20 @@ fun PantallaMundo(nav: Navegador) {
                 repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Anadir(t("Tipo de ficha propio (cultura, idiomas, transporte…)"), Modifier.padding(vertical = 6.dp)) { nuevoTipo = true }
+        if (!pc) Anadir(t("Tipo de ficha propio (cultura, idiomas, transporte…)"), Modifier.padding(vertical = 6.dp)) { nuevoTipo = true }
 
         Tarjeta(Modifier.fillMaxWidth().padding(top = 8.dp), relleno = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-            FilaIr(Iconos.tiempo, t("Cronología"), "${pr.eventos.size} ${t("eventos")}") { nav.ir(Ruta.LineaTiempo) }
+            if (!pc) FilaIr(Iconos.tiempo, t("Cronología"), "${pr.eventos.size} ${t("eventos")}") { nav.ir(Ruta.LineaTiempo) }
             FilaIr(Iconos.red, t("Mapa de relaciones"), "${pr.relaciones.size} ${t("vínculos")}") { nav.ir(Ruta.Relaciones(0)) }
-            FilaIr(Iconos.arbol, t("Árbol familiar")) { nav.ir(Ruta.Relaciones(1)) }
+            if (!pc) FilaIr(Iconos.arbol, t("Árbol familiar")) { nav.ir(Ruta.Relaciones(1)) }
             FilaIr(Iconos.corazon, t("Romance")) { nav.ir(Ruta.Relaciones(2)) }
             FilaIr(Iconos.pulso, t("Cómo se reparte"), t("Quién habla, quién sale y quiénes coinciden")) { nav.ir(Ruta.Reparto) }
-            FilaIr(Iconos.regla, t("Comparar estaturas")) { nav.ir(Ruta.Estaturas) }
+            if (!pc) FilaIr(Iconos.regla, t("Comparar estaturas")) { nav.ir(Ruta.Estaturas) }
             FilaIr(Iconos.plantilla, t("Plantillas de fichas"), "${pr.plantillas.size}") { nav.ir(Ruta.Plantillas) }
         }
 
         Spacer(Modifier.height(10.dp))
-        Boton("Subir archivos (fichas, contexto, fotos)", Modifier.fillMaxWidth(), icono = Iconos.importar) { Subida.abrir(a) }
+        Boton("Subir archivos (fichas, contexto, fotos)", if (pc) Modifier else Modifier.fillMaxWidth(), icono = Iconos.importar) { Subida.abrir(a) }
 
         val propuestas = pr.entidades.filter { it.propuesta }
         if (propuestas.isNotEmpty()) {
@@ -188,7 +280,7 @@ fun PantallaMundo(nav: Navegador) {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         TextoPropio(e.nombre, style = Tipo.fuerte, color = p.texto)
-                        TextoPropio("${t(e.tipo.etiqueta)} · ${e.descripcion}" + if (e.origen.isNotBlank()) " · ${pr.codigo(e.origen)}" else "", style = Tipo.diminuto, color = p.tenue, maxLines = 2)
+                        TextoPropio("${t(e.tipo.etiqueta)} · ${e.descripcion}" + if (e.origen.isNotBlank()) " · ${nombreEscena(pr, e.origen)}" else "", style = Tipo.diminuto, color = p.tenue, maxLines = 2)
                     }
                     Boton("Crear", pequeno = true) { a.repo.aceptarPropuesta(e.id) }
                     Spacer(Modifier.width(6.dp))
@@ -207,9 +299,9 @@ fun PantallaMundo(nav: Navegador) {
                     Row(Modifier.fillMaxWidth().clickable { nav.ir(Ruta.Ficha(s.id)) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp)).background(colores[i % colores.size]))
                         Spacer(Modifier.width(10.dp))
-                        TextoPropio(s.nombre, style = Tipo.fuerte, color = p.texto, modifier = Modifier.width(90.dp), maxLines = 1)
+                        TextoPropio(s.nombre, style = Tipo.fuerte, color = p.texto, modifier = Modifier.width(if (pc) 180.dp else 90.dp), maxLines = 1)
                         TextoPropio(s.descripcion, style = Tipo.pequeno, color = p.tenue, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text("${s.reglas.size} ${t("reglas")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                        Text(if (s.reglas.size == 1) t("1 regla") else "${s.reglas.size} ${t("reglas")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                     }
                 }
                 pr.avisosAbiertos.filter { it.tipo == TipoAviso.HUECO }.take(2).forEach { h ->
@@ -222,9 +314,45 @@ fun PantallaMundo(nav: Navegador) {
             }
         }
     }
-    if (nuevoTipo) DialogoTexto(t("Nombre del tipo (en plural)"), "", { nuevoTipo = false }, marcador = t("Culturas, Idiomas, Transportes…")) { n ->
-        a.repo.nuevoTipoPropio(n.removeSuffix("s").ifBlank { n }, n)
+    if (nuevoTipo && ES_PC) DialogoTipo(t("Tipo de ficha nuevo"), "", "", { nuevoTipo = false }) { uno, varios ->
         nuevoTipo = false
+        nav.ir(Ruta.ListaMundo(TipoEntidad.PROPIO.name, a.repo.nuevoTipoPropio(uno, varios)))
+    } else if (nuevoTipo) DialogoTexto(t("Nombre del tipo (en plural)"), "", { nuevoTipo = false }, marcador = t("Culturas, Idiomas, Transportes…")) { n ->
+        a.repo.nuevoTipoPropio(enSingular(n), n)
+        nuevoTipo = false
+    }
+}
+
+/** El personaje en grande, con su color vivo: rol, apodo y cuántos vínculos tiene. Se levanta un poco al pasar el ratón. */
+@Composable
+private fun TarjetaPersonaje(pr: Proyecto, e: Entidad, alPulsar: () -> Unit) {
+    val a = app()
+    val p = nord
+    val origen = remember { MutableInteractionSource() }
+    val encima by origen.collectIsHoveredAsState()
+    val hundida by origen.collectIsPressedAsState()
+    val alza by animateFloatAsState(if (encima) 1f else 0f, spring(0.7f, 420f), label = "alza")
+    val escala by animateFloatAsState(if (hundida) 0.97f else 1f, spring(0.6f, 700f), label = "hundida")
+    Column(
+        Modifier.fillMaxWidth().graphicsLayer { translationY = -5f * alza * density; scaleX = escala; scaleY = escala }.clip(RoundedCornerShape(28.dp)).background(p.tarjeta)
+            .clickable(origen, indication = null, onClick = alPulsar).padding(8.dp).padding(bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(20.dp)).background(colorVivo(e)), contentAlignment = Alignment.Center) {
+            val crece = Modifier.graphicsLayer { scaleX = 1f + 0.04f * alza; scaleY = scaleX }
+            if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.fillMaxSize().then(crece), lado = 700)
+            else {
+                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x59FFF6E4), Color.Transparent))))
+                TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.portada.copy(fontSize = 128.sp, lineHeight = 132.sp), color = TINTA_RETRATO, modifier = crece)
+            }
+        }
+        TextoPropio(e.nombre, style = Tipo.subtitulo, color = p.texto, maxLines = 1, modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp))
+        TextoPropio(e.alias.firstOrNull() ?: e.categoria, style = Tipo.pequeno, color = p.tenue, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp))
+        val n = pr.relacionesDe(e.id).size
+        Row(Modifier.padding(top = 8.dp).height(26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (e.rol.isNotBlank()) Chip(e.rol, TonoChip.ACENTO)
+            Text(if (n == 1) t("1 vínculo") else "$n ${t("vínculos")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1)
+        }
     }
 }
 
@@ -265,8 +393,10 @@ fun PantallaListaMundo(nav: Navegador, tipoNombre: String, tipoPropio: String) {
     val tipo = TipoEntidad.entries.firstOrNull { it.name == tipoNombre } ?: TipoEntidad.PERSONAJE
     val pr by a.repo.proyecto.collectAsState()
     val propio = pr.tiposPropios.firstOrNull { it.id == tipoPropio }
-    var soloHistoria by remember { mutableStateOf(false) }
-    var categoria by remember { mutableStateOf("") }
+    var soloHistoria by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var categoria by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var renombrar by remember { mutableStateOf(false) }
+    var porEliminar by remember { mutableStateOf(false) }
     val hid = pr.historia?.id.orEmpty()
     val todas = pr.entidades.filter { !it.propuesta && it.tipo == tipo && (propio == null || it.tipoPropio == propio.id) }
         .filter { !soloHistoria || it.visibleEn(hid) }
@@ -277,14 +407,14 @@ fun PantallaListaMundo(nav: Navegador, tipoNombre: String, tipoPropio: String) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(propio?.plural ?: tipo.plural, volver = { nav.atras() }, textoVolver = t("Mundo")) {
-            if (propio != null) MenuPuntos(listOf(("!" + t("Eliminar este tipo")) to { a.repo.eliminarTipoPropio(propio.id); nav.atras() }))
+            if (propio != null) MenuPuntos(listOfNotNull(if (ES_PC) t("Cambiar nombre") to { renombrar = true } else null, ("!" + t("Eliminar este tipo")) to { porEliminar = true }))
             BotonIcono(Iconos.mas, t("Nueva")) {
                 val e = nuevaFicha(pr, tipo, propio?.id.orEmpty(), categoria)
                 a.repo.guardarEntidad(e)
                 nav.ir(Ruta.Ficha(e.id))
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaDeChips(Modifier.padding(bottom = 8.dp), 6.dp) {
             if (pr.historias.size > 1) Chip(t("Solo en «{}»").replace("{}", pr.historia?.titulo.orEmpty()), elegido(soloHistoria)) { soloHistoria = !soloHistoria }
             val cats = (if (tipo == TipoEntidad.ESPECIE) PlantillasBase.CATEGORIAS_ESPECIE else emptyList()) + pr.entidades.filter { it.tipo == tipo }.map { it.categoria }.filter { it.isNotBlank() }
             if (cats.isNotEmpty()) {
@@ -295,18 +425,27 @@ fun PantallaListaMundo(nav: Navegador, tipoNombre: String, tipoPropio: String) {
         if (todas.isEmpty()) Vacio("Todavía no hay nada aquí. Toca + para crear la primera ficha.")
         else Text("Mantén presionado ≡ para ordenar a mano.", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(bottom = 4.dp))
         ListaReordenable(raices, { it.id }, { d, h -> a.repo.reordenarEntidades(raices.movido(d, h).map { it.id }) }) { e, asa, _ ->
-            FilaEntidad(pr, e, asa = asa) { nav.ir(Ruta.Ficha(e.id)) }
-            if (anidable) Descendientes(pr, e.id, todas, 1) { nav.ir(Ruta.Ficha(it)) }
+            ConMenu({ menuDeFicha(a, nav, e) }) { FilaEntidad(pr, e, asa = asa) { nav.ir(Ruta.Ficha(e.id)) } }
+            if (anidable) Descendientes(pr, e.id, todas, 1, { menuDeFicha(a, nav, it) }) { nav.ir(Ruta.Ficha(it)) }
         }
+    }
+    if (propio != null && renombrar) DialogoTipo(t("Cambiar nombre"), propio.nombre, propio.plural, { renombrar = false }) { uno, varios -> a.repo.renombrarTipoPropio(propio.id, uno, varios); renombrar = false }
+    if (propio != null && porEliminar) {
+        val n = pr.entidades.count { it.tipoPropio == propio.id }
+        DialogoConfirmar(
+            t("¿Eliminar «{}»?").replace("{}", propio.plural),
+            when (n) { 0 -> t("Está vacío: no se pierde ninguna ficha."); 1 -> t("Su ficha no se borra: pasa a «Notas e ideas»."); else -> t("Sus {} fichas no se borran: pasan a «Notas e ideas».").replace("{}", "$n") },
+            t("Eliminar"), { porEliminar = false },
+        ) { a.repo.eliminarTipoPropio(propio.id); nav.atras() }
     }
 }
 
 @Composable
-private fun Descendientes(pr: Proyecto, padre: String, todas: List<Entidad>, nivel: Int, abrir: (String) -> Unit) {
+private fun Descendientes(pr: Proyecto, padre: String, todas: List<Entidad>, nivel: Int, menu: (Entidad) -> List<Opcion>, abrir: (String) -> Unit) {
     if (nivel > 6) return
     todas.filter { it.padreId == padre }.forEach { h ->
-        FilaEntidad(pr, h, sangria = nivel) { abrir(h.id) }
-        Descendientes(pr, h.id, todas, nivel + 1, abrir)
+        ConMenu({ menu(h) }) { FilaEntidad(pr, h, sangria = nivel) { abrir(h.id) } }
+        Descendientes(pr, h.id, todas, nivel + 1, menu, abrir)
     }
 }
 
@@ -356,16 +495,22 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 Icon(Iconos.atras, null, tint = p.tenue, modifier = Modifier.size(16.dp))
                 Text(pr.tiposPropios.firstOrNull { it.id == e.tipoPropio }?.plural ?: e.tipo.plural, style = Tipo.pequeno, color = p.tenue)
             }
-            MenuPuntos(listOf(
+            MenuPuntos(listOfNotNull(
                 t("Usar una plantilla") to { dialogo = "plantilla" },
                 t("Guardar como plantilla") to { a.repo.guardarPlantilla(Plantilla(Texto.nuevoId(), e.nombre, e.tipo, e.secciones.map { s -> s.copy(campos = s.campos.map { it.copy(valor = "", cita = "", escenaId = "") }) })); a.avisarYa("Plantilla guardada.") },
                 t("Cambiar tipo") to { dialogo = "tipo" },
+                if (e.imagen.isNotBlank()) t("Quitar foto") to { e = e.copy(imagen = "") } else null,
                 ("!" + t("Eliminar ficha")) to { confirmarBorrar = true },
             ))
         }
 
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(86.dp).clip(RoundedCornerShape(26.dp)).clickable { foto() }, contentAlignment = Alignment.Center) {
+            var menuFoto by remember { mutableStateOf(false) }
+            if (menuFoto) Box { DropdownMenu(true, { menuFoto = false }, offset = androidx.compose.ui.unit.DpOffset(8.dp, 48.dp)) { FilasDeMenu(listOf(
+                Opcion(t("Cambiar foto"), Iconos.imagen) { foto() },
+                Opcion(t("Quitar foto"), Iconos.basura, peligro = true) { e = e.copy(imagen = "") },
+            )) { menuFoto = false } } }
+            Box(Modifier.size(86.dp).clip(RoundedCornerShape(26.dp)).clickable { if (ES_PC && e.imagen.isNotBlank()) menuFoto = true else foto() }, contentAlignment = Alignment.Center) {
                 if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.size(86.dp), lado = 400)
                 else {
                     Box(Modifier.size(86.dp).background(Brush.linearGradient(listOf(colorDe(e, p).copy(alpha = 0.55f), colorDe(e, p).copy(alpha = 0.15f)))))
@@ -376,15 +521,15 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             Column(Modifier.weight(1f)) {
                 Campo(if (e.nombre == "Sin nombre") "" else e.nombre, { e = e.copy(nombre = it, propuesta = false) }, t("Nombre"), Modifier.fillMaxWidth(), estilo = Tipo.subtitulo, alEntrar = recien)
                 Spacer(Modifier.height(6.dp))
-                Campo(e.alias.joinToString(", "), { e = e.copy(alias = it.split(',').map { s -> s.trim() }.filter { s -> s.isNotBlank() }) }, t("Otros nombres, separados por comas"), Modifier.fillMaxWidth(), estilo = Tipo.pequeno)
+                androidx.compose.runtime.key(entidadId) { CampoLista(e.alias, { e = e.copy(alias = it) }, t("Otros nombres, separados por comas"), Modifier.fillMaxWidth(), estilo = Tipo.pequeno) }
                 if (e.propuesta) Row(Modifier.padding(top = 6.dp)) { Boton("Añadir al mundo", principal = true, pequeno = true) { e = e.copy(propuesta = false) } }
             }
         }
         if (personaje) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilaDeChips(Modifier.padding(bottom = 8.dp), 6.dp) {
                 PlantillasBase.ROLES.forEach { r -> Chip(r, elegido(e.rol == r)) { e = e.copy(rol = if (e.rol == r) "" else r) } }
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilaDeChips(Modifier.padding(bottom = 8.dp), 6.dp) {
                 Text("Color", style = Tipo.diminuto, color = p.tenue)
                 COLORES_PERSONAJE.forEach { c ->
                     Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c.toInt())).then(if (e.color == c) Modifier.border(2.dp, p.texto, CircleShape) else Modifier.border(1.dp, p.borde, CircleShape)).clickable { e = e.copy(color = c) })
@@ -432,10 +577,10 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 fun cambiarC(n: CampoFicha?) { cambiar(s.copy(campos = s.campos.toMutableList().also { if (n == null) it.removeAt(ci) else it[ci] = n })) }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
                     Asa(asaC)
-                    if (s.titulo != "Frases") { Campo(c.etiqueta, { cambiarC(c.copy(etiqueta = it)) }, t("Campo"), Modifier.width(110.dp), estilo = Tipo.pequeno); Spacer(Modifier.width(6.dp)) }
+                    if (s.titulo != "Frases") { Campo(c.etiqueta, { cambiarC(c.copy(etiqueta = it)) }, t("Campo"), Modifier.width(if (enPc()) 172.dp else 110.dp), estilo = Tipo.pequeno, unaLinea = !ES_PC); Spacer(Modifier.width(6.dp)) }
                     Column(Modifier.weight(1f)) {
                         Campo(c.valor, { cambiarC(c.copy(valor = it)) }, if (s.titulo == "Frases") t("«Una frase suya»") else "…", Modifier.fillMaxWidth(), estilo = Tipo.pequeno, unaLinea = false)
-                        if (c.escenaId.isNotBlank()) Text("${t("de")} ${pr.codigo(c.escenaId)}", style = Tipo.diminuto, color = p.acento, traducir = false, modifier = Modifier.clickable { nav.ir(Ruta.Editor(c.escenaId)) })
+                        if (c.escenaId.isNotBlank()) Text("${t("de")} ${nombreEscena(pr, c.escenaId)}", style = Tipo.diminuto, color = p.acento, traducir = false, modifier = Modifier.clickable { nav.ir(Ruta.Editor(c.escenaId)) })
                     }
                     Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { cambiarC(null) }.padding(6.dp))
                 }
@@ -456,7 +601,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 frases.forEach { (eid, f) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextoPropio("«$f»", style = Tipo.pequeno.copy(fontStyle = FontStyle.Italic), color = p.texto2, modifier = Modifier.weight(1f))
-                        Text(pr.codigo(eid), style = Tipo.diminuto, color = p.tenue, traducir = false)
+                        Text(nombreEscena(pr, eid), style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1, modifier = if (ES_PC) Modifier.padding(start = 12.dp, end = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { abrirFragmento(a.repo, nav, eid, f) } else Modifier)
                         Icon(Iconos.mas, t("A la ficha"), tint = p.acento, modifier = Modifier.size(28.dp).clip(CircleShape).clickable {
                             val campo = CampoFicha("", f, f, eid)
                             e = e.copy(secciones = if (e.secciones.any { it.titulo == "Frases" }) e.secciones.map { s -> if (s.titulo == "Frases") s.copy(campos = s.campos + campo) else s } else e.secciones + Seccion("Frases", listOf(campo)))
@@ -467,7 +612,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         }
 
         Etiqueta(t("Galería"), Modifier.padding(top = 14.dp, bottom = 6.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilaDeChips {
             e.galeria.forEach { g ->
                 Box {
                     ImagenArchivo(a.repo.archivo(g), Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)), lado = 300)
@@ -487,15 +632,11 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(otro.nombre, style = Tipo.fuerte, color = p.texto)
-                    // Siempre dicho desde esta ficha: «Hijo o hija de Ilse», no «Ilse: padre o madre de Kaelen».
-                    val alReves = VINCULOS_AL_REVES[r.tipo]
-                    TextoPropio(
-                        if (r.a == e.id) (if (vinculoConSentido(r.tipo)) "${t(r.tipo)} ${otro.nombre}" else t(r.tipo)) else if (alReves != null) "${t(alReves)} ${otro.nombre}" else if (vinculoConSentido(r.tipo)) "${otro.nombre}: ${t(r.tipo).lowercase()} ${e.nombre}" else t(r.tipo),
-                        style = Tipo.diminuto, color = p.tenue,
-                    )
+                    TextoPropio(dichoDesde(pr, r, e), style = Tipo.diminuto, color = p.tenue)
+                    if (r.nota.isNotBlank()) TextoPropio(r.nota, style = Tipo.pequeno, color = p.texto2, maxLines = 3)
                 }
                 if (vinculoConSentido(r.tipo)) Icon(Iconos.sincronizar, t("Dar la vuelta"), tint = p.tenue, modifier = Modifier.size(32.dp).clip(CircleShape).clickable { a.repo.voltearRelacion(r.id) }.padding(7.dp))
-                Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { a.repo.eliminarRelacion(r.id) }.padding(6.dp))
+                Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { a.repo.eliminarRelacion(r.id); avisarConBoton(a, t("Vínculo borrado")) { a.repo.guardarRelacion(r) } }.padding(6.dp))
             }
         }
         Anadir(t("Relación"), Modifier.padding(vertical = 6.dp)) { dialogo = "relacion" }
@@ -512,23 +653,28 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { e = e.copy(canciones = e.canciones - c) }.padding(6.dp))
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Campo(cancionUrl, { cancionUrl = it }, t("Enlace de Spotify, YouTube o Apple Music"), Modifier.weight(1f), estilo = Tipo.pequeno)
-            Spacer(Modifier.width(8.dp))
-            BotonIcono(Iconos.mas, t("Añadir")) {
-                val url = cancionUrl.trim()
-                if (url.startsWith("http")) alcance.launch {
-                    cancionUrl = ""
-                    val c = if (pr.ajustes.internet) Musica.datos(url) else Cancion(url)
-                    e = e.copy(canciones = e.canciones + c)
-                }
+        fun anadirCancion() {
+            val escrito = cancionUrl.trim()
+            // «youtube.com/…» sin https también vale.
+            val url = if (escrito.startsWith("http://") || escrito.startsWith("https://")) escrito else if (Regex("[\\w-]+(\\.[\\w-]+)+/\\S+").matches(escrito)) "https://$escrito" else ""
+            if (escrito.isBlank()) return
+            if (url.isBlank()) { a.avisarYa(t("Eso no parece un enlace. Cópialo completo desde Spotify, YouTube o Apple Music.")); return }
+            cancionUrl = ""
+            alcance.launch {
+                val c = if (pr.ajustes.internet) Musica.datos(url) else Cancion(url)
+                e = e.copy(canciones = e.canciones + c)
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Campo(cancionUrl, { cancionUrl = it }, t("Enlace de Spotify, YouTube o Apple Music"), Modifier.weight(1f), estilo = Tipo.pequeno, alEnter = ::anadirCancion)
+            Spacer(Modifier.width(8.dp))
+            BotonIcono(Iconos.mas, t("Añadir")) { anadirCancion() }
         }
 
         val hijos = pr.hijosDe(e.id) + pr.entidades.filter { it.duenoId == e.id }
         if (hijos.isNotEmpty()) {
             Etiqueta(if (e.tipo == TipoEntidad.LUGAR) t("Lugares dentro") else t("Relacionado"), Modifier.padding(top = 14.dp, bottom = 4.dp))
-            hijos.forEach { h -> FilaEntidad(pr, h) { nav.ir(Ruta.Ficha(h.id)) } }
+            hijos.forEach { h -> ConMenu({ menuDeFicha(a, nav, h) }) { FilaEntidad(pr, h) { nav.ir(Ruta.Ficha(h.id)) } } }
         }
 
         val escenas by produceState(emptyList<Triple<String, com.saerling.codice.datos.Capitulo, com.saerling.codice.datos.Escena>>(), pr.capitulos, e.nombres) {
@@ -536,8 +682,8 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         }
         if (escenas.isNotEmpty()) {
             Etiqueta(t("Aparece en"), Modifier.padding(top = 14.dp, bottom = 6.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                escenas.take(20).forEach { (cod, _, es) -> Chip(cod, TonoChip.ACENTO) { nav.ir(Ruta.Editor(es.id)) } }
+            FilaDeChips(espacio = 6.dp) {
+                escenas.take(if (ES_PC) 60 else 20).forEach { (cod, _, es) -> Chip(if (ES_PC) nombreEscena(pr, es.id) else cod, TonoChip.ACENTO, traducir = false) { nav.ir(Ruta.Editor(es.id)) } }
             }
         }
 
@@ -551,7 +697,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                     Spacer(Modifier.width(9.dp))
                     Column(Modifier.weight(1f)) {
                         TextoPropio(h.texto, style = Tipo.cuerpo, color = p.texto)
-                        val origen = listOfNotNull(h.escenaId.takeIf { it.isNotBlank() }?.let { pr.codigo(it) }, if (propuesto) t("propuesto por la Musa") else if (h.estado == EstadoHecho.INTENCIONAL) t("intencional") else null).joinToString(" · ")
+                        val origen = listOfNotNull(h.escenaId.takeIf { it.isNotBlank() }?.let { nombreEscena(pr, it) }, if (propuesto) t("propuesto por la Musa") else if (h.estado == EstadoHecho.INTENCIONAL) t("intencional") else null).joinToString(" · ")
                         if (origen.isNotBlank()) TextoPropio(origen, style = Tipo.diminuto, color = p.tenue)
                     }
                     Chip(t("A la ficha"), TonoChip.ACENTO) { hechoAFicha = h.id }
@@ -561,9 +707,10 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                Campo(nuevoHecho, { nuevoHecho = it }, t("Añadir un hecho"), Modifier.weight(1f))
+                fun anadirHecho() { if (nuevoHecho.isNotBlank()) { a.repo.nuevoHecho(e.id, nuevoHecho.trim()); nuevoHecho = "" } }
+                Campo(nuevoHecho, { nuevoHecho = it }, t("Añadir un hecho"), Modifier.weight(1f), alEnter = ::anadirHecho)
                 Spacer(Modifier.width(8.dp))
-                BotonIcono(Iconos.mas, t("Añadir")) { if (nuevoHecho.isNotBlank()) { a.repo.nuevoHecho(e.id, nuevoHecho.trim()); nuevoHecho = "" } }
+                BotonIcono(Iconos.mas, t("Añadir")) { anadirHecho() }
             }
         }
     }

@@ -256,7 +256,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                 },
             ) { (r, n) ->
                 if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 1000.dp && (Pc.indice ?: (util >= 1500.dp)) else util >= 1100.dp, indiceCabe = ES_PC && util >= 1000.dp)
-                else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
+                else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { recuerdo.SaveableStateProvider("${n - 1} ${r.guardar()}") { Pantalla(nav, r) } }
                 else if (ES_PC) recuerdo.SaveableStateProvider("${n - 1} ${r.guardar()}") { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
