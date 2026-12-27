@@ -232,10 +232,10 @@ fun PantallaMundo(nav: Navegador) {
                 Boton("Árbol familiar", pequeno = true, icono = Iconos.arbol) { nav.ir(Ruta.Relaciones(1)) }
                 Boton("Estaturas", pequeno = true, icono = Iconos.regla) { nav.ir(Ruta.Estaturas) }
             }
-            pr.personajes().filter { !it.propuesta }.chunked(4).forEach { fila ->
+            pr.personajes().filter { !it.propuesta }.chunked(if (Pc.angosto) 3 else 4).forEach { fila ->
                 Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     fila.forEach { e -> ConMenu({ menuDeFicha(a, nav, e) }, Modifier.weight(1f)) { TarjetaPersonaje(pr, e) { nav.ir(Ruta.Ficha(e.id)) } } }
-                    repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                    repeat((if (Pc.angosto) 3 else 4) - fila.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         } else categorias.chunked(porFila).forEach { fila ->
@@ -334,7 +334,7 @@ private fun TarjetaPersonaje(pr: Proyecto, e: Entidad, alPulsar: () -> Unit) {
     val alza by animateFloatAsState(if (encima) 1f else 0f, spring(0.7f, 420f), label = "alza")
     val escala by animateFloatAsState(if (hundida) 0.97f else 1f, spring(0.6f, 700f), label = "hundida")
     Column(
-        Modifier.fillMaxWidth().graphicsLayer { translationY = -5f * alza * density; scaleX = escala; scaleY = escala }.clip(RoundedCornerShape(28.dp)).background(p.tarjeta)
+        Modifier.fillMaxWidth().aroSi(origen, 28.dp).graphicsLayer { translationY = -5f * alza * density; scaleX = escala; scaleY = escala }.clip(RoundedCornerShape(28.dp)).background(p.tarjeta)
             .clickable(origen, indication = null, onClick = alPulsar).padding(8.dp).padding(bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

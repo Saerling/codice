@@ -179,8 +179,24 @@ fun Modifier.toque(papel: Role = Role.Button, habilitado: Boolean = true, alPuls
         drawContent()
         if (realce > 0f) drawRoundRect(p.acento, alpha = realce, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())))
         // Solo con teclado: el aro dice cuál está elegido.
-        if (enfocado && teclado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
+        if (enfocado && teclado) aro(p.acento)
     }
+}
+
+/** El aro del teclado: va por fuera, con aire, para que se vea también en los botones negros. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.aro(color: Color, radio: Float = 28.dp.toPx()) {
+    val f = if (ES_PC) 3.dp.toPx() else 0f
+    drawRoundRect(color, Offset(-f, -f), androidx.compose.ui.geometry.Size(size.width + 2 * f, size.height + 2 * f), CornerRadius(minOf(size.height / 2, radio) + f), style = Stroke(2.dp.toPx()))
+}
+
+/** El mismo aro para lo que se toca sin [toque]: tapas, carpetas y retratos. Va antes del recorte. */
+@Composable
+fun Modifier.aroSi(origen: MutableInteractionSource, radio: Dp): Modifier {
+    if (!ES_PC) return this
+    val enfocado by origen.collectIsFocusedAsState()
+    if (!enfocado || LocalInputModeManager.current.inputMode != InputMode.Keyboard) return this
+    val color = nord.acento
+    return drawWithContent { drawContent(); aro(color, radio.toPx()) }
 }
 
 /** Píldora. La principal va llena y al revés: una por pantalla. */

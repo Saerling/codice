@@ -246,15 +246,18 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
         val alto = maxHeight
-        val pc = ES_PC && ancho >= 1130.dp
-        SideEffect { Pc.ancho = pc }
+        // El menú lateral aguanta hasta 980 dp (un portátil a 130 %): ahí cede el estante, que también está en «Tus novelas» y en Inicio.
+        val pc = ES_PC && ancho >= 980.dp
+        val estante = ancho >= 1130.dp
+        val anchoMenu = if (estante) ANCHO_MENU else ANCHO_MENU - 73.dp
+        SideEffect { Pc.ancho = pc; Pc.angosto = ancho < 1200.dp }
         val menu = pc && !EditorAbierto.enFoco
-        val util = if (menu) ancho - ANCHO_MENU else ancho
+        val util = if (menu) ancho - anchoMenu else ancho
         val tablet = util >= 840.dp
         FondoLuz()
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
         Row(Modifier.fillMaxSize()) {
-        if (menu) MenuLateral(nav)
+        if (menu) MenuLateral(nav, estante)
         Box(Modifier.weight(1f).fillMaxHeight()) {
         CompositionLocalProvider(LocalTitulo provides titulo) {
             AnimatedContent(
@@ -278,7 +281,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
             // En el PC, una franja de lado a lado: lo que sube pasa por debajo y no queda nada a medio tapar.
             // Lleva la misma luz del fondo, puesta en su sitio, así que parece el fondo mismo.
             Box(Modifier.fillMaxWidth().height(52.dp).clipToBounds()) {
-                val corrido = if (menu) ANCHO_MENU else 0.dp
+                val corrido = if (menu) anchoMenu else 0.dp
                 Box(Modifier.layout { m, c -> val f = m.measure(Constraints.fixed(ancho.roundToPx(), alto.roundToPx())); layout(c.maxWidth, c.maxHeight) { f.place(-corrido.roundToPx(), 0) } }.luz())
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(p.linea))
             }

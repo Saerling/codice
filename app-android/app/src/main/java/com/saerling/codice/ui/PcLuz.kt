@@ -164,7 +164,7 @@ fun Carpeta(nombre: String, detalle: String, color: Color, iniciales: List<Strin
     val abre by animateFloatAsState(if (encima) 1f else 0f, spring(0.62f, 380f), label = "carpeta")
     val escala by animateFloatAsState(if (hundida) 0.96f else 1f, spring(0.6f, 700f), label = "hundida")
     // Sin recorte ni mancha: las hojas asoman por encima al abrirse.
-    Box(modifier.height(128.dp).graphicsLayer { scaleX = escala; scaleY = escala }.pointerHoverIcon(PointerIcon.Hand).clickable(origen, indication = null, onClickLabel = nombre, onClick = alPulsar)) {
+    Box(modifier.height(128.dp).aroSi(origen, 18.dp).graphicsLayer { scaleX = escala; scaleY = escala }.pointerHoverIcon(PointerIcon.Hand).clickable(origen, indication = null, onClickLabel = nombre, onClick = alPulsar)) {
         // La pestaña y el fondo.
         Box(Modifier.padding(top = 10.dp).size(72.dp, 30.dp).clip(RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp)).background(color))
         Box(Modifier.fillMaxSize().padding(top = 22.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(color))
@@ -216,12 +216,12 @@ fun DiasDeLaSemana(dias: Map<String, Int>, hoy: LocalDate) {
             val esHoy = d == hoy
             val escrito = (dias[d.toString()] ?: 0) > 0
             Column(
-                Modifier.size(36.dp, 56.dp).clip(RoundedCornerShape(18.dp))
+                Modifier.weight(1f, fill = false).size(36.dp, 56.dp).clip(RoundedCornerShape(18.dp))
                     .background(if (esHoy) p.lleno else if (escrito) p.control else Color.Transparent)
                     .then(if (!esHoy && !escrito) Modifier.border(1.dp, p.linea, RoundedCornerShape(18.dp)) else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Text(nombre, style = Tipo.diminuto, color = if (esHoy) p.sobreLleno else p.tenue)
+                Text(nombre, style = Tipo.diminuto, maxLines = 1, color = if (esHoy) p.sobreLleno else p.tenue)
                 Text("${d.dayOfMonth}", style = Tipo.pestana, color = if (esHoy) p.sobreLleno else p.texto, traducir = false)
             }
         }

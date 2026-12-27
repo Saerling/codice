@@ -91,6 +91,8 @@ val LocalIndice = androidx.compose.runtime.compositionLocalOf<Boolean?> { null }
 object Pc {
     /** La ventana da para el menú lateral y las columnas. */
     var ancho by mutableStateOf(false)
+    /** El menú cabe, pero con lo justo: las rejillas ponen una columna menos. */
+    var angosto by mutableStateOf(false)
     /** «Buscar o saltar a…» (Ctrl + K). */
     var saltar by mutableStateOf(false)
     /** La lista de capítulos al lado de la hoja: null sigue al ancho de la ventana; su botón la fija. */
@@ -139,7 +141,7 @@ private fun seguirEscribiendo(a: com.saerling.codice.CodiceApp, nav: Navegador, 
 }
 
 @Composable
-fun MenuLateral(nav: Navegador) {
+fun MenuLateral(nav: Navegador, estante: Boolean = true) {
     val a = app()
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
@@ -149,12 +151,12 @@ fun MenuLateral(nav: Navegador) {
     val mundo = r == Ruta.Mundo || r is Ruta.ListaMundo || r is Ruta.Ficha || r == Ruta.LineaTiempo || r == Ruta.Estaturas || r == Ruta.Reparto || r == Ruta.Plantillas
     var novelas by remember { mutableStateOf(false) }
     var crear by remember { mutableStateOf(false) }
-    Row(Modifier.width(ANCHO_MENU).fillMaxHeight()) {
-        Column(
+    Row(Modifier.width(if (estante) ANCHO_MENU else ANCHO_MENU - 73.dp).fillMaxHeight()) {
+        if (estante) Column(
             Modifier.width(72.dp).fillMaxHeight().background(p.tarjeta).verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) { Estante(nav) }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+        if (estante) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
         Column(Modifier.weight(1f).fillMaxHeight().background(p.tarjeta).padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Box {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { novelas = true }.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

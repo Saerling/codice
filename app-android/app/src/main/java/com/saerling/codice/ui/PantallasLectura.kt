@@ -111,7 +111,7 @@ fun PantallaLectura(nav: Navegador, historiaId: String, escenaId: String, modoIn
             if (escenas.isNotEmpty()) {
                 var indice by remember { mutableStateOf(false) }
                 var letra by remember { mutableStateOf(false) }
-                Row(Modifier.weight(1f, fill = false).sinFoco(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.sinFoco(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         Pista("Ir a un capítulo") { TeclaPc("Índice", activa = indice) { indice = true } }
                         DropdownMenu(indice, { indice = false }) {

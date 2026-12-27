@@ -95,7 +95,7 @@ fun Libro(n: ResumenProyecto, ancho: Dp, alto: Dp, modifier: Modifier = Modifier
 fun Modifier.asoma(origen: MutableInteractionSource, cuanto: Dp = 3.dp): Modifier {
     val encima by origen.collectIsHoveredAsState()
     val sube by animateFloatAsState(if (encima) 1f else 0f, spring(0.72f, 420f), label = "asoma")
-    return hoverable(origen).graphicsLayer { translationY = -cuanto.toPx() * sube }
+    return aroSi(origen, 6.dp).hoverable(origen).graphicsLayer { translationY = -cuanto.toPx() * sube }
 }
 
 /** Borde a rayas: aquí se puede poner algo nuevo. */

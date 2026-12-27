@@ -59,7 +59,7 @@ fun PantallaEscritorio(nav: Navegador) {
     // La luz se sosiega al bajar de la portada y se enciende al volver.
     LaunchedEffect(paginas) { snapshotFlow { paginas.currentPage + paginas.currentPageOffsetFraction }.collect { luzCalma = it.coerceIn(0f, 1f) } }
     DisposableEffect(Unit) { onDispose { luzCalma = 1f } }
-    VerticalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i -> if (i == 0) PantallaPortada(pr) else Escritorio(nav) }
+    VerticalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i -> if (i == 0) PantallaPortada(pr, Modifier.sinFoco()) else Escritorio(nav) }
 }
 
 @Composable
