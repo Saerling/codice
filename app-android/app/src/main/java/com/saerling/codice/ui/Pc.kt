@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +67,8 @@ object Pc {
     var margen by mutableStateOf(false)
     /** Sube al cerrar «Buscar…» sin ir a ningún lado: la hoja o el libro vuelven a tomar el teclado. */
     var devolverFoco by mutableStateOf(0)
+    /** Cuántos menús o ventanitas hay encima de la pantalla (ver Capa). */
+    var capas by mutableStateOf(0)
     fun cerrarSalto() { saltar = false; devolverFoco++ }
 }
 

@@ -33,7 +33,7 @@ fun Text(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    style: TextStyle = TextStyle.Default,
+    style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
     traducir: Boolean = true,
 ) {
     androidx.compose.material3.Text(
@@ -52,12 +52,12 @@ fun Text(
     textAlign: TextAlign? = null,
     overflow: TextOverflow = TextOverflow.Ellipsis,
     maxLines: Int = Int.MAX_VALUE,
-    style: TextStyle = TextStyle.Default,
+    style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
 ) {
     androidx.compose.material3.Text(text = text, modifier = modifier, color = color, textAlign = textAlign, overflow = overflow, maxLines = maxLines, style = style)
 }
 
 /** Texto del usuario o del manuscrito: nunca se traduce. */
 @Composable
-fun TextoPropio(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Ellipsis, style: TextStyle = TextStyle.Default, textAlign: TextAlign? = null) =
+fun TextoPropio(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Ellipsis, style: TextStyle = androidx.compose.material3.LocalTextStyle.current, textAlign: TextAlign? = null) =
     Text(text, modifier = modifier, color = color, maxLines = maxLines, overflow = overflow, style = style, textAlign = textAlign, traducir = false)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.Saver
 import com.saerling.codice.datos.Proyecto
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -229,6 +230,11 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     }
     if (regreso != null) { val pila = nav.guardar(); SideEffect { regreso.proyecto = repo.base.name; regreso.pila = pila } }
     val titulo = remember { TituloPlegado() }
+    // En el PC, al volver a una pantalla sigue donde la dejaste (desplazamiento, filtros).
+    val recuerdo = rememberSaveableStateHolder()
+    val claves = nav.pila.mapIndexed { i, r -> "$i ${r.guardar()}" }
+    val vistas = remember { mutableSetOf<String>() }
+    if (ES_PC) LaunchedEffect(claves) { vistas.filter { !it.startsWith("0 ") && it !in claves }.forEach { recuerdo.removeState(it); vistas.remove(it) }; vistas += claves }
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
@@ -250,9 +256,10 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
                     val d = targetState.second.compareTo(initialState.second)
                     (fadeIn(tween(200)) + scaleIn(spring(0.8f, 380f), 1f - 0.05f * d)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(200), 1f + 0.03f * d)) using null
                 },
-            ) { (r, _) ->
+            ) { (r, n) ->
                 if (tablet && r is Ruta.Editor) TresPaneles(nav, r, conIndice = if (ES_PC) util >= 1000.dp && (Pc.indice ?: (util >= 1500.dp)) else util >= 1100.dp, indiceCabe = ES_PC && util >= 1000.dp)
                 else if (pc && (r is Ruta.ListaMundo || r is Ruta.Ficha)) ColumnasMundo(nav, r) { Pantalla(nav, r) }
+                else if (ES_PC) recuerdo.SaveableStateProvider("${n - 1} ${r.guardar()}") { Pantalla(nav, r) }
                 else Pantalla(nav, r)
             }
         }

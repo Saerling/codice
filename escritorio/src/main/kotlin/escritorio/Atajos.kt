@@ -68,6 +68,8 @@ val ATAJOS = listOf(
     "F1" to "Esta ayuda",
 )
 
+private val NAVEGAN = setOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.K, Key.E, Key.L, Key.Comma, Key.O)
+
 /** Atajos que valen en toda la ventana. Los del editor están en ui/Teclado.kt. */
 class Atajos(private val app: CodiceApp, private val v: Ventana) {
     fun tecla(e: KeyEvent): Boolean {
@@ -90,6 +92,8 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
             Key.Zero, Key.NumPad0 -> { v.zoom(null); return true }
         }
         if (nav == null) return false
+        // Con un menú o una ventanita encima no se cambia de pantalla por debajo: se perdería lo que tiene escrito.
+        if (Pc.capas > 0) return e.key in NAVEGAN
         when (e.key) {
             Key.One -> nav.raiz(Ruta.Escritorio)
             Key.Two -> nav.raiz(Ruta.Manuscrito)

@@ -1,5 +1,15 @@
 package com.saerling.codice.escritorio
 
+import com.saerling.codice.ui.toque
+import com.saerling.codice.ui.AvisoConBoton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,6 +60,27 @@ fun BoxScope.AvisoFlotante() {
     AnimatedVisibility(visible, Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp, start = 24.dp, end = 24.dp), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
         Box(Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
             Text(aviso?.texto.orEmpty(), style = Tipo.cuerpo, color = p.texto)
+        }
+    }
+}
+
+/** El aviso que trae un botón («Deshacer»): dura más y se queda mientras el ratón esté encima. */
+@Composable
+fun BoxScope.AvisoConAccion() {
+    val p = nord
+    val aviso = AvisoConBoton.actual
+    var ultimo by remember { mutableStateOf<AvisoConBoton.Uno?>(null) }
+    if (aviso != null) ultimo = aviso
+    val origen = remember { MutableInteractionSource() }
+    val encima by origen.collectIsHoveredAsState()
+    LaunchedEffect(aviso, encima) { if (aviso != null && !encima) { delay(6000); if (AvisoConBoton.actual === aviso) AvisoConBoton.actual = null } }
+    AnimatedVisibility(aviso != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp, start = 24.dp, end = 24.dp), enter = fadeIn() + slideInVertically(spring(0.7f, 420f)) { it }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+        val u = ultimo ?: return@AnimatedVisibility
+        Row(Modifier.hoverable(origen).widthIn(max = 560.dp).clip(CircleShape).background(p.lleno).padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(u.texto, style = Tipo.cuerpo, color = p.sobreLleno, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Box(Modifier.toque { AvisoConBoton.actual = null; u.accion() }.height(36.dp).clip(CircleShape).background(p.sobreLleno.copy(alpha = 0.16f)).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text(u.boton, style = Tipo.fuerte, color = p.sobreLleno, maxLines = 1)
+            }
         }
     }
 }

@@ -1,5 +1,19 @@
 package com.saerling.codice.ui
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
@@ -49,11 +63,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -160,10 +170,13 @@ fun Modifier.toque(papel: Role = Role.Button, habilitado: Boolean = true, alPuls
     val fuente = remember { MutableInteractionSource() }
     val hundido by fuente.collectIsPressedAsState()
     val enfocado by fuente.collectIsFocusedAsState()
+    val encima by fuente.collectIsHoveredAsState()
+    val realce by animateFloatAsState(if (ES_PC && encima && habilitado) 0.07f else 0f, spring(1f, 900f), label = "encima")
     val teclado = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val escala by animateFloatAsState(if (hundido) 0.95f else 1f, spring(0.6f, 700f), label = "toque")
     graphicsLayer { scaleX = escala; scaleY = escala }.clickable(fuente, indication = null, enabled = habilitado, role = papel, onClick = alPulsar).drawWithContent {
         drawContent()
+        if (realce > 0f) drawRoundRect(p.acento, alpha = realce, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())))
         // Solo con teclado: el aro dice cuál está elegido.
         if (enfocado && teclado) drawRoundRect(p.acento, cornerRadius = CornerRadius(minOf(size.height / 2, 28.dp.toPx())), style = Stroke(2.dp.toPx()))
     }
@@ -204,10 +217,12 @@ fun Boton(
 @Composable
 fun BotonIcono(icono: ImageVector, descripcion: String?, modifier: Modifier = Modifier, tinte: Color? = null, alPulsar: () -> Unit) {
     val p = nord
-    Box(
-        modifier.toque(alPulsar = alPulsar).size(48.dp).clip(CircleShape).background(p.tarjeta),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icono, descripcion, tint = tinte ?: p.texto, modifier = Modifier.size(22.dp)) }
+    Pista(descripcion.orEmpty(), modifier = modifier) {
+        Box(
+            Modifier.toque(alPulsar = alPulsar).size(48.dp).clip(CircleShape).background(p.tarjeta),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icono, descripcion, tint = tinte ?: p.texto, modifier = Modifier.size(22.dp)) }
+    }
 }
 
 /** Añadir algo al final de una lista. */
@@ -335,10 +350,20 @@ fun Campo(
     icono: ImageVector? = null,
     foco: FocusRequester? = null,
     alTerminar: (() -> Unit)? = null,
+    alEnter: (() -> Unit)? = null,
+    alEntrar: Boolean = false,
 ) {
     val p = nord
+    val propio = remember { FocusRequester() }
+    val aqui = foco ?: propio
+    // En el PC se puede escribir de una vez y con lo de antes seleccionado: teclear lo reemplaza.
+    var interno by remember { mutableStateOf(TextFieldValue(valor, if (alEntrar) TextRange(0, valor.length) else TextRange(valor.length))) }
+    if (interno.text != valor) interno = interno.copy(text = valor, selection = TextRange(interno.selection.start.coerceAtMost(valor.length), interno.selection.end.coerceAtMost(valor.length)))
+    if (ES_PC && alEntrar) LaunchedEffect(Unit) { runCatching { aqui.requestFocus() } }
     Row(
         modifier
+            // Toda la píldora responde al clic, no solo la franja del texto.
+            .then(if (ES_PC) Modifier.pointerHoverIcon(PointerIcon.Text).pointerInput(Unit) { detectTapGestures { runCatching { aqui.requestFocus() } } } else Modifier)
             .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(if (unaLinea) 24.dp else 16.dp))
             .background(p.control)
@@ -352,14 +377,16 @@ fun Campo(
         Box(Modifier.weight(1f)) {
             if (valor.isEmpty()) Text(marcador, style = estilo, color = p.tenue)
             BasicTextField(
-                value = valor,
-                onValueChange = alCambiar,
+                value = interno,
+                onValueChange = { interno = it; if (it.text != valor) alCambiar(it.text) },
                 singleLine = unaLinea,
                 textStyle = estilo.copy(color = p.texto),
                 cursorBrush = SolidColor(p.acento),
                 keyboardOptions = if (alTerminar == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { alTerminar?.invoke() }),
-                modifier = Modifier.fillMaxWidth().then(if (foco != null) Modifier.focusRequester(foco) else Modifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(aqui).onPreviewKeyEvent { e ->
+                    if (alEnter == null || e.type != KeyEventType.KeyDown || e.isShiftPressed || (e.key != Key.Enter && e.key != Key.NumPadEnter)) false else { alEnter(); true }
+                },
             )
         }
     }
@@ -436,7 +463,7 @@ fun DialogoTexto(titulo: String, inicial: String, alCerrar: () -> Unit, marcador
         onDismissRequest = alCerrar,
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
-        text = { Campo(t, { t = it }, marcador, Modifier.fillMaxWidth(), unaLinea = !varias) },
+        text = { Campo(t, { t = it }, marcador, Modifier.fillMaxWidth(), unaLinea = !varias, alEntrar = true, alEnter = if (varias) null else ({ if (t.isNotBlank()) alGuardar(t.trim()) })) },
         confirmButton = { TextButton(onClick = { if (t.isNotBlank()) alGuardar(t.trim()) }) { Text("Guardar", color = p.acento) } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )

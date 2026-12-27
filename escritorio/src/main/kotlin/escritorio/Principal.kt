@@ -183,6 +183,7 @@ fun main(args: Array<String>) {
                     AppRaiz()
                     TemaCodice(prefs.tema) {
                         AvisoFlotante()
+                        AvisoConAccion()
                         if (v.ayuda) AyudaAtajos { v.ayuda = false }
                     }
                 }
