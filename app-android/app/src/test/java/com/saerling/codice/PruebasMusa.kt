@@ -167,7 +167,7 @@ class PruebasMusa {
         musa.organizar("remedios, boticaria del puerto", "notas.txt") { m -> fichas.addAll(m.fichas.map { it.nombre }) }
         assertEquals(listOf("Remedios"), fichas)
         musa.revisarEscena("e32")
-        r.actual.avisos.single().let { assertEquals("Una década no cabe en seis años", it.mensaje); assertEquals("E3.2", it.citas.last()); assertEquals("Lleva una década con las runas", it.hecho) }
+        r.actual.avisos.single().let { assertEquals("Una década no cabe en seis años", it.mensaje); assertTrue("E3.2" in it.citas); assertEquals("Lleva una década con las runas", it.hecho) }
         assertTrue(r.actual.hechos.none { it.texto == "Es zurdo" })
     }
 
@@ -178,5 +178,90 @@ class PruebasMusa {
         assertTrue(r.actual.capitulos[1].escenas.isEmpty())
         r.moverEscena("e32", -1)
         assertEquals(listOf("e21", "e32", "e31", "e33"), r.actual.capitulos[2].escenas.map { it.id })
+    }
+
+    /** Un motor que guarda lo que le piden y contesta lo que le digan. */
+    private class Eco(val responde: (String) -> String) : GeneradorTexto {
+        override val listo = true
+        val vistos = ArrayList<String>()
+        override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String { vistos.add(prompt); return responde(prompt) }
+    }
+
+    /** Un capítulo entero en una sola hoja, fichas larguísimas y sesenta hechos: todo cabe en la memoria del modelo, y nada se queda sin mirar. */
+    @Test fun loLargoCabeYNadaSeQuedaSinRevisar() = runBlocking {
+        val parrafo = "Kaelen siguió contando las vigas del techo mientras Ilse repasaba las runas del taller, una por una, sin decir nada. "
+        for (memoria in listOf(4096, 8192, 16384)) {
+            val r = Repositorio(Files.createTempDirectory("musa").toFile(), alcance)
+            r.actualizar { p -> p.copy(
+                resumen = "Resumen largo. ".repeat(300),
+                ajustes = p.ajustes.copy(maxTokens = memoria),
+                capitulos = p.capitulos.take(1).map { c -> c.copy(escenas = c.escenas.take(1).map { it.copy(id = "larga") }) },
+                entidades = p.entidades + (1..8).map { n -> Entidad("x$n", if (n == 1) "Ilse" else "Runa$n", TipoEntidad.PERSONAJE, "Descripción. ".repeat(120), secciones = listOf(Seccion("Datos", (1..15).map { CampoFicha("Campo $it", "valor ".repeat(20)) }))) },
+                hechos = (1..60).map { n -> com.saerling.codice.datos.Hecho("h$n", "kaelen", "Dato número $n", "", "", EstadoHecho.CONFIRMADO) },
+            ) }
+            r.guardarTexto("larga", (1..160).joinToString("\n") { "$it. $parrafo" + "Runa${it % 7 + 2} brilló." })
+            val eco = Eco { if ("<pregunta>" in it) """{"respuesta":"Sí."}""" else """{"hechos":[],"lineas":[],"fichas":[],"observaciones":[]}""" }
+            val musa = Musa(r, eco, prompts())
+            for (q in listOf("¿De qué trata la historia?", "¿Qué te parece el final?", "¿Quién es Ilse?", "¿Qué pasa en el capítulo 1?", "¿Dónde están las runas?", "Cuéntame: " + parrafo.repeat(200))) {
+                musa.preguntar(q); assertEquals(q.take(40), "Sí.", musa.chat.value.last().texto)
+            }
+            musa.revisarEscena("larga"); musa.realismo("larga"); musa.lectorBeta("larga")
+            val salida = 700
+            eco.vistos.forEach { assertTrue("$memoria: ${it.length} letras · ${it.take(60)}", it.length / 3.2 + 600 + salida <= memoria) }
+            // Continuidad: cada hecho sale en alguna pasada, y lo que se escribe de vuelta también cabe.
+            val cont = eco.vistos.filter { "<canon>" in it }
+            (1..60).forEach { n -> assertTrue("$memoria: hecho $n", cont.any { "Dato número $n\n" in it || "Dato número $n<" in it || Regex("Dato número $n\\b").containsMatchIn(it) }) }
+            cont.forEach { c -> val lineas = Regex("(?m)^\\d+\\. (Kaelen|Ilse|Runa|Círculos).*").findAll(c.substringBefore("<escena")).map { it.value }.toList(); assertTrue("${lineas.size}", lineas.size <= 30); assertTrue(c.length / 3.2 + 600 + lineas.sumOf { it.length + 150 } / 3.2 <= memoria) }
+        }
+    }
+
+    @Test fun corregirEsSoloCuandoLePasasUnTexto() = runBlocking {
+        val r = Repositorio(dir, alcance)
+        val largo = "Kaelen subio al taller y conto las vigas del techo una por una sin decirle nada a nadie."
+        var corregido: (String) -> String = { it }
+        val eco = Eco { q -> if ("<pedido>" in q) """{"corregido":"${corregido(q.substringBefore("</pedido>").substringAfter("«").substringBeforeLast("»"))}"}""" else """{"respuesta":"Del libro."}""" }
+        val musa = Musa(r, eco, prompts())
+        suspend fun va(q: String): Boolean { eco.vistos.clear(); musa.limpiarChat(); musa.preguntar(q); return "<pedido>" in eco.vistos.first() }
+        for (q in listOf("Corrige: «$largo»", "¿Me corriges esto? «$largo»", "«$largo» Corrígelo por favor", "Hola, ¿puedes corregir este párrafo?\n$largo", "Revisa la ortografía de esto: $largo", "Corrígeme este trozo:\n\n$largo")) assertTrue(q, va(q))
+        for (q in listOf(
+            "¿Qué debería corregir del capítulo 2 para que se entienda mejor por qué la aldea le tiene tanto miedo a Kaelen desde el comienzo?",
+            "En el capítulo 2, cuando la maestra corrige a Kaelen por contar mal las vigas delante de todos: ¿qué le dice ella exactamente?",
+            "Revisa este capítulo y dime si hay contradicciones con lo que dice la ficha de Kaelen: su edad, sus ojos, su estatura y todo lo demás",
+            "¿Por qué la maestra corrige a Kaelen cuando él dice «$largo»?",
+        )) assertTrue(q, !va(q))
+        // Una respuesta cortada a la mitad no se da por corrección.
+        corregido = { it.take(it.length / 2) }
+        val parrafos = (1..260).joinToString("\n") { "$it $largo" }
+        musa.preguntar("Corrige: «$parrafos»"); assertTrue(musa.chat.value.last().texto.startsWith("No pude corregirlo entero"))
+        // Un capítulo entero va por partes y vuelve completo, con sus saltos de línea.
+        corregido = { it.replace("subio", "subió").replace("conto", "contó").replace("\n", "\\n") }
+        eco.vistos.clear(); musa.preguntar("Corrige: «$parrafos»")
+        assertTrue(eco.vistos.size > 1)
+        musa.chat.value.last().texto.let { assertEquals(parrafos.replace("subio", "subió").replace("conto", "contó"), it.substringBefore("\n\nQué cambié")); assertTrue("• subio → subió" in it) }
+    }
+
+    @Test fun loIntencionalNoVuelveYDesdeUnAuSeVeElCanon() = runBlocking {
+        val r = Repositorio(dir, alcance)
+        var mensaje = "Una década con las runas no cabe en los seis años de Kaelen"
+        val eco = Eco { q -> when {
+            "<canon>" in q -> """{"lineas":[{"n":1,"dice":"Llevaba una década estudiando runas","choca":"si","mensaje":"$mensaje"},{"n":2,"dice":"","choca":"si","mensaje":"regla 99999999999 rota"}],"reglas":[],"huecos":[{"dice":"Llevaba una década estudiando runas","mensaje":"Nadie explica cómo se estudian"}]}"""
+            "Extrae los hechos" in q -> """{"hechos":[{"entidad":"Kaelen","texto":"Lleva una década con las runas","cita":"Llevaba una década estudiando runas"}]}"""
+            else -> """{"respuesta":"Sí."}"""
+        } }
+        val musa = Musa(r, eco, prompts())
+        musa.revisarEscena("e32")
+        assertTrue(r.actual.avisos.any { it.tipo == TipoAviso.HUECO })
+        val a = r.actual.avisos.first { it.mensaje == mensaje }
+        assertEquals("Lleva una década con las runas", a.hecho)
+        r.avisoIntencional(a.id)
+        val antes = r.actual.avisos.size
+        mensaje = "Kaelen tiene seis años: no pudo estudiar tanto"
+        musa.revisarEscena("e32")
+        assertEquals(antes, r.actual.avisos.size)
+        // Un AU recién abierto: la Musa sigue viendo lo que pasó en la historia de siempre.
+        val au = r.nuevaHistoria("AU de prueba", true)
+        r.elegirHistoria(au)
+        eco.vistos.clear(); musa.preguntar("¿Quién dejó el hilo de luz azul?")
+        assertTrue("hilo de luz azul" in eco.vistos.first().substringBefore("<pregunta>"))
     }
 }

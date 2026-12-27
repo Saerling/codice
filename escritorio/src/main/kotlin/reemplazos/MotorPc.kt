@@ -66,7 +66,9 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         gpuProbada = false
         _estado.value = EstadoMotor.Cargando
         var ultimoError: Throwable? = null
-        for (backend in if (gpu && !marcaGpu.exists()) listOf("GPU", "CPU") else listOf("CPU")) {
+        // Con el borrador rápido si el modelo lo trae y, si así no abre, sin él: un modelo que servía sigue sirviendo.
+        val rapido = borrador?.let { conBorrador(archivo, it) }
+        for ((backend, adelanto) in (if (gpu && !marcaGpu.exists()) listOf("GPU", "CPU") else listOf("CPU")).flatMap { b -> listOf(rapido, null).distinct().map { b to it } }) {
             try {
                 if (backend == "GPU") marcaGpu.createNewFile()
                 val nuevo = Engine(
@@ -76,7 +78,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                         visionBackend = if (vision) Backend.CPU() else null,
                         cacheDir = ctx.cacheDir.path,
                         maxNumTokens = maxTokens,
-                        speculativeDecodingConfig = borrador?.let { conBorrador(archivo, it) },
+                        speculativeDecodingConfig = adelanto,
                     ),
                 )
                 nuevo.initialize()

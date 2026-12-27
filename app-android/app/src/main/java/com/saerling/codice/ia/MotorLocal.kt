@@ -65,7 +65,9 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             var ultimoError: Throwable? = null
             val caidas = caidasGpu()
             gpuProbada = false
-            for (backend in if (gpu && caidas < 2) listOf("GPU", "CPU") else listOf("CPU")) {
+            // Con el borrador rápido si el modelo lo trae y, si así no abre, sin él: un modelo que servía sigue sirviendo.
+            val rapido = conBorrador(archivo)
+            for ((backend, adelanto) in (if (gpu && caidas < 2) listOf("GPU", "CPU") else listOf("CPU")).flatMap { b -> listOf(rapido, null).distinct().map { b to it } }) {
                 try {
                     if (backend == "GPU") anotarGpu(caidas + 1)
                     val config = EngineConfig(
@@ -73,7 +75,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                         backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
                         cacheDir = ctx.cacheDir.path,
                         maxNumTokens = maxTokens,
-                        speculativeDecodingConfig = conBorrador(archivo),
+                        speculativeDecodingConfig = adelanto,
                     )
                     val nuevo = Engine(config)
                     nuevo.initialize()
