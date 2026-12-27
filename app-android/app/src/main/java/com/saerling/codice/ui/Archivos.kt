@@ -99,8 +99,9 @@ fun prepararImagen(ctx: Context, uri: Uri): ByteArray? = runCatching {
 @Composable
 fun rememberElegirImagen(alElegir: (ByteArray) -> Unit): () -> Unit {
     val ctx = LocalContext.current
+    val a = app()
     val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) prepararImagen(ctx, uri)?.let(alElegir)
+        if (uri != null) prepararImagen(ctx, uri)?.let(alElegir) ?: a.avisarYa(t("No se pudo abrir esa imagen. Prueba con una JPG o PNG."))
     }
     return { lanzador.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }

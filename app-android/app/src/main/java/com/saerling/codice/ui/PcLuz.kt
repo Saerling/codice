@@ -9,9 +9,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -26,9 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -114,32 +118,51 @@ fun OrbeDePuntos(estado: Int, tamano: Dp) {
     }
 }
 
+/** La letra sobre un color vivo, de día y de noche. */
+internal val TINTA_RETRATO = Color(0xFF22160C)
+private val VIVOS = listOf(0xFFE0A860, 0xFFA3BFA0, 0xFFBFAEC6, 0xFFD3A39A, 0xFF9DB6D0, 0xFFD9C16E, 0xFFE29A78, 0xFF8FC2B4, 0xFFD9A3BE, 0xFFB5BE7E).map { Color(it) }
+
+/** El color del personaje para llenar un retrato: el que escogiste, sin apagar, o uno cálido según la ficha. */
+internal fun colorVivo(e: com.saerling.codice.datos.Entidad): Color {
+    if (e.color == 0L) return VIVOS[Math.floorMod(e.id.hashCode(), VIVOS.size)]
+    val c = Color(e.color.toInt())
+    // Los muy oscuros se aclaran lo justo para que la letra se lea encima.
+    return if (c.luminance() < 0.3f) androidx.compose.ui.graphics.lerp(c, Color(0xFFFFF6E4), 0.35f) else c
+}
+
 /** Carpeta de un tipo de ficha: al pasar el ratón se abre y asoman las fichas. */
 @Composable
 fun Carpeta(nombre: String, detalle: String, color: Color, iniciales: List<String>, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
     val p = nord
     val origen = remember { MutableInteractionSource() }
     val encima by origen.collectIsHoveredAsState()
-    val abre by animateFloatAsState(if (encima) 1f else 0f, spring(0.75f, 380f), label = "carpeta")
-    Box(modifier.height(128.dp).hoverable(origen).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = nombre, onClick = alPulsar)) {
-        Box(Modifier.fillMaxSize().padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).background(color))
-        Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.Center) {
-            listOf(0, 1, 2).forEach { i ->
-                Box(
-                    Modifier.size(52.dp, 66.dp).graphicsLayer {
-                        rotationZ = (i - 1) * (8f + 5f * abre)
-                        translationY = -abre * (if (i == 1) 18f else 11f) * density
-                    }.clip(RoundedCornerShape(9.dp)).background(Color(0xFFFFF6E4)),
-                    contentAlignment = Alignment.Center,
-                ) { TextoPropio(iniciales.getOrElse(i) { "" }, style = Tipo.subtitulo, color = Color(0xFF22160C)) }
-            }
+    val hundida by origen.collectIsPressedAsState()
+    val abre by animateFloatAsState(if (encima) 1f else 0f, spring(0.62f, 380f), label = "carpeta")
+    val escala by animateFloatAsState(if (hundida) 0.96f else 1f, spring(0.6f, 700f), label = "hundida")
+    // Sin recorte ni mancha: las hojas asoman por encima al abrirse.
+    Box(modifier.height(128.dp).graphicsLayer { scaleX = escala; scaleY = escala }.pointerHoverIcon(PointerIcon.Hand).clickable(origen, indication = null, onClickLabel = nombre, onClick = alPulsar)) {
+        // La pestaña y el fondo.
+        Box(Modifier.padding(top = 10.dp).size(72.dp, 30.dp).clip(RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp)).background(color))
+        Box(Modifier.fillMaxSize().padding(top = 22.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(color))
+        val hojas = iniciales.take(3)
+        hojas.forEachIndexed { i, letra ->
+            // Una sola va al centro; dos o tres, en abanico.
+            val lado = i - (hojas.size - 1) / 2f
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(54.dp, 68.dp).graphicsLayer {
+                    translationX = lado * (34f + 5f * abre) * density
+                    rotationZ = lado * (8f + 5f * abre)
+                    translationY = (kotlin.math.abs(lado) * 4f - abre * (18f - kotlin.math.abs(lado) * 6f)) * density
+                }.shadow(3.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp)).background(Color(0xFFFFF6E4)).padding(top = 4.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) { TextoPropio(letra, style = Tipo.subtitulo, color = TINTA_RETRATO) }
         }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(62.dp)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(66.dp)
                 .graphicsLayer { rotationX = -18f * abre; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); cameraDistance = 14f * density }
-                .clip(RoundedCornerShape(14.dp)).background(p.solido.copy(alpha = 0.93f)).padding(horizontal = 14.dp, vertical = 9.dp),
+                .shadow(5.dp, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 18.dp, bottomEnd = 18.dp)).background(p.solido).padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
-            Text(nombre, style = Tipo.fuerte, color = p.texto, maxLines = 1)
+            Text(nombre, style = Tipo.pestana, color = p.texto, maxLines = 1)
             Text(detalle, style = Tipo.diminuto, color = p.tenue, maxLines = 1, traducir = false)
         }
     }
