@@ -26,6 +26,8 @@ data class Libro(
     /** Bytes de la imagen de portada, si se quiere incluir. */
     val portada: ByteArray? = null,
     val conPartes: Boolean = true,
+    /** Un renglón en blanco entre párrafos, como en la web. */
+    val espacioParrafos: Boolean = false,
 ) {
     fun tituloCapitulo(i: Int) = if (numerarCapitulos) "${i + 1}. ${capitulos[i].titulo}" else capitulos[i].titulo
     /** El nombre de la parte que empieza en este capítulo, o null si sigue la misma (un capítulo sin parte en medio no la repite). */
@@ -117,7 +119,7 @@ object Exportador {
         l.capitulos.forEachIndexed { i, c ->
             l.parteEn(i)?.let { append("\n\n\n").append(it.uppercase()).append("\n") }
             append("\n\n").append(l.tituloCapitulo(i)).append("\n\n")
-            append(Marcado.textoPlano(c.texto)).append("\n")
+            append(if (l.espacioParrafos) Marcado.textoPlano(c.texto).split('\n').filter { it.isNotBlank() }.joinToString("\n\n") else Marcado.textoPlano(c.texto)).append("\n")
         }
         if (l.certificado.isNotEmpty()) append("\n\n").append(l.certificado.joinToString("\n")).append("\n")
     }
@@ -131,8 +133,10 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
 .imagen img{max-width:100%}.cubierta{text-align:center;text-indent:0;margin:0}.cubierta img{max-width:100%;max-height:95vh}
 .parte{margin-top:35vh;page-break-before:always}.autor{text-align:center;text-indent:0;font-style:italic}.cert{text-indent:0;margin:.4em 0;font-size:.9em}"""
 
+    private fun css(l: Libro) = if (l.espacioParrafos) "$CSS\np{margin-bottom:1em}.cubierta{margin:0}" else CSS
+
     fun html(l: Libro, imagenesEnLinea: Boolean = true): String = buildString {
-        append("<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><title>").append(Marcado.escaparHtml(l.titulo)).append("</title><style>").append(CSS).append("</style></head><body>\n")
+        append("<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><title>").append(Marcado.escaparHtml(l.titulo)).append("</title><style>").append(css(l)).append("</style></head><body>\n")
         l.portada?.let { append("<p class=\"cubierta\"><img src=\"data:${l.portadaMime};base64,").append(java.util.Base64.getEncoder().encodeToString(it)).append("\" alt=\"").append(Marcado.escaparHtml(l.titulo)).append("\"/></p>\n") }
         append("<h1>").append(Marcado.escaparHtml(l.titulo)).append("</h1>\n")
         if (l.autor.isNotBlank()) append("<p class=\"autor\">").append(Marcado.escaparHtml(l.autor)).append("</p>\n")
@@ -209,7 +213,7 @@ p{margin:0;text-indent:1.5em}h1,h2{text-align:center;font-weight:600}h2{margin-t
         val estilos = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="$fuente" w:hAnsi="$fuente" w:cs="$fuente"/><w:sz w:val="24"/><w:lang w:val="es-ES"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
-<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr>${if (l.espacioParrafos) "<w:spacing w:after=\"240\"/>" else ""}<w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:pPr><w:jc w:val="center"/><w:spacing w:before="2400" w:after="240"/></w:pPr><w:rPr><w:sz w:val="48"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Autor"><w:name w:val="Autor"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:sz w:val="28"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:pageBreakBefore/><w:ind w:firstLine="0"/><w:jc w:val="center"/><w:spacing w:before="1200" w:after="600"/><w:outlineLvl w:val="${if (l.capitulos.indices.any { l.parteEn(it) != null }) 1 else 0}"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/></w:rPr></w:style>
@@ -293,7 +297,7 @@ $manifiesto
             poner("META-INF/container.xml", """<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""")
             poner("OEBPS/content.opf", opf)
             poner("OEBPS/nav.xhtml", nav)
-            poner("OEBPS/estilo.css", CSS)
+            poner("OEBPS/estilo.css", css(l))
             todos.forEach { (f, s) -> poner("OEBPS/$f", s) }
             l.portada?.let { b -> z.putNextEntry(ZipEntry("OEBPS/img/${l.portadaNombre}")); z.write(b); z.closeEntry() }
             imagenes.forEach { (r, b) -> z.putNextEntry(ZipEntry("OEBPS/img/${r.substringAfterLast('/')}")); z.write(b); z.closeEntry() }

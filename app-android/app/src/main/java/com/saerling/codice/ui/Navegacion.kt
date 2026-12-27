@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,6 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +97,8 @@ sealed interface Ruta {
     data object Papelera : Ruta
     data class Versiones(val escenaId: String) : Ruta
     data object Respaldos : Ruta
+    /** Un ajuste con su nombre, para «Buscar o saltar a…»: abre Ajustes en su sección. No se queda en la pila. */
+    data class Ajuste(val nombre: String) : Ruta
 
     /** Para recordar dónde estabas al girar el teléfono o si el sistema cierra la app. */
     fun guardar(): String = when (this) {
@@ -139,7 +145,10 @@ class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = n
     /** Si Inicio se abre en la portada (solo al entrar a la app o al tocar Inicio estando en Inicio). */
     var portada by mutableStateOf(false)
     val actual: Ruta get() = pila.last()
-    fun ir(r: Ruta) { if (interceptar?.invoke(r) != true) pila.add(r) }
+    fun ir(r: Ruta) {
+        if (r is Ruta.Ajuste) { AjustesPc.ir(r.nombre); if (actual != Ruta.Ajustes) ir(Ruta.Ajustes); return }
+        if (interceptar?.invoke(r) != true) pila.add(r)
+    }
     fun raiz(r: Ruta) { if (interceptar?.invoke(r) != true) { pila.clear(); pila.add(r) } }
     fun reemplazar(r: Ruta) { pila[pila.lastIndex] = r }
     fun atras(): Boolean = if (pila.size > 1) { pila.removeAt(pila.lastIndex); true } else false
@@ -200,9 +209,9 @@ fun AppRaiz() {
     val regreso = rememberSaveable(saver = Regreso.Guardado) { Regreso() }
 
     TemaCodice(prefs.tema) {
-        // Al cambiar de proyecto, de fuente o de idioma se recompone todo desde aquí.
+        // Al cambiar de proyecto o de idioma se recompone todo desde aquí.
         // Con el nombre y no el objeto: así, si el sistema cierra la app, lo recordado vuelve también.
-        key(repo.base.name, a.biblioteca.aperturas, prefs.fuenteInterfaz, prefs.idioma) {
+        key(repo.base.name, a.biblioteca.aperturas, prefs.idioma) {
             if (!prefs.bienvenidaVista) {
                 Box(Modifier.fillMaxSize()) { FondoLuz(); Box(Modifier.statusBarsPadding()) { PantallaBienvenida() } }
             } else if (repo.ilegible) {
@@ -238,6 +247,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
     BackHandler(enabled = nav.pila.size > 1) { nav.atras() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancho = maxWidth
+        val alto = maxHeight
         val pc = ES_PC && ancho >= 1130.dp
         SideEffect { Pc.ancho = pc }
         val menu = pc && !EditorAbierto.enFoco
@@ -264,7 +274,25 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
             }
         }
         androidx.compose.animation.AnimatedVisibility(
-            titulo.fuera, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
+            titulo.fuera && ES_PC, Modifier.align(Alignment.TopStart),
+            enter = slideInVertically(spring(0.85f, 420f)) { -it } + fadeIn(tween(120)), exit = slideOutVertically(tween(160)) { -it } + fadeOut(tween(120)),
+        ) {
+            // En el PC, una franja de lado a lado: lo que sube pasa por debajo y no queda nada a medio tapar.
+            // Lleva la misma luz del fondo, puesta en su sitio, así que parece el fondo mismo.
+            Box(Modifier.fillMaxWidth().height(52.dp).clipToBounds()) {
+                val corrido = if (menu) ANCHO_MENU else 0.dp
+                Box(Modifier.layout { m, c -> val f = m.measure(Constraints.fixed(ancho.roundToPx(), alto.roundToPx())); layout(c.maxWidth, c.maxHeight) { f.place(-corrido.roundToPx(), 0) } }.luz())
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(p.linea))
+            }
+            Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, onClick = {}).height(52.dp).columna().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(CircleShape).clickable(enabled = titulo.volver != null) { titulo.volver?.invoke() }.height(36.dp).padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (titulo.volver != null) Icon(Iconos.atras, t("Atrás"), tint = p.texto, modifier = Modifier.size(18.dp))
+                    Text(titulo.texto, style = Tipo.pestana, color = p.texto, maxLines = 1)
+                }
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            titulo.fuera && !ES_PC, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
             enter = slideInVertically(spring(0.75f, 400f)) { -2 * it } + fadeIn(), exit = slideOutVertically(tween(180)) { -2 * it } + fadeOut(),
         ) {
             Row(Modifier.clip(CircleShape).background(p.vidrio).height(44.dp).clickable(enabled = titulo.volver != null) { titulo.volver?.invoke() }.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -301,7 +329,7 @@ fun Pantalla(nav: Navegador, r: Ruta) {
         Ruta.Musa -> PantallaMusa(nav)
         Ruta.Modelo -> PantallaModelo(nav)
         Ruta.Progreso -> PantallaProgreso(nav)
-        Ruta.Ajustes -> PantallaAjustes(nav)
+        Ruta.Ajustes, is Ruta.Ajuste -> PantallaAjustes(nav)
         Ruta.Apariencia -> PantallaApariencia(nav)
         is Ruta.Lectura -> PantallaLectura(nav, r.historiaId, r.escenaId, r.modo)
         is Ruta.Exportar -> PantallaExportar(nav, r.historiaId)
@@ -353,7 +381,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, i
 private enum class Seccion { INICIO, MANUSCRITO, MUNDO, MUSA }
 
 private fun seccionDe(r: Ruta): Seccion = when (r) {
-    Ruta.Escritorio, Ruta.Progreso, Ruta.Ajustes, Ruta.Apariencia, Ruta.Biblioteca, Ruta.Respaldos -> Seccion.INICIO
+    Ruta.Escritorio, Ruta.Progreso, Ruta.Ajustes, is Ruta.Ajuste, Ruta.Apariencia, Ruta.Biblioteca, Ruta.Respaldos -> Seccion.INICIO
     Ruta.Manuscrito, is Ruta.Editor, is Ruta.Buscar, is Ruta.Exportar, Ruta.Papelera, is Ruta.Versiones, is Ruta.Lectura -> Seccion.MANUSCRITO
     Ruta.Mundo, is Ruta.ListaMundo, is Ruta.Ficha, Ruta.LineaTiempo, is Ruta.Relaciones, Ruta.Estaturas, Ruta.Reparto, Ruta.Plantillas -> Seccion.MUNDO
     Ruta.Musa, Ruta.Modelo -> Seccion.MUSA

@@ -373,7 +373,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             Column(Modifier.weight(1f)) {
                 Campo(e.nombre, { e = e.copy(nombre = it, propuesta = false) }, t("Nombre"), Modifier.fillMaxWidth(), estilo = Tipo.subtitulo)
                 Spacer(Modifier.height(6.dp))
-                Campo(e.alias.joinToString(", "), { e = e.copy(alias = it.split(',').map { s -> s.trim() }.filter { s -> s.isNotBlank() }) }, t("Otros nombres, separados por comas"), Modifier.fillMaxWidth(), estilo = Tipo.pequeno)
+                Campo(e.alias.joinToString(", "), { e = e.copy(alias = it.split(',').map { s -> s.trim() }.filter { s -> s.isNotBlank() }) }, t("Otros nombres, separados por comas"), Modifier.fillMaxWidth(), estilo = Tipo.pequeno, rotulo = true)
                 if (e.propuesta) Row(Modifier.padding(top = 6.dp)) { Boton("Añadir al mundo", principal = true, pequeno = true) { e = e.copy(propuesta = false) } }
             }
         }

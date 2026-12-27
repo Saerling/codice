@@ -309,7 +309,7 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
     var autor by remember { mutableStateOf(pr.autor) }
     var carta by remember { mutableStateOf(false) }
 
-    fun libro() = Exportador.libro(pr.copy(autor = autor), hid, a.repo::texto, { a.repo.archivo(it).takeIf { f -> f.exists() }?.readBytes() }, elegidos, certificado, conPortada).copy(numerarCapitulos = numerar, conPartes = conPartes, fuente = fuenteDe(prefs.fuente).nombre)
+    fun libro() = Exportador.libro(pr.copy(autor = autor), hid, a.repo::texto, { a.repo.archivo(it).takeIf { f -> f.exists() }?.readBytes() }, elegidos, certificado, conPortada).copy(numerarCapitulos = numerar, conPartes = conPartes, fuente = fuenteDe(prefs.fuente).nombre, espacioParrafos = prefs.espacioParrafos)
     val guardar = rememberCrearArchivo("*/*") { uri ->
         alcance.launch(Dispatchers.IO) {
             try {
@@ -325,7 +325,7 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
                         FormatoExportacion.TXT -> out.write(Exportador.textoPlano(l).toByteArray())
                     }
                 }
-                a.avisar("Exportado.")
+                if (ES_PC) avisarGuardado(a, ctx, uri) else a.avisar("Exportado.")
             } catch (e: Exception) { a.avisar("No se pudo exportar: ${e.message}") }
         }
     }
@@ -351,7 +351,7 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
             FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FormatoExportacion.entries.forEach { f -> Chip(f.nombre, elegido(formato == f)) { formato = f } }
             }
-            Campo(autor, { autor = it }, t("Autor o seudónimo"), Modifier.fillMaxWidth())
+            Campo(autor, { autor = it }, t("Autor o seudónimo"), Modifier.fillMaxWidth(), rotulo = true)
             if (formato == FormatoExportacion.PDF) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("A5", elegido(!carta)) { carta = false }
                 Chip(t("Carta"), elegido(carta)) { carta = true }
@@ -369,7 +369,7 @@ fun PantallaExportar(nav: Navegador, historiaId: String) {
             FilaInterruptor(t("Certificado de autoría"), t("Una página final con lo que Códice sabe de cierto: qué se escribió aquí, qué se importó o se pegó, cómo se usó la IA y una huella para comprobar el texto."), Iconos.escudo, certificado) { certificado = it }
             Etiqueta(t("Capítulos"), Modifier.padding(top = 8.dp, bottom = 4.dp))
             pr.capitulosDe(hid).forEach { c ->
-                Row(Modifier.fillMaxWidth().clickable { elegidos = if (c.id in elegidos) elegidos - c.id else elegidos + c.id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().then(if (ES_PC) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier).clickable { elegidos = if (c.id in elegidos) elegidos - c.id else elegidos + c.id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (c.id in elegidos) Iconos.ok else Iconos.mas, null, tint = if (c.id in elegidos) p.verde else p.tenue, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     TextoPropio(c.titulo, style = Tipo.cuerpo, color = p.texto)

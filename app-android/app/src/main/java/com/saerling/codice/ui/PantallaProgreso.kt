@@ -35,6 +35,45 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.saerling.codice.datos.Proyecto
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -71,7 +110,7 @@ fun PantallaProgreso(nav: Navegador) {
             }
         }
 
-        Tarjeta(Modifier.fillMaxWidth()) {
+        if (ES_PC) Tarjeta(Modifier.fillMaxWidth()) { AnoDeEscritura(pr, hoy) } else Tarjeta(Modifier.fillMaxWidth()) {
             Row {
                 Etiqueta("Últimas 15 semanas", Modifier.weight(1f))
             }
@@ -224,7 +263,7 @@ fun TarjetaRetos() {
                 }
                 Barra(hechas.toFloat() / r.meta.coerceAtLeast(1))
                 if (r.activo() && hechas < r.meta) Text("${miles(r.porDia(hechas, pr.palabrasHoy()))} ${t("palabras al día para lograrlo")}", style = Tipo.pequeno, color = p.texto2, traducir = false, modifier = Modifier.padding(top = 3.dp))
-                Text("${r.inicio} → ${r.fin}" + if (r.activo()) "" else " · " + t("terminado"), style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 3.dp))
+                Text(rangoFechas(r.inicio, r.fin) + if (r.activo()) "" else " · " + t("terminado"), style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 3.dp))
                 if (r.palabraDelDia && r.activo()) Text("${t("Palabra de hoy")}: «${palabraDelDia(ctx)}»", style = Tipo.pequeno, color = p.acento, traducir = false)
             }
         }
@@ -290,6 +329,12 @@ private val idiomaFecha: java.util.Locale get() = java.util.Locale.forLanguageTa
 
 /** «24 dic 2026», en el idioma de la app. */
 internal fun fechaLarga(d: LocalDate): String = d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", idiomaFecha)).replace(".", "")
+
+/** «1 dic → 31 dic 2026»; el año del comienzo solo si es otro. Una fecha mal guardada sale tal cual. */
+internal fun rangoFechas(desde: String, hasta: String): String = runCatching {
+    val a = LocalDate.parse(desde); val b = LocalDate.parse(hasta)
+    "${if (a.year == b.year) a.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", idiomaFecha)).replace(".", "") else fechaLarga(a)} → ${fechaLarga(b)}"
+}.getOrDefault("$desde → $hasta")
 private fun inicialDia(d: Int): String = java.time.DayOfWeek.of(d).getDisplayName(java.time.format.TextStyle.SHORT, idiomaFecha).take(if (Idioma.codigo == "pt") 3 else 2).replaceFirstChar { it.uppercaseChar() }
 
 /** Elegir un día en un mes, sin salir de la app ni de sus colores. */
@@ -343,8 +388,128 @@ fun Ajustador(nombre: String, valor: Int, paso: Int, alCambiar: (Int) -> Unit) {
     val p = nord
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(nombre, style = Tipo.cuerpo, color = p.texto, modifier = Modifier.weight(1f))
+        if (ES_PC) { NumeroAjustable(valor, paso, alCambiar); return@Row }
         Chip("−") { alCambiar(valor - paso) }
         Text(miles(valor), style = Tipo.fuerte, color = p.texto, modifier = Modifier.padding(horizontal = 10.dp))
         Chip("+") { alCambiar(valor + paso) }
+    }
+}
+
+/** − número +: los botones no se mueven, apretados siguen contando y el número se puede escribir. */
+@Composable
+private fun NumeroAjustable(valor: Int, paso: Int, alCambiar: (Int) -> Unit) {
+    val p = nord
+    var texto by remember { mutableStateOf<TextFieldValue?>(null) }
+    val foco = remember { FocusRequester() }
+    fun soltar() { val n = texto?.text?.toIntOrNull(); texto = null; if (n != null && n != valor) alCambiar(n) }
+    fun mover(d: Int) { val n = texto?.text?.toIntOrNull() ?: valor; texto = null; alCambiar(n + d) }
+    @Composable fun Paso(letra: String, d: Int) = Box(Modifier.size(40.dp, 32.dp).clip(CircleShape).background(p.control).mientrasAprieta { mover(d) }, contentAlignment = Alignment.Center) {
+        Text(letra, style = Tipo.fuerte, color = p.texto, traducir = false)
+    }
+    Paso("−", -paso)
+    Box(Modifier.padding(horizontal = 6.dp).size(96.dp, 32.dp).clip(RoundedCornerShape(12.dp)).background(if (texto != null) p.control else Color.Transparent), contentAlignment = Alignment.Center) {
+        val t = texto
+        if (t == null) AnimatedContent(
+            valor, label = "numero",
+            transitionSpec = { val d = if (targetState > initialState) 1 else -1; (slideInVertically(spring(0.8f, 500f)) { it * d } + fadeIn(tween(120))) togetherWith (slideOutVertically(tween(140)) { -it * d } + fadeOut(tween(90))) },
+        ) { n ->
+            Box(Modifier.size(96.dp, 32.dp).pointerHoverIcon(PointerIcon.Text).clickable(onClickLabel = t("Escribir el número")) { texto = TextFieldValue("$valor", TextRange(0, "$valor".length)) }, contentAlignment = Alignment.Center) {
+                Text(miles(n), style = Tipo.fuerte, color = p.texto, traducir = false)
+            }
+        } else {
+            var tuvo by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
+            BasicTextField(
+                t, { v -> texto = v.copy(text = v.text.filter { it.isDigit() }.take(8)) }, singleLine = true, cursorBrush = SolidColor(p.acento),
+                textStyle = Tipo.fuerte.copy(color = p.texto, textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth().focusRequester(foco).onFocusChanged { if (it.isFocused) tuvo = true else if (tuvo) soltar() }.onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) false else when (e.key) {
+                        Key.Enter, Key.NumPadEnter -> { soltar(); true }
+                        Key.Escape -> { texto = null; true }
+                        Key.DirectionUp -> { mover(paso); true }
+                        Key.DirectionDown -> { mover(-paso); true }
+                        else -> false
+                    }
+                },
+            )
+        }
+    }
+    Paso("+", paso)
+}
+
+/** Hace [accion] al apretar y la repite, cada vez más rápido, mientras no se suelte. */
+@Composable
+private fun Modifier.mientrasAprieta(accion: () -> Unit): Modifier {
+    val hacer by rememberUpdatedState(accion)
+    val alcance = rememberCoroutineScope()
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown().consume()
+            val repetir = alcance.launch { hacer(); delay(400); var ms = 110L; while (true) { hacer(); delay(ms); ms = (ms * 9 / 10).coerceAtLeast(35) } }
+            waitForUpOrCancellation()
+            repetir.cancel()
+        }
+    }.pointerHoverIcon(PointerIcon.Hand)
+}
+
+/** Un año de escritura, un cuadrito por día: con los meses arriba, y al pasar el ratón dice el día y las palabras. */
+@Composable
+private fun AnoDeEscritura(pr: Proyecto, hoy: LocalDate) {
+    val p = nord
+    val semanas = 53
+    val lunes = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong()).minusWeeks(semanas - 1L)
+    val meta = pr.ajustes.metaDiaria.coerceAtLeast(1)
+    fun nivel(n: Int) = if (n <= 0) 0 else if (n < meta / 3) 1 else if (n < meta * 2 / 3) 2 else if (n < meta) 3 else 4
+    fun color(n: Int) = when (n) { 0 -> p.control; 1 -> p.acento.copy(alpha = 0.3f); 2 -> p.acento.copy(alpha = 0.55f); 3 -> p.acento.copy(alpha = 0.8f); else -> p.acento }
+    val niveles = remember(pr.palabrasPorDia, meta, hoy) { (0 until semanas * 7).map { i -> lunes.plusDays(i.toLong()).let { d -> if (d.isAfter(hoy)) -1 else nivel(pr.palabrasPorDia[d.toString()] ?: 0) } } }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Etiqueta("El último año", Modifier.weight(1f))
+        Text("Menos", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(end = 4.dp))
+        (0..4).forEach { Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.5.dp)).background(color(it))) }
+        Text("Más", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(start = 4.dp))
+    }
+    Spacer(Modifier.height(10.dp))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 3.dp
+        val lado = (maxWidth - gap * (semanas - 1)) / semanas
+        val paso = lado + gap
+        var dia by remember { mutableStateOf<Int?>(null) }
+        Column {
+            Box(Modifier.fillMaxWidth().height(20.dp)) {
+                (0 until semanas).forEach { s ->
+                    val d = lunes.plusWeeks(s.toLong())
+                    // El mes se escribe en su primera semana, si le cabe el nombre.
+                    if (d.dayOfMonth <= 7 && s < semanas - 2) Text(d.format(java.time.format.DateTimeFormatter.ofPattern("MMM", idiomaFecha)).replace(".", ""), style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1, modifier = Modifier.offset(x = paso * s))
+                }
+            }
+            Canvas(
+                Modifier.fillMaxWidth().height(paso * 7 - gap).pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val o = e.changes.first().position
+                            val i = (o.x / paso.toPx()).toInt() * 7 + (o.y / paso.toPx()).toInt().coerceIn(0, 6)
+                            dia = if (e.type == PointerEventType.Exit) null else i.takeIf { it in 0 until semanas * 7 && !lunes.plusDays(it.toLong()).isAfter(hoy) }
+                        }
+                    }
+                },
+            ) {
+                val l = lado.toPx(); val g = paso.toPx(); val r = CornerRadius(3.5.dp.toPx())
+                niveles.forEachIndexed { i, n -> if (n >= 0) drawRoundRect(color(n), Offset((i / 7) * g, (i % 7) * g), Size(l, l), r) }
+                dia?.let { i -> drawRoundRect(p.texto, Offset((i / 7) * g, (i % 7) * g), Size(l, l), r, style = Stroke(1.5.dp.toPx())) }
+            }
+        }
+        dia?.let { i ->
+            val d = lunes.plusDays(i.toLong())
+            val n = pr.palabrasPorDia[d.toString()] ?: 0
+            val dicho = d.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", idiomaFecha)).replace(".", "") + " · " + (if (n == 0) t("sin escribir") else if (n == 1) "1 ${t("palabra")}" else "${miles(n)} ${t("palabras")}")
+            // Encima del cuadrito y sin salirse por los lados. No atrapa el ratón.
+            Box(Modifier.layout { m, c ->
+                val x = m.measure(c.copy(minWidth = 0, minHeight = 0))
+                layout(0, 0) { x.place((paso.toPx() * (i / 7) + lado.toPx() / 2 - x.width / 2).toInt().coerceIn(0, (c.maxWidth - x.width).coerceAtLeast(0)), (20.dp.toPx() + paso.toPx() * (i % 7) - x.height - 6.dp.toPx()).toInt()) }
+            }.clip(RoundedCornerShape(10.dp)).background(p.lleno).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                Text(dicho, style = Tipo.diminuto, color = p.sobreLleno, traducir = false, maxLines = 1)
+            }
+        }
     }
 }

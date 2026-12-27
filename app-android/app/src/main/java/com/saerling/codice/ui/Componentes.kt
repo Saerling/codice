@@ -352,7 +352,16 @@ fun Campo(
     alTerminar: (() -> Unit)? = null,
     alEnter: (() -> Unit)? = null,
     alEntrar: Boolean = false,
+    rotulo: Boolean = false,
 ) {
+    // En el PC, [rotulo] deja [marcador] escrito encima: con la casilla llena se sigue sabiendo qué es.
+    if (rotulo && ES_PC) {
+        Column(modifier) {
+            Text(marcador, style = Tipo.pequeno, color = nord.tenue, modifier = Modifier.padding(start = 16.dp, bottom = 4.dp))
+            Campo(valor, alCambiar, "", Modifier.fillMaxWidth(), estilo, unaLinea, icono, foco, alTerminar, alEnter, alEntrar)
+        }
+        return
+    }
     val p = nord
     val propio = remember { FocusRequester() }
     val aqui = foco ?: propio
@@ -385,7 +394,15 @@ fun Campo(
                 keyboardOptions = if (alTerminar == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { alTerminar?.invoke() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(aqui).onPreviewKeyEvent { e ->
-                    if (alEnter == null || e.type != KeyEventType.KeyDown || e.isShiftPressed || (e.key != Key.Enter && e.key != Key.NumPadEnter)) false else { alEnter(); true }
+                    if (alEnter == null || e.type != KeyEventType.KeyDown || (e.key != Key.Enter && e.key != Key.NumPadEnter)) false
+                    else if (!e.isShiftPressed) { alEnter(); true }
+                    else if (!ES_PC || unaLinea) false
+                    else {
+                        // Mayús + Enter baja de renglón; en el PC, Compose no lo hace solo.
+                        val s = interno.selection
+                        interno = TextFieldValue(interno.text.replaceRange(s.min, s.max, "\n"), TextRange(s.min + 1))
+                        alCambiar(interno.text); true
+                    }
                 },
             )
         }

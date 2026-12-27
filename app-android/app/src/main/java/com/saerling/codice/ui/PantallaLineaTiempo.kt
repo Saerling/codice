@@ -110,10 +110,10 @@ fun PantallaLineaTiempo(nav: Navegador) {
             title = { Text(if (ev.titulo.isBlank()) "Nuevo evento" else "Evento", style = Tipo.subtitulo, color = p.texto) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Campo(titulo, { titulo = it }, t("Qué pasa"), Modifier.fillMaxWidth())
-                    Campo(momento, { momento = it }, t("Cuándo, en tu mundo (Año 3 de la Ruptura…)"), Modifier.fillMaxWidth())
-                    Campo(fecha, { fecha = it }, t("Fecha para el calendario (AAAA-MM-DD, opcional)"), Modifier.fillMaxWidth())
-                    Campo(desc, { desc = it }, t("Detalles"), Modifier.fillMaxWidth(), unaLinea = false)
+                    Campo(titulo, { titulo = it }, t("Qué pasa"), Modifier.fillMaxWidth(), rotulo = true)
+                    Campo(momento, { momento = it }, t("Cuándo, en tu mundo (Año 3 de la Ruptura…)"), Modifier.fillMaxWidth(), rotulo = true)
+                    Campo(fecha, { fecha = it }, t("Fecha para el calendario (AAAA-MM-DD, opcional)"), Modifier.fillMaxWidth(), rotulo = true)
+                    Campo(desc, { desc = it }, t("Detalles"), Modifier.fillMaxWidth(), unaLinea = false, rotulo = true)
                     Etiqueta(t("Quiénes"))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         pr.personajes().forEach { c -> Chip(c.nombre, elegido(c.id in quienes)) { quienes = if (c.id in quienes) quienes - c.id else quienes + c.id } }

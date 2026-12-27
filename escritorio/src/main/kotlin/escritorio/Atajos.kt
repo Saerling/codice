@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.CodiceApp
+import com.saerling.codice.ui.ListaDeAtajos
 import com.saerling.codice.ui.Navegador
 import com.saerling.codice.ui.Pc
 import com.saerling.codice.ui.Ruta
@@ -45,28 +46,6 @@ object Atras {
     val pila = mutableStateListOf<() -> Unit>()
     fun ir(): Boolean { val f = pila.lastOrNull() ?: return false; f(); return true }
 }
-
-val ATAJOS = listOf(
-    "Ctrl + 1 … 6" to "Inicio, Manuscrito, Mundo, Relaciones, Musa, Leer",
-    "Ctrl + K" to "Buscar o saltar a…",
-    "Ctrl + E" to "Seguir escribiendo",
-    "Ctrl + F" to "Buscar y reemplazar en la escena",
-    "Ctrl + Z  ·  Ctrl + Mayús + Z" to "Deshacer y rehacer",
-    "Ctrl + B  ·  Ctrl + I" to "Negrita y cursiva",
-    "Ctrl + -  (con Mayús)" to "Raya de diálogo —",
-    "Ctrl + Mayús + F" to "Modo foco",
-    "Ctrl + S" to "Guardar ya",
-    "Ctrl + L" to "Leer la historia",
-    "Ctrl + Mayús + E" to "Exportar",
-    "Ctrl + O" to "Abrir .codice o importar capítulos",
-    "Ctrl + ," to "Ajustes",
-    "Ctrl + +  ·  Ctrl + 0" to "Agrandar todo, tamaño normal",
-    "Ctrl + -" to "Achicar todo",
-    "F11" to "Pantalla completa",
-    "Esc  ·  Alt + ←" to "Volver",
-    "Ctrl + Q" to "Salir",
-    "F1" to "Esta ayuda",
-)
 
 private val NAVEGAN = setOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.K, Key.E, Key.L, Key.Comma, Key.O)
 
@@ -148,17 +127,12 @@ fun AyudaAtajos(alCerrar: () -> Unit) {
     val p = nord
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(remember { MutableInteractionSource() }, null, onClick = alCerrar), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.padding(24.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(22.dp))
+            Modifier.padding(24.dp).widthIn(max = 560.dp).clip(RoundedCornerShape(28.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(28.dp))
                 .verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            
         ) {
             Text(t("Atajos de teclado"), style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(bottom = 6.dp))
-            ATAJOS.forEach { (teclas, que) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(t(que), style = Tipo.cuerpo, color = p.texto2, modifier = Modifier.weight(1f))
-                    Text(t(teclas), style = Tipo.pequeno, color = p.texto, traducir = false, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(p.control).padding(horizontal = 9.dp, vertical = 4.dp))
-                }
-            }
+            ListaDeAtajos()
             Text(t("También puedes soltar archivos sobre la ventana y volver con el botón lateral del ratón."), style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(top = 6.dp))
         }
     }

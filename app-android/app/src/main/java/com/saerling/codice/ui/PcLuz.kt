@@ -53,8 +53,9 @@ private fun segundos(): State<Float> = produceState(0f) {
 
 /** Tarjeta oscura con hilos de luz de vela que se mecen. */
 @Composable
-fun TarjetaLuz(modifier: Modifier = Modifier, contenido: @Composable BoxScope.() -> Unit) {
-    val t = segundos()
+fun TarjetaLuz(modifier: Modifier = Modifier, pulso: Pulso? = null, contenido: @Composable BoxScope.() -> Unit) {
+    // Con [pulso] se mueve al compás de la Musa y, en reposo, se queda quieta.
+    val t: State<Float> = if (pulso == null) segundos() else remember(pulso) { derivedStateOf { pulso.tiempo * 2f } }
     Box(
         modifier.clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF2A1A0E), Color(0xFF120A05)))),
     ) {
@@ -80,10 +81,9 @@ fun TarjetaLuz(modifier: Modifier = Modifier, contenido: @Composable BoxScope.()
     }
 }
 
-/** La Musa como esfera de puntos: quieta respira, leyendo gira y pensando ondula más rápido. */
+/** La Musa como esfera de puntos: gira y ondula al compás de [pulso]; con él quieto, es un dibujo fijo. */
 @Composable
-fun OrbeDePuntos(estado: Int, tamano: Dp) {
-    val t = segundos()
+fun OrbeDePuntos(pulso: Pulso, tamano: Dp, modifier: Modifier = Modifier) {
     val puntos = remember {
         List(420) { i ->
             val y = 1f - 2f * (i + 0.5f) / 420f
@@ -92,16 +92,14 @@ fun OrbeDePuntos(estado: Int, tamano: Dp) {
             floatArrayOf(r * cos(a), y, r * sin(a))
         }
     }
-    val velocidad = when (estado) { 2 -> 1.3f; 1 -> 0.7f; else -> 0.18f }
-    val onda = when (estado) { 3 -> 0f; 0 -> 0.025f; else -> 0.09f }
-    Canvas(Modifier.size(tamano)) {
-        val s = t.value
-        val g = s * velocidad
-        val cg = cos(g)
-        val sg = sin(g)
+    Canvas(modifier.size(tamano)) {
+        val cg = cos(pulso.giro)
+        val sg = sin(pulso.giro)
+        val onda = 0.09f * pulso.fuerza
+        val fase = pulso.tiempo * 4f
         val radio = size.minDimension * 0.37f
         puntos.forEach { p ->
-            val d = 1f + onda * sin(p[1] * 7f + s * 4f)
+            val d = 1f + onda * sin(p[1] * 7f + fase)
             val x = (p[0] * cg + p[2] * sg) * d
             val z = (p[2] * cg - p[0] * sg) * d
             val cerca = ((z + 1.6f) / 2.6f).coerceIn(0f, 1f)

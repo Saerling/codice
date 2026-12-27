@@ -163,3 +163,9 @@ fun abrirEnlace(ctx: Context, url: String) {
 fun compartirTexto(ctx: Context, texto: String, titulo: String) {
     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), titulo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/** En el PC: qué archivo quedó, en qué carpeta y un botón para abrirla. */
+suspend fun avisarGuardado(a: com.saerling.codice.CodiceApp, ctx: Context, uri: Uri) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+    val archivo = java.io.File(uri.path.orEmpty())
+    avisarConBoton(a, "«${archivo.name}» ${t("quedó en")} ${archivo.parentFile?.name.orEmpty().ifEmpty { "/" }}", "Abrir carpeta") { abrirEnlace(ctx, uri.toString().substringBeforeLast('/') + "/") }
+}
