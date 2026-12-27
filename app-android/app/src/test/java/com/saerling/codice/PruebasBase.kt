@@ -42,6 +42,10 @@ class PruebasJson {
         // Se cortó a la mitad: vale lo que alcanzó a decir.
         val f = m("""{"fichas":[{"nombre":"Lázaro","campos":[{"campo":"edad","valor":50}]},{"nombre":"Reme""")!!["fichas"] as List<*>
         assertEquals(2, f.size); assertEquals("Lázaro", (f[0] as Map<*, *>)["nombre"])
+        // La lista que nadie cerró antes de la clave siguiente.
+        m("""{"respuesta":"r","citas":["E1.1","E2.1","solo_en_fichas":[]
+]
+}""")!!.let { assertEquals("r", it["respuesta"]); assertEquals(listOf("E1.1", "E2.1"), it["citas"]); assertEquals(emptyList<Any>(), it["solo_en_fichas"]) }
         // Cierres que faltan o que se cruzan.
         assertEquals(2, (m("""{"fichas":[{"nombre":"a","reglas":["x"},{"nombre":"b"}]}""")!!["fichas"] as List<*>).size)
         assertEquals("30 años antes", ((m("""{"eventos":[{"titulo":"t","momento":30 años antes}]}""")!!["eventos"] as List<*>)[0] as Map<*, *>)["momento"])

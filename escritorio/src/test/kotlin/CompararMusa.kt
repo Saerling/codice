@@ -64,10 +64,31 @@ private class PorHttp(private val base: String) : GeneradorTexto {
 }
 
 object CompararMusa {
+    /** Lo mismo con cada forma de usar el borrador, en la misma máquina: solo así se pueden comparar los tiempos. */
+    private suspend fun velocidad(alcance: CoroutineScope) {
+        val prompts = Prompts { File("../app-android/app/src/main/assets/prompts/$it").readText() }
+        for (modo in listOf(null, com.google.ai.edge.litertlm.SpeculativeDecodingMode.ADAPTIVE, com.google.ai.edge.litertlm.SpeculativeDecodingMode.ON)) {
+            val m = MotorLocal(Context()).also { it.borrador = modo }
+            m.cargar(File(System.getenv("MODELO")), gpu = false, maxTokens = 8192)
+            println("== borrador $modo: ${m.estado.value}")
+            if (!m.listo) continue
+            val dir = Files.createTempDirectory("musa").toFile()
+            val repo = Repositorio(dir, alcance).also { NovelaPrueba.poner(it) }
+            val c = Cronometro(m)
+            val musa = Musa(repo, c, prompts)
+            musa.preguntar("¿Qué pasa en el capítulo 2?"); musa.limpiarChat()
+            musa.organizar(NovelaPrueba.APUNTES, "apuntes.txt") {}
+            c.llamadas.forEach { println("   entrada ${it["entrada"]} letras, primera palabra ${"%.1f".format(it.decimal("primera"))} s, salida ${it["salida"]} letras, total ${"%.1f".format(it.decimal("seg"))} s, ${"%.1f".format((it["salida"] as Int) / (it.decimal("seg") - it.decimal("primera")))} letras/s") }
+            m.liberar(); dir.deleteRecursively()
+        }
+    }
+
     @JvmStatic fun main(args: Array<String>): Unit = runBlocking {
         val etiqueta = System.getenv("ETIQUETA")
         val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        if (System.getenv("VELOCIDAD") == "si") { velocidad(alcance); kotlin.system.exitProcess(0) }
         val motor = System.getenv("LLAMA")?.takeIf { it.isNotBlank() }?.let { PorHttp(it) } ?: MotorLocal(Context()).also {
+            it.pensar = System.getenv("PENSAR")?.toIntOrNull() ?: 0
             val t = System.nanoTime()
             it.cargar(File(System.getenv("MODELO")), gpu = false, maxTokens = System.getenv("CONTEXTO")?.toIntOrNull() ?: 8192)
             println("carga: ${it.estado.value} en ${(System.nanoTime() - t) / 1_000_000_000} s")
@@ -76,7 +97,9 @@ object CompararMusa {
         val prompts = Prompts { File("../app-android/app/src/main/assets/prompts/$it").readText() }
         val salida = ArrayList<Map<String, Any?>>()
 
+        val solo = System.getenv("SOLO").orEmpty().split(",").filter { it.isNotBlank() }
         suspend fun prueba(nombre: String, vuelta: Int, bloque: suspend (Repositorio, Musa) -> Any?) {
+            if (solo.isNotEmpty() && nombre !in solo) return
             val dir = Files.createTempDirectory("musa").toFile()
             val repo = Repositorio(dir, alcance).also { NovelaPrueba.poner(it) }
             val c = Cronometro(motor)

@@ -135,6 +135,38 @@ class PruebasMusa {
         modelo.prompts.first { "<canon>" in it }.let { assertTrue("Ojos: Grises (ficha)" in it && "hilo de luz azul" in it) }
     }
 
+    @Test fun corregirNoMezclaElLibroYLasFichasSalenDeLosApuntes() = runBlocking {
+        val r = Repositorio(dir, alcance)
+        val vistos = ArrayList<String>()
+        val modelo = object : GeneradorTexto {
+            override val listo = true
+            override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
+                vistos.add(prompt)
+                return when {
+                    "<pedido>" in prompt -> """{"corregido":"Kaelen subió.","cambios":["subio → subió: tilde"]}"""
+                    "<apuntes>" in prompt -> """{"fichas":[{"nombre":"Kaelen","tipo":"personaje","descripcion":"está en la lista"},{"nombre":"Remedios","tipo":"personaje","descripcion":"boticaria"}]}"""
+                    "<canon>" in prompt -> """{"avisos":[
+                        {"antes":"x","ahora":"una frase que nadie escribió jamás en la escena","veredicto":"contradiccion","mensaje":"inventado"},
+                        {"antes":"x","ahora":"Llevaba una década estudiando runas","veredicto":"duda","mensaje":"La edad coincide con la ficha"},
+                        {"antes":"6 años","ahora":"llevaba una decada estudiando runas","veredicto":"contradiccion","mensaje":"Una década no cabe en seis años"}]}"""
+                    "Extrae los hechos" in prompt -> """{"hechos":[{"entidad":"Kaelen","texto":"Es zurdo","cita":""},{"entidad":"Kaelen","texto":"Lleva una década con las runas","cita":"Llevaba una década estudiando runas"}]}"""
+                    else -> """{"respuesta":"hola"}"""
+                }
+            }
+        }
+        val musa = Musa(r, modelo, prompts())
+        musa.preguntar("Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Kaelen subio la escalera del taller sin mirar a nadie.»")
+        assertEquals("Kaelen subió.\n\nQué cambié:\n• subio → subió: tilde", musa.chat.value.last().texto)
+        assertTrue("runa se encendió" !in vistos.single())
+        vistos.clear(); musa.preguntar("Hola, ¿qué puedes hacer?"); assertTrue("runa se encendió" !in vistos.single())
+        val fichas = ArrayList<String>()
+        musa.organizar("remedios, boticaria del puerto", "notas.txt") { m -> fichas.addAll(m.fichas.map { it.nombre }) }
+        assertEquals(listOf("Remedios"), fichas)
+        musa.revisarEscena("e32")
+        assertEquals(listOf("Una década no cabe en seis años"), r.actual.avisos.map { it.mensaje })
+        assertTrue(r.actual.hechos.none { it.texto == "Es zurdo" })
+    }
+
     @Test fun moverEscenaEntreCapitulos() {
         val r = Repositorio(dir, alcance)
         r.moverEscena("e21", 1) // baja: pasa a ser la primera del capítulo 3

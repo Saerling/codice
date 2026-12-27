@@ -250,8 +250,11 @@ object Json {
                     if (s[i] == ']') { i++; return l }
                     if (s[i] == '}') return l
                 }
+                val desde = i
                 l.add(valor())
                 espacios()
+                // ["a","b","otra_clave":… : la lista acabó y nadie la cerró.
+                if (tolerante && i < s.length && s[i] == ':') { l.removeAt(l.size - 1); i = desde; return l }
                 if (fin()) { if (tolerante) return l else throw IllegalArgumentException("Lista sin cerrar") }
                 when (s[i]) {
                     ',' -> i++

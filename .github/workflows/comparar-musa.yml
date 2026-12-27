@@ -23,6 +23,9 @@ jobs:
           todos='[
             {"id":"e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$"},
             {"id":"e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$"},
+            {"id":"e4b-piensa","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","pensar":"600","solo":"revisar,revisar-limpia,realismo,opinion"},
+            {"id":"velocidad-e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$","velocidad":"si"},
+            {"id":"velocidad-e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","velocidad":"si"},
             {"id":"qwen35-4b","motor":"litert","repo":"litert-community/Qwen3.5-4B","archivo":"^Qwen3\\.5-4B_mixed_int4\\.litertlm$","contexto":"4096"},
             {"id":"gemma-12b","motor":"llama","repo":"unsloth/gemma-4-12B-it-qat-GGUF","archivo":"^gemma-4-12B-it-qat-UD-Q4_K_XL\\.gguf$"},
             {"id":"qwen35-9b","motor":"llama","repo":"unsloth/Qwen3.5-9B-GGUF","archivo":"Q4_K_M\\.gguf$"},
@@ -44,6 +47,9 @@ jobs:
       ETIQUETA: ${{ matrix.m.id }}
       CONTEXTO: ${{ matrix.m.contexto || '8192' }}
       VUELTAS: "1"
+      PENSAR: ${{ matrix.m.pensar }}
+      SOLO: ${{ matrix.m.solo }}
+      VELOCIDAD: ${{ matrix.m.velocidad }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -54,12 +60,6 @@ jobs:
         working-directory: escritorio
         run: |
           gradle testClasses --console=plain -q > /tmp/c.log 2>&1 || { grep -E "^e: " /tmp/c.log | head -30; tail -5 /tmp/c.log; exit 1; }
-      - name: Lo que ofrece el motor
-        if: matrix.m.id == 'e2b'
-        run: |
-          j=$(find ~/.gradle ~/.m2 -name "litertlm-jvm-*.jar" 2>/dev/null | grep -v sources | head -1); echo "$j"
-          for c in Conversation ResponseFormat 'ResponseFormat$Companion' 'ResponseFormat$JsonSchema' SpeculativeDecodingMode RepetitionPenaltyConfig LlmCapability 'ModelInfo$Llm' BackendType 'Backend$CPU' Message; do echo "== $c"; javap -public -cp "$j" "com.google.ai.edge.litertlm.$c" 2>&1 | grep -vE "component|copy|hashCode|toString|equals" ; done
-          unzip -l "$j" | grep -oE "litertlm/[A-Za-z$]+\.class" | grep -E "ModelInfo|Response|Specul|Backend" | sort -u | tr '\n' ' '
       - name: Modelo
         run: |
           mkdir -p /tmp/salida /tmp/modelo; lscpu | grep -E "Model name|^CPU\(s\)|avx512_vnni" | cut -c1-120; free -g | head -2; df -h / | tail -1

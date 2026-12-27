@@ -6,7 +6,11 @@ import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ExperimentalApi
+import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +32,7 @@ sealed interface EstadoMotor {
  * Cada tarea abre una conversación nueva y sin historial: los prompts de la Musa
  * llevan todo el contexto que necesitan, igual que en el entrenamiento.
  */
+@OptIn(ExperimentalApi::class)
 class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     private val _estado = MutableStateFlow<EstadoMotor>(EstadoMotor.Apagado)
@@ -66,6 +71,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                         backend = if (backend == "GPU") Backend.GPU() else Backend.CPU(),
                         cacheDir = ctx.cacheDir.path,
                         maxNumTokens = maxTokens,
+                        speculativeDecodingConfig = conBorrador(archivo),
                     )
                     val nuevo = Engine(config)
                     nuevo.initialize()
@@ -81,6 +87,14 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
             _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")
         }
     }
+
+    /**
+     * Gemma 4 trae dentro un borrador que adelanta palabras y el modelo grande las aprueba: escribe lo mismo, más rápido.
+     * Solo se pide si el archivo lo trae; si no, el motor no abriría.
+     */
+    private fun conBorrador(archivo: File): SpeculativeDecodingConfig? = runCatching {
+        ModelInfo.from(archivo.absolutePath).use { if ((it as? ModelInfo.Llm)?.hasSpeculativeDecodingSupport() == true) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null }
+    }.getOrNull()
 
     override suspend fun generar(
         sistema: String,
