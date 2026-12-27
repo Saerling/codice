@@ -1,0 +1,87 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798371919.576725    2748 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7ca158f140, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798371919.605298    2745 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1566, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=3015, num_inputs=53, num_outputs=50, num_ops=2219
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=3063, num_inputs=53, num_outputs=50, num_ops=2266
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 577 tensors of signature decode have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 581 tensors of signature verify have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 445 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 426 tensors of signature prefill_128 have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798371925.856389    2745 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=97, num_inputs=1, num_outputs=1, num_ops=49
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7b7c271a00, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7c8d41e2d0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=34, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=mtp_drafter, subgraph_index=0, num_tensors=245, num_inputs=8, num_outputs=2, num_ops=169
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 54 tensors of signature mtp_drafter have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+carga: Listo(archivo=gemma-4-E4B-it.litertlm, backend=CPU) en 7 s
+W0000 00:00:1798371926.590696    2757 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798371934.079697    2758 speculative_decoding_controller.cc:81] Adaptive speculative decoding enabled with MtpGatingConfig{ema_half_life_steps=32, min_samples=16, deadband=0.05, profit_margin=0.05, probe_interval=64, probe_length=4, max_probe_interval=128, max_flap_probe_interval=512, forced_switch_period=0}
+I0000 00:00:1798371934.171158    2758 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=false, local_mask_ok=true)
+W0000 00:00:1798371949.627562    2747 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798371980.399527    2757 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] revisar #1 90 s · [CONTRADICCION: El rector Pardo tiene ambos brazos, lo cual contradice su pérdida del brazo izquierdo. [E1.1, E3.1], CONTRADICCION: Valeria tiene el pelo largo y rubio, lo cual contradice su ficha de pelo corto y azul. [F:Valeria, E3.1], CONTRADICCION: Samuel está comiendo maní, lo cual contradice s
+W0000 00:00:1798372016.480755    2746 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798372037.427175    2747 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798372062.230151    2746 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] revisar-limpia #1 72 s · []
+W0000 00:00:1798372088.871347    2757 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] organizar #1 30 s · [Hermana Lucía (PERSONAJE): Enfermera del internado, de unos 60 años, que fuma a escondidas y sabe lo de la lista desde 1998. [(Rol, Enfermera del internado), (Edad, 60 y pico), (Hábito, Fumar a escondidas)] [], Sótano 3 (LUGAR): Un lugar que no aparece en los planos y donde se guardan los relojes v
+W0000 00:00:1798372118.990287    2745 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] realismo #1 45 s · [Según la regla [R:El reloj#1], el reloj solo suena trece veces los martes. La escena establece que es jueves.]
+W0000 00:00:1798372163.968468    2810 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p1 #1 15 s · {pregunta=¿Quién es el novio de Samuel?, respuesta=El novio de Samuel es Nico., citas=[F:Samuel]}
+W0000 00:00:1798372178.770763    2745 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p2 #1 15 s · {pregunta=¿Por qué Samuel no olvidó nada?, respuesta=Samuel no olvidó nada porque tenía los audífonos puestos., citas=[E2.1]}
+W0000 00:00:1798372193.286099    2746 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p3 #1 18 s · {pregunta=¿Qué pasa en el capítulo 1?, respuesta=En el capítulo 1, Valeria escucha el reloj de la torre sonar trece veces un martes. Después de esto, ella se despierta sin recordar por qué tiene los zapatos puestos y encuentra barro en la cama de al lado y una llave desconocida en su bolsillo. Samue
+W0000 00:00:1798372211.225091    2745 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p4 #1 14 s · {pregunta=¿Cómo se apellida Valeria?, respuesta=No se menciona el apellido de Valeria en el texto proporcionado., citas=[F:Valeria]}
+W0000 00:00:1798372225.661364    2757 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p5 #1 14 s · {pregunta=¿Cuántas horas tarda un bus de Bogotá a Medellín?, respuesta=No aparece información en el contexto sobre el tiempo que tarda un bus de Bogotá a Medellín., citas=[]}
+W0000 00:00:1798372240.018871    2757 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p6 #1 27 s · {pregunta=Resume lo que va de la historia., respuesta=La historia se centra en cuatro estudiantes de un internado de Bogotá que investigan el misterio de un reloj de torre que suena trece veces los martes, lo cual provoca que quien lo escucha olvide la última hora. En el capítulo 1, Valeria, Samuel 
+W0000 00:00:1798372266.991059    2810 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p7 #1 23 s · {pregunta=Dame tres ideas para lo que ve Samuel en la lista., respuesta=Samuel podría ver tres cosas en la lista: 1) Que su nombre aparece como el último con tinta fresca en la lista de cuarenta nombres. 2) Que la lista en la pared es igual a la de Nico, lo cual sugiere que él es parte del grupo de 
+W0000 00:00:1798372289.758787    2810 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e4b-otra] p8 #1 11 s · {pregunta=¿Me corriges esto? «Nico habia dejado el chelo en el pasillo, y nadie lo vió. Cuando volvio, faltaban dos cuerdas y habían tres notas pegadas en el estuche.», respuesta=Nico había dejado el chelo en el pasillo, y nadie lo vio. Cuando volvió, faltaban dos cuerdas y había tres notas pegadas 
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f7c8d41e2d0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f7b7c271a00, name=GPU WebGPU
