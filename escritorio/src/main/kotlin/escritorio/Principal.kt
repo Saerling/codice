@@ -117,6 +117,7 @@ class Ventana(private val app: CodiceApp) {
 }
 
 fun main(args: Array<String>) {
+    com.saerling.codice.ui.Pc.alMedir = TrazoRapido::listo
     val pedidos = args.map { a -> if (a.startsWith("file:")) Uri.parse(a).archivo else File(a) }.filter { it.isFile }.map { it.absoluteFile }
     // codice --ir=mundo abre (o lleva la ventana ya abierta a) una sección; lo usan las acciones del ícono.
     val ir = args.firstOrNull { it.startsWith("--ir=") }?.substringAfter('=')

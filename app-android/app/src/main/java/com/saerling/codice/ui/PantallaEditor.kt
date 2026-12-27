@@ -611,7 +611,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         BasicTextField(
             value = pintado,
             onValueChange = { n -> alEscribir(if (ES_PC) entrada.delCampo(n) else n) },
-            onTextLayout = { trazado[0] = Trazo(it); if (!trazo) trazo = true },
+            onTextLayout = { Pc.alMedir?.invoke(it); trazado[0] = Trazo(it); if (!trazo) trazo = true },
             textStyle = estiloProsa,
             cursorBrush = SolidColor(p.acento),
             visualTransformation = transformacion,

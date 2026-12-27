@@ -99,6 +99,8 @@ object Pc {
     var margen by mutableStateOf(false)
     /** Sube al cerrar «Buscar…» sin ir a ningún lado: la hoja o el libro vuelven a tomar el teclado. */
     var devolverFoco by mutableStateOf(0)
+    /** Solo en el PC: arregla la hoja recién medida para que pintarla no la mida otra vez. */
+    var alMedir: ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null
     /** Cuántos menús o ventanitas hay encima de la pantalla (ver Capa). */
     var capas by mutableStateOf(0)
     /** El formulario de «Crear» que está abierto: novela, editar, historia o vinculo. */
