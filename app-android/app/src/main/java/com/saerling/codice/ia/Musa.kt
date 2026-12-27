@@ -232,7 +232,7 @@ class Musa(
         var fallos = 0
         for (e in p.escenasOrdenadas().map { it.third }.filter { it.modificada > it.analizada && it.palabras >= 20 }) {
             if (bien >= limite || fallos >= limite + 10) break
-            try { revisarEscena(e.id); bien++ } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (_: Exception) { fallos++ }
+            try { revisarEscena(e.id); bien++ } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (_: Throwable) { fallos++ }
         }
         return bien
     }
@@ -432,11 +432,12 @@ class Musa(
         val fuentes = ArrayList<String>()
         val salida = conHerramientas(prompt, registro, if (taller) 0.8 else 0.3, fuentes)
         val m = Json.deModelo(salida)
+        val aviso = if (dicho.length < pregunta.length) "\n\nOjo: tu mensaje era muy largo y solo leí el comienzo. Pásame el resto aparte." else ""
         return if (m != null && m["respuesta"] != null) {
             val (t, enMedio) = sinCodigos(enTexto(m["respuesta"]))
-            MensajeChat(false, t, (codigos(m, "citas") + enMedio).distinct(), frases(m, "solo_en_fichas"), registro, fuentes)
+            MensajeChat(false, t + aviso, (codigos(m, "citas") + enMedio).distinct(), frases(m, "solo_en_fichas"), registro, fuentes)
         } else {
-            MensajeChat(false, salida.replace(Regex("```(json)?"), "").trim(), herramientas = registro, fuentes = fuentes)
+            MensajeChat(false, salida.replace(Regex("```(json)?"), "").trim() + aviso, herramientas = registro, fuentes = fuentes)
         }
     }
 
@@ -498,9 +499,9 @@ class Musa(
         return MensajeChat(
             false,
             corregido + (if (lista.isEmpty()) (if (sinCorregir == 0) "\n\nNo encontré nada que corregir." else "") else "\n\nQué cambié:\n" + lista.joinToString("\n") { "• $it" }) +
-                if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "" +
+                (if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "") +
                 // Si se tomó por pedido algo que era del texto, que se vea.
-                if (pedido.length > 120) "\n\nEsto lo leí como tu pedido y no lo corregí: «${Texto.recortar(pedido, 200)}»" else "",
+                if (pedido.length > 120 || trozos.size > 1) "\n\nEsto lo leí como tu pedido y no lo corregí: «${Texto.recortar(pedido, 200)}»" else "",
         )
     }
 

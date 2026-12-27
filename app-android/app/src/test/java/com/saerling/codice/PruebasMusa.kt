@@ -203,7 +203,9 @@ class PruebasMusa {
             val eco = Eco { if ("<pregunta>" in it) """{"respuesta":"Sí."}""" else """{"hechos":[],"lineas":[],"fichas":[],"observaciones":[]}""" }
             val musa = Musa(r, eco, prompts())
             for (q in listOf("¿De qué trata la historia?", "¿Qué te parece el final?", "¿Quién es Ilse?", "¿Qué pasa en el capítulo 1?", "¿Dónde están las runas?", "Cuéntame: " + parrafo.repeat(200))) {
-                musa.preguntar(q); assertEquals(q.take(40), "Sí.", musa.chat.value.last().texto)
+                musa.preguntar(q)
+                // Si no leyó entero lo que le pasaste, lo dice.
+                assertEquals(q.take(40), if (q.length > 20_000 && memoria < 16384) "Sí.\n\nOjo: tu mensaje era muy largo y solo leí el comienzo. Pásame el resto aparte." else "Sí.", musa.chat.value.last().texto)
             }
             musa.revisarEscena("larga"); musa.realismo("larga"); musa.lectorBeta("larga")
             val salida = 700
@@ -270,7 +272,7 @@ class PruebasMusa {
         corregido = { it.replace("subio", "subió").replace("conto", "contó").replace("\n", "\\n") }
         eco.vistos.clear(); musa.preguntar("Corrige: «$parrafos»")
         assertTrue(eco.vistos.size > 1)
-        musa.chat.value.last().texto.let { assertEquals(parrafos.replace("subio", "subió").replace("conto", "contó"), it.substringBefore("\n\nQué cambié")); assertTrue("• subio → subió" in it) }
+        musa.chat.value.last().texto.let { assertEquals(parrafos.replace("subio", "subió").replace("conto", "contó"), it.substringBefore("\n\nQué cambié")); assertTrue("Esto lo leí como tu pedido" in it); assertTrue("• subio → subió" in it) }
     }
 
     @Test fun loIntencionalNoVuelveYDesdeUnAuSeVeElCanon() = runBlocking {

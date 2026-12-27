@@ -264,7 +264,7 @@ fun PantallaModelo(nav: Navegador) {
             }
         }
 
-        Etiqueta("En este equipo", Modifier.padding(bottom = 6.dp))
+        Etiqueta("Modelos en este equipo", Modifier.padding(bottom = 6.dp))
         if (modelos.isEmpty()) Text("Todavía no hay ningún modelo.", style = Tipo.pequeno, color = p.tenue)
         modelos.forEach { f ->
             val cargado = (estado as? EstadoMotor.Listo)?.archivo == f.name
