@@ -260,7 +260,7 @@ internal fun JuntoAlTexto(visible: Boolean, encima: Boolean, caja: () -> Rect?, 
 internal fun Modifier.vidrioQueFlota(radio: Dp): Modifier {
     val p = nord
     val forma = RoundedCornerShape(radio)
-    return padding(6.dp).shadow(12.dp, forma, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(forma).background(p.vidrio).border(1.dp, p.linea, forma)
+    return padding(6.dp).shadow(12.dp, forma, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(forma).background(p.solido.copy(alpha = 0.92f)).background(p.vidrio).border(1.dp, p.linea, forma)
 }
 
 /** La barrita junto a lo marcado: Negrita, Cursiva, comillas, Relación, Sinónimos y Nota. Los sinónimos salen ahí mismo. */

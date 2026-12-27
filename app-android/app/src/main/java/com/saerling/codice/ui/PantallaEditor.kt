@@ -21,6 +21,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.offset
@@ -82,6 +83,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -209,6 +211,11 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     /** El botón del ratón está apretado sobre la hoja: ni se mueve la página ni sale la barrita hasta soltarlo. */
     var apretado by remember { mutableStateOf(false) }
     val soltado = remember { longArrayOf(0) }
+    /** Dónde se apretó y dónde va el ratón en la hoja a la vista, para que corra al marcar más allá del borde. */
+    val desde = remember { arrayOf(Offset.Zero) }
+    val dedo = remember { arrayOf(Offset.Zero) }
+    val altoHoja = remember { floatArrayOf(0f) }
+    val enBarra = remember { booleanArrayOf(false) }
     /** Sube cuando el teclado escribe o mueve el cursor: la página lo sigue. */
     var seguir by remember { mutableIntStateOf(0) }
     var trazo by remember { mutableStateOf(false) }
@@ -464,6 +471,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             val nueva = n.copy(id = Texto.nuevoId(), texto = texto, creada = ahora, cambiada = ahora)
             nueva.sitio(valor.text)?.let { sitios = sitios + (nueva.id to it) }
             repo.editarEscena(escenaId) { it.copy(notas = it.notas + nueva) }
+            if (ES_PC) valor = valor.copy(selection = TextRange(valor.selection.max)) // si sigues escribiendo, no se borra lo marcado
         } else repo.editarEscena(escenaId) { e -> e.copy(notas = e.notas.map { if (it.id == n.id) it.copy(texto = texto, cambiada = ahora) else it }) }
     }
     fun cambiarNota(id: String, f: (NotaMargen) -> NotaMargen) = repo.editarEscena(escenaId) { e -> e.copy(notas = e.notas.map { if (it.id == id) f(it).copy(cambiada = System.currentTimeMillis()) else it }) }
@@ -542,6 +550,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         DialogoVinculo(pr, null, cita, { citaElegida = null }) { r ->
             repo.guardarTexto(escenaId, valor.text)
             repo.guardarRelacion(r.copy(escena = escenaId, cita = cita))
+            if (ES_PC) valor = valor.copy(selection = TextRange(valor.selection.max))
             citaElegida = null
             a.avisarYa("Vínculo guardado con ese fragmento.")
         }
@@ -667,6 +676,19 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         val u = (fin - 1).coerceAtLeast(ini)
         return if (tr.linea(ini) == tr.linea(u)) tr.caja(ini..u)?.translate(x, y) else Rect(x, y + tr.arriba(ini), x + anchoCampo, y + tr.abajo(u))
     }
+    // Marcando con el ratón, al pasar del borde la hoja corre y lo marcado crece con ella; más lejos, más rápido.
+    if (ES_PC) LaunchedEffect(apretado) {
+        val borde = with(densidad) { 20.dp.toPx() }
+        while (apretado) {
+            withFrameNanos { }
+            val o = dedo[0]
+            val fuera = if (o.y < borde) o.y - borde else if (o.y > altoHoja[0] - borde) o.y - altoHoja[0] + borde else 0f
+            if (fuera == 0f || enBarra[0] || valor.selection.collapsed || (o - desde[0]).getDistance() < 8f) continue
+            if (desplaza.scrollBy((fuera * 0.6f).coerceIn(-60f, 60f)) == 0f) continue
+            val hasta = trazado[0]?.en(Offset(o.x - sitioCampo[0], o.y + desplaza.value - sitioCampo[1])) ?: continue
+            valor = valor.copy(selection = TextRange(valor.selection.start, hasta.coerceIn(0, valor.text.length)))
+        }
+    }
     // La barrita espera a que sueltes el ratón o dejes de marcar con el teclado.
     var marcado by remember { mutableStateOf(false) }
     if (ES_PC) LaunchedEffect(valor.selection, apretado, conFoco) {
@@ -776,9 +798,14 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                     Modifier.widthIn(max = prefs.anchoTexto.dp + margen * 2).fillMaxSize().shadow(14.dp, forma, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(forma).background(p.solido)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
-                                while (true) when (awaitPointerEvent(PointerEventPass.Initial).type) {
-                                    PointerEventType.Press -> apretado = true
-                                    PointerEventType.Release -> { apretado = false; soltado[0] = System.currentTimeMillis() }
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    val o = ev.changes.first().position
+                                    when (ev.type) {
+                                        PointerEventType.Press -> { apretado = true; desde[0] = o; dedo[0] = o; altoHoja[0] = size.height.toFloat(); enBarra[0] = o.x > size.width - 16.dp.toPx() }
+                                        PointerEventType.Move -> dedo[0] = o
+                                        PointerEventType.Release -> { apretado = false; soltado[0] = System.currentTimeMillis() }
+                                    }
                                 }
                             }
                         },
@@ -792,7 +819,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                             val tr = trazado[0] ?: return@awaitEachGesture
                             if (o.x in 0f..anchoCampo.toFloat() && o.y in 0f..tr.tr.size.height.toFloat()) return@awaitEachGesture
                             val ancla = tr.en(o).coerceIn(0, valor.text.length)
-                            valor = valor.copy(selection = TextRange(ancla))
+                            valor = valor.copy(selection = TextRange(if (currentEvent.keyboardModifiers.isShiftPressed) valor.selection.start else ancla, ancla))
                             runCatching { cursor0.requestFocus() }
                             while (true) {
                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break
