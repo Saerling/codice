@@ -1,0 +1,8 @@
+{
+  "repo": "unsloth/Qwen3.5-9B-GGUF",
+  "archivo": "Qwen3.5-9B-Q4_K_M.gguf",
+  "rev": "3885219b6810b007914f3a7950a8d1b469d598a5",
+  "tam": 5680522464,
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "commit": "8f3cc2c66f1141e39ab29d619eb173f7c9851d56"
+}
