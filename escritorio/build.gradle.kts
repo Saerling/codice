@@ -124,3 +124,11 @@ compose.desktop {
         }
     }
 }
+
+// Mide modelos con la Musa de verdad (src/test/kotlin/CompararMusa.kt). Lo usa el flujo «Comparar modelos de la Musa».
+tasks.register<JavaExec>("compararMusa") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.saerling.codice.CompararMusaKt"
+    environment("CODICE_DATOS", layout.buildDirectory.dir("comparar").get().asFile.path)
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xmx1g")
+}

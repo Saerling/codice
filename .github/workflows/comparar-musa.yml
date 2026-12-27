@@ -1,0 +1,106 @@
+name: Comparar modelos de la Musa
+
+# Descarga cada modelo, le pasa las tareas reales de la Musa (escritorio/src/test/kotlin/CompararMusa.kt) y deja las
+# respuestas, los tiempos y la memoria en la rama «comparacion-musa». Corre con «[comparar]» en el mensaje del commit;
+# «[comparar: e2b e4b]» limita los modelos. No publica nada.
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  elegir:
+    if: contains(github.event.head_commit.message, '[comparar')
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.l.outputs.lista }}
+    steps:
+      - id: l
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          todos='[
+            {"id":"e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$"},
+            {"id":"e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$"},
+            {"id":"qwen35-4b","motor":"litert","repo":"litert-community/Qwen3.5-4B","archivo":"^Qwen3\\.5-4B_mixed_int4\\.litertlm$","contexto":"4096"},
+            {"id":"gemma-12b","motor":"llama","repo":"unsloth/gemma-4-12B-it-qat-GGUF","archivo":"^gemma-4-12B-it-qat-UD-Q4_K_XL\\.gguf$"},
+            {"id":"qwen35-9b","motor":"llama","repo":"unsloth/Qwen3.5-9B-GGUF","archivo":"Q4_K_M\\.gguf$"},
+            {"id":"ministral-8b","motor":"llama","repo":"mistralai/Ministral-3-8B-Instruct-2512-GGUF","archivo":"Q4_K_M\\.gguf$"},
+            {"id":"lfm25-8b","motor":"llama","repo":"LiquidAI/LFM2.5-8B-A1B-GGUF","archivo":"Q4_K_M\\.gguf$"}
+          ]'
+          pedidos=$(printf '%s' "$MSG" | grep -oE '\[comparar:[^]]*\]' | head -1 | sed 's/\[comparar://; s/\]//')
+          echo "lista=$(jq -c --arg p "$pedidos" '($p|split(" ")|map(select(.!=""))) as $q | map(select(($q|length)==0 or (.id as $i|$q|index($i))))' <<< "$todos")" >> "$GITHUB_OUTPUT"
+
+  medir:
+    needs: elegir
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        m: ${{ fromJSON(needs.elegir.outputs.lista) }}
+    env:
+      ETIQUETA: ${{ matrix.m.id }}
+      CONTEXTO: ${{ matrix.m.contexto || '8192' }}
+      VUELTAS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.4.1" }
+      - name: Compilar
+        working-directory: escritorio
+        run: |
+          gradle testClasses --console=plain -q > /tmp/c.log 2>&1 || { grep -E "^e: " /tmp/c.log | head -30; tail -5 /tmp/c.log; exit 1; }
+      - name: Modelo
+        run: |
+          mkdir -p /tmp/salida /tmp/modelo; lscpu | grep -E "Model name|^CPU\(s\)|avx512_vnni" | cut -c1-120; free -g | head -2; df -h / | tail -1
+          api="https://huggingface.co/api/models/${{ matrix.m.repo }}"
+          sha=$(curl -sSfL "$api" | jq -r .sha)
+          curl -sSfL "$api/tree/$sha?recursive=1" > /tmp/arbol.json
+          jq -r '.[]|select(.path|test("litertlm$|gguf$"))|"\(.path) \(.size)"' /tmp/arbol.json
+          f=$(jq -r '.[].path' /tmp/arbol.json | grep -E '${{ matrix.m.archivo }}' | head -1)
+          tam=$(jq -r --arg f "$f" '.[]|select(.path==$f)|.size' /tmp/arbol.json)
+          huella=$(jq -r --arg f "$f" '.[]|select(.path==$f)|.lfs.oid' /tmp/arbol.json)
+          curl -sSfL --retry 3 -o "/tmp/modelo/$(basename "$f")" "https://huggingface.co/${{ matrix.m.repo }}/resolve/$sha/$f"
+          echo "$huella  /tmp/modelo/$(basename "$f")" | sha256sum -c
+          jq -n --arg repo "${{ matrix.m.repo }}" --arg archivo "$f" --arg rev "$sha" --argjson tam "$tam" --arg cpu "$(lscpu | sed -n 's/Model name: *//p' | head -1)" --arg commit "$GITHUB_SHA" '$ARGS.named' > /tmp/salida/$ETIQUETA.modelo.json
+          echo "MODELO=/tmp/modelo/$(basename "$f")" >> "$GITHUB_ENV"
+      - name: Servidor de llama.cpp
+        if: matrix.m.motor == 'llama'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/llama && cd /tmp/llama
+          for t in $(gh release list -R ggml-org/llama.cpp -L 10 --json tagName -q '.[].tagName'); do gh release download "$t" -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.tar.gz' && break; done
+          tar xzf *.tar.gz; b=$(find . -name llama-server | head -1); "$b" --version 2>&1 | head -2
+          nohup "$b" -m "$MODELO" -c 8192 -np 1 -t 4 --jinja --host 127.0.0.1 --port 8080 > /tmp/llama.log 2>&1 &
+          for i in $(seq 180); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/health || { tail -30 /tmp/llama.log; exit 1; }
+          echo "LLAMA=http://127.0.0.1:8080" >> "$GITHUB_ENV"
+      - name: Medir
+        working-directory: escritorio
+        run: |
+          export SALIDA=/tmp/salida/$ETIQUETA.json
+          set -o pipefail
+          gradle compararMusa --console=plain -q 2>&1 | tee /tmp/salida/$ETIQUETA.log.txt | cut -c1-500
+          pgrep llama-server > /dev/null && grep -E "VmHWM|RssAnon" /proc/$(pgrep llama-server | head -1)/status | tee -a /tmp/salida/$ETIQUETA.log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "musa-${{ matrix.m.id }}", path: /tmp/salida }
+
+  juntar:
+    needs: medir
+    if: always() && needs.elegir.result != 'skipped' && needs.medir.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/r, merge-multiple: true }
+      - name: Dejar en la rama
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin comparacion-musa && git checkout -q -B comparacion-musa origin/comparacion-musa || { git checkout -q --orphan comparacion-musa; git rm -rfq .; }
+          d="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"; mkdir -p "$d"; cp /tmp/r/* "$d/"
+          git add -A "$d" && git commit -q -m "Comparación $d" && git push -q origin comparacion-musa
