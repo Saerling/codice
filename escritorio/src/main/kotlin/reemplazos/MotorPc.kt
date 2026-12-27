@@ -12,6 +12,7 @@ import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
 import com.google.ai.edge.litertlm.SpeculativeDecodingMode
+import com.google.ai.edge.litertlm.ThinkingConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     private var engine: Engine? = null
     private var conVision = false
+    private var sabePensar = false
     /** Ya respondió bien con GPU desde que se cargó. */
     private var gpuProbada = false
     @Volatile private var probandoDesde = 0L
@@ -80,6 +82,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                 nuevo.initialize()
                 engine = nuevo
                 conVision = vision
+                sabePensar = piensa(archivo)
                 ultimaCarga = Triple(archivo, gpu, maxTokens)
                 _estado.value = EstadoMotor.Listo(archivo.name, backend)
                 return
@@ -102,7 +105,6 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     /** Para comparar en las pruebas; la app usa siempre el de fábrica. */
     internal var borrador: SpeculativeDecodingMode? = SpeculativeDecodingMode.ADAPTIVE
-    internal var pensar = 0
 
     override suspend fun generar(
         sistema: String,
@@ -111,6 +113,10 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         alAvanzar: ((String) -> Unit)?,
     ): String = withContext(Dispatchers.IO) {
         cerrojo.withLock { conversar(sistema, Contents.of(prompt), temperatura, alAvanzar) }
+    }
+
+    override suspend fun razonar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String = withContext(Dispatchers.IO) {
+        cerrojo.withLock { conversar(sistema, Contents.of(prompt), temperatura, alAvanzar, pensando = true) }
     }
 
     /** Lee un trazo a mano (PNG, negro sobre blanco) y devuelve el texto. */
@@ -126,13 +132,13 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         }
     }
 
-    private suspend fun conversar(sistema: String, contenido: Contents, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
+    private suspend fun conversar(sistema: String, contenido: Contents, temperatura: Double, alAvanzar: ((String) -> Unit)?, pensando: Boolean = false): String {
         val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
         val config = ConversationConfig(
             systemInstruction = Contents.of(sistema),
             // Con ideas u opiniones, preguntar otra vez da otra respuesta; al analizar, la misma escena da siempre lo mismo.
             samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura, seed = if (temperatura > 0.25) kotlin.random.Random.nextInt(1, Int.MAX_VALUE) else 0),
-            thinkingConfig = if (pensar > 0) com.google.ai.edge.litertlm.ThinkingConfig(true, pensar) else null,
+            thinkingConfig = if (pensando && sabePensar) ThinkingConfig(true, PIENSA) else null,
         )
         // La primera respuesta con GPU también puede cerrar la app o fallar: cuenta igual que la carga.
         val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
@@ -170,5 +176,12 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         engine = null
         conVision = false
         _estado.value = EstadoMotor.Apagado
+    }
+
+    private fun piensa(archivo: File): Boolean = runCatching { ModelInfo.from(archivo.absolutePath).use { (it as? ModelInfo.Llm)?.supportsThinking() == true } }.getOrDefault(false)
+
+    private companion object {
+        /** Cuántos pedacitos de palabra puede gastar pensando: con esto alcanza para comprobar un viaje o una cuenta. */
+        const val PIENSA = 600
     }
 }

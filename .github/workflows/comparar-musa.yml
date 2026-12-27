@@ -23,7 +23,6 @@ jobs:
           todos='[
             {"id":"e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$"},
             {"id":"e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$"},
-            {"id":"e4b-piensa","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","pensar":"600","solo":"revisar,revisar-limpia,realismo,opinion"},
             {"id":"velocidad-e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$","velocidad":"si"},
             {"id":"velocidad-e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","velocidad":"si"},
             {"id":"qwen35-4b","motor":"litert","repo":"litert-community/Qwen3.5-4B","archivo":"^Qwen3\\.5-4B_mixed_int4\\.litertlm$","contexto":"4096"},
@@ -47,7 +46,6 @@ jobs:
       ETIQUETA: ${{ matrix.m.id }}
       CONTEXTO: ${{ matrix.m.contexto || '8192' }}
       VUELTAS: "1"
-      PENSAR: ${{ matrix.m.pensar }}
       SOLO: ${{ matrix.m.solo }}
       VELOCIDAD: ${{ matrix.m.velocidad }}
     steps:

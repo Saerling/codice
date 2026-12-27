@@ -33,7 +33,7 @@ private class ModeloFalso : GeneradorTexto {
         return when {
             prompt.contains("Analiza la escena") -> """Aquí está: {"tarjeta":"Primer Círculo; el Núcleo responde solo.","resumen":"…","pov":"Kaelen","personajes":["Kaelen","Ilse"],"lugar":"El taller","eventos":[{"titulo":"Kaelen traza su primer Círculo","momento":"Año 6"}],"nuevas":[{"nombre":"Ilse","tipo":"personaje","descripcion":"maestra de runas con taller"},{"nombre":"Kaelen","tipo":"personaje","descripcion":"repetido"}]}"""
             prompt.contains("Extrae los hechos") -> """{"hechos":[{"entidad":"Kaelen","texto":"Lleva una década estudiando runas","cita":"Llevaba una década estudiando runas"},{"entidad":"Nadie","texto":"x","cita":""}]}"""
-            prompt.contains("distinto del CANON") -> """{"avisos":[{"veredicto":"duda","mensaje":"En E1.1 Kaelen tiene 6 años y aquí lleva una década con las runas.","pregunta":"¿Hablas de su vida anterior?","hecho":"Lleva una década estudiando runas","citas":["E1.1","E3.2"]}]}"""
+            prompt.contains("<canon>") -> """{"lineas":[{"n":1,"dice":"","choca":"no"},{"n":2,"dice":"Llevaba una década estudiando runas","choca":"quiza","mensaje":"En E1.1 Kaelen tiene 6 años y aquí lleva una década con las runas.","pregunta":"¿Hablas de su vida anterior?"}],"huecos":[]}"""
             prompt.contains("<resultado>") -> """{"respuesta":"300 km en 2 días a caballo es inverosímil; serían unos 5 a 9 días.","citas":[],"solo_en_fichas":[]}"""
             prompt.contains("<pregunta>") -> """{"herramienta":"viaje","km":300,"dias":2,"medio":"caballo"}"""
             else -> "{}"
@@ -83,9 +83,9 @@ class PruebasMusa {
         val aviso = p.avisos.single { it.tipo == TipoAviso.DUDA }
         assertTrue(p.eventos.any { it.titulo == "Kaelen traza su primer Círculo" && it.deMusa })
         // El prompt de continuidad llevó el canon de otra escena y las reglas de magia.
-        val cont = modelo.prompts.first { it.contains("distinto del CANON") }
+        val cont = modelo.prompts.first { it.contains("<canon>") }
         assertTrue(cont.contains("Recuerda su vida anterior"))
-        assertTrue(cont.contains("[R:Círculos#1]"))
+        assertTrue(cont.contains("Círculos: Hechizos clásicos"))
         // "Sí, de su otra vida" -> el hecho pasa a intencional y el aviso se cierra.
         r.avisoIntencional(aviso.id)
         assertTrue(r.actual.hechos.any { it.texto == "Lleva una década estudiando runas" && it.estado == EstadoHecho.INTENCIONAL })
@@ -132,7 +132,7 @@ class PruebasMusa {
         ve("¿Y qué enseña?").let { assertTrue("[F:Ilse]" in it) }
         // La revisión compara con la ficha y con el texto mismo.
         modelo.prompts.clear(); musa.revisarEscena("e32")
-        modelo.prompts.first { "<canon>" in it }.let { assertTrue("Ojos: Grises (ficha)" in it && "hilo de luz azul" in it) }
+        modelo.prompts.first { "<canon>" in it }.let { assertTrue("Kaelen: Ojos: Grises" in it && "Rol: Protagonista" !in it && "hilo de luz azul" in it) }
     }
 
     @Test fun corregirNoMezclaElLibroYLasFichasSalenDeLosApuntes() = runBlocking {
@@ -145,12 +145,13 @@ class PruebasMusa {
                 return when {
                     "<pedido>" in prompt -> """{"corregido":"Kaelen subió.","cambios":["subio → subió: tilde"]}"""
                     "<apuntes>" in prompt -> """{"fichas":[{"nombre":"Kaelen","tipo":"personaje","descripcion":"está en la lista"},{"nombre":"Remedios","tipo":"personaje","descripcion":"boticaria"}]}"""
-                    "<canon>" in prompt -> """{"avisos":[
-                        {"antes":"x","ahora":"una frase que nadie escribió jamás en la escena","veredicto":"contradiccion","mensaje":"inventado"},
-                        {"antes":"x","ahora":"Llevaba una década estudiando runas","veredicto":"duda","mensaje":"La edad coincide con la ficha"},
-                        {"antes":"6 años","ahora":"llevaba una decada estudiando runas","veredicto":"contradiccion","mensaje":"Una década no cabe en seis años"}]}"""
+                    "<canon>" in prompt -> """{"lineas":[
+                        {"n":1,"dice":"una frase que nadie escribió jamás en la escena","choca":"si","mensaje":"inventado"},
+                        {"n":2,"dice":"Llevaba una década estudiando runas","choca":"quiza","mensaje":"La edad coincide con la ficha"},
+                        {"n":99,"dice":"Llevaba una década estudiando runas","choca":"si","mensaje":"línea que no existe"},
+                        {"n":2,"dice":"llevaba una decada estudiando runas","choca":"si","mensaje":"Una década no cabe en seis años"}]}"""
                     "Extrae los hechos" in prompt -> """{"hechos":[{"entidad":"Kaelen","texto":"Es zurdo","cita":""},{"entidad":"Kaelen","texto":"Lleva una década con las runas","cita":"Llevaba una década estudiando runas"}]}"""
-                    else -> """{"respuesta":"hola"}"""
+                    else -> """{"respuesta":"Tiene 6 años [E3.2 ¶1], y lo sabe [F:Kaelen, E1.1].","citas":["E3.2 ¶1"]}"""
                 }
             }
         }
@@ -159,11 +160,13 @@ class PruebasMusa {
         assertEquals("Kaelen subió.\n\nQué cambié:\n• subio → subió: tilde", musa.chat.value.last().texto)
         assertTrue("runa se encendió" !in vistos.single())
         vistos.clear(); musa.preguntar("Hola, ¿qué puedes hacer?"); assertTrue("runa se encendió" !in vistos.single())
+        // Los códigos van aparte, no en medio de la frase.
+        musa.chat.value.last().let { assertEquals("Tiene 6 años, y lo sabe.", it.texto); assertEquals(listOf("E3.2 ¶1", "F:Kaelen", "E1.1"), it.citas) }
         val fichas = ArrayList<String>()
         musa.organizar("remedios, boticaria del puerto", "notas.txt") { m -> fichas.addAll(m.fichas.map { it.nombre }) }
         assertEquals(listOf("Remedios"), fichas)
         musa.revisarEscena("e32")
-        assertEquals(listOf("Una década no cabe en seis años"), r.actual.avisos.map { it.mensaje })
+        r.actual.avisos.single().let { assertEquals("Una década no cabe en seis años", it.mensaje); assertEquals("E3.2", it.citas.last()); assertEquals("Lleva una década con las runas", it.hecho) }
         assertTrue(r.actual.hechos.none { it.texto == "Es zurdo" })
     }
 

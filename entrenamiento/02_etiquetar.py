@@ -94,13 +94,12 @@ def main():
             if nuevos and relevantes:
                 p3 = llenar(
                     "continuidad",
-                    canon="\n".join(f"- [F:{h['entidad']}] {h['texto']} ({h['codigo']})" for h in relevantes[-12:]),
+                    canon="\n".join(f"{i}. {h['entidad']}: {h['texto']}" for i, h in enumerate(relevantes[-12:], 1)),
                     reglas="(sin reglas)",
                     id=cod, escena=texto,
-                    nuevos="\n".join(f"- [F:{h['entidad']}] {h['texto']} — «{h['cita']}»" for h in nuevos),
                 )
                 r3 = extraer_json(maestro(p3))
-                if r3 is not None and isinstance(r3.get("avisos"), list):
+                if r3 is not None and isinstance(r3.get("lineas"), list):
                     ejemplos.append(ejemplo(p3, r3, "continuidad", escena=e["id"]))
 
             # 4) Lector beta (en una parte)

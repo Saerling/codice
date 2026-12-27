@@ -14,7 +14,7 @@ data class ModeloSugerido(
 object Catalogo {
     val E4B = ModeloSugerido(
         "Gemma 4 E4B", "gemma-4-E4B-it.litertlm",
-        "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+        "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/gemma-4-E4B-it.litertlm",
         "3,7 GB", "Entiende y escribe mejor. Tarda más en responder.",
     )
     val E2B = ModeloSugerido(

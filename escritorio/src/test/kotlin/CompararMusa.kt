@@ -29,10 +29,12 @@ import java.nio.file.Files
 private class Cronometro(private val g: GeneradorTexto) : GeneradorTexto {
     val llamadas = ArrayList<Map<String, Any?>>()
     override val listo get() = g.listo
-    override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
+    override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?) = medir(prompt, sistema) { g.generar(sistema, prompt, temperatura, it) }
+    override suspend fun razonar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?) = medir(prompt, sistema) { g.razonar(sistema, prompt, temperatura, it) }
+    private suspend fun medir(prompt: String, sistema: String, pedir: suspend ((String) -> Unit) -> String): String {
         val t0 = System.nanoTime()
         var primero = 0L
-        val r = g.generar(sistema, prompt, temperatura) { if (primero == 0L) primero = System.nanoTime(); alAvanzar?.invoke(it) }
+        val r = pedir { if (primero == 0L) primero = System.nanoTime() }
         val fin = System.nanoTime()
         llamadas.add(mapOf(
             "seg" to (fin - t0) / 1e9, "primera" to (if (primero > 0) (primero - t0) / 1e9 else 0.0), "entrada" to sistema.length + prompt.length,
@@ -88,7 +90,6 @@ object CompararMusa {
         val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         if (System.getenv("VELOCIDAD") == "si") { velocidad(alcance); kotlin.system.exitProcess(0) }
         val motor = System.getenv("LLAMA")?.takeIf { it.isNotBlank() }?.let { PorHttp(it) } ?: MotorLocal(Context()).also {
-            it.pensar = System.getenv("PENSAR")?.toIntOrNull() ?: 0
             val t = System.nanoTime()
             it.cargar(File(System.getenv("MODELO")), gpu = false, maxTokens = System.getenv("CONTEXTO")?.toIntOrNull() ?: 8192)
             println("carga: ${it.estado.value} en ${(System.nanoTime() - t) / 1_000_000_000} s")

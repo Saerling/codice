@@ -4,7 +4,7 @@
 <tarea>
 El autor te pasa un texto suyo para corregir. Devuelve ese mismo texto corregido, palabra por palabra, con el mismo orden y las mismas frases: no quites, no agregues y no cambies nada que ya estaba bien.
 {{modo}}
-Mira una por una: tildes que faltan o sobran (dio, fue y fui no llevan), «había» y no «habían» cuando significa «existía», «darse cuenta de que», comas entre el sujeto y el verbo, mayúsculas y signos de diálogo (— pegada a la frase).
+Mira una por una: tildes que faltan o sobran (dio, fue y fui no llevan), «había» y no «habían» cuando se habla de lo que existe («habían tres puertas» → «había tres puertas»), «darse cuenta de que», comas entre el sujeto y el verbo, mayúsculas y signos de diálogo (— pegada a la frase).
 En "cambios", uno por línea: lo que decía → lo que dice, y por qué en pocas palabras.
 Responde solo con este JSON:
 {"corregido":"","cambios":[""]}

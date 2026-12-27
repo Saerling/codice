@@ -7,18 +7,13 @@
 <escena id="{{id}}">
 {{escena}}
 </escena>
-<nuevos escena="{{id}}">
-{{nuevos}}
-</nuevos>
 <tarea>
-Busca lo que la escena {{id}} dice distinto del CANON (hechos confirmados y fichas) o contra las REGLAS. Ve línea por línea del canon y de las reglas y mira si la escena la respeta: edades, aspecto, mano que usa, parentescos, fechas, lo que cada uno sabe hacer, cuándo y cómo funciona la magia.
-Por cada choque, un aviso:
-- "antes": lo que dice el canon o la regla.
-- "ahora": la frase exacta de la escena que choca.
-- "veredicto": "contradiccion" si no pueden ser verdad los dos a la vez; "duda" si hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente, recuerdos de otra vida); "hueco" si la escena hace algo que ninguna regla del sistema cubre.
-- "mensaje": el choque, en una frase para el autor. "pregunta": solo en "duda", UNA pregunta corta.
-- "hecho": el hecho nuevo al que se refiere, si está en la lista. "citas": los códigos de las dos partes ([E1.2], [F:Nombre], [R:Sistema#n]).
-No avises de lo que coincide ni de lo que la escena no menciona. Si todo está bien, devuelve la lista vacía.
+<canon> es lo que ya es verdad en la novela y <reglas> es cómo funciona su mundo. Revisa la escena {{id}} contra cada línea numerada, en orden y sin saltarte ninguna.
+Por cada línea:
+- "dice": la frase exacta de la escena que habla de lo mismo (los ojos, la edad, la mano que usa, cuántos años pasaron, a qué hora se hace algo, si alguien hace lo que no sabe hacer). Si la escena no habla de eso, "".
+- "choca": "no" si coincide o si la escena no habla de eso; "si" si no pueden ser verdad las dos cosas; "quiza" si choca pero la historia podría explicarlo (alguien miente, se equivoca o pasó el tiempo).
+- "mensaje": solo si choca, el choque en una frase corta para el autor. "pregunta": solo si es "quiza", una pregunta corta.
+En "huecos", solo si la escena usa la magia o el sistema de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío.
 Responde solo con este JSON:
-{"avisos":[{"antes":"","ahora":"","veredicto":"contradiccion|duda|hueco","mensaje":"","pregunta":"","hecho":"","citas":[]}]}
+{"lineas":[{"n":1,"dice":"","choca":"no"},{"n":2,"dice":"frase de la escena","choca":"si","mensaje":""}],"huecos":[{"dice":"","mensaje":""}]}
 </tarea>
