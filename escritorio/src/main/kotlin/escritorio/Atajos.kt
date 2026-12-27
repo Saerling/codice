@@ -95,7 +95,7 @@ class Atajos(private val app: CodiceApp, private val v: Ventana) {
         // Con un menú o una ventanita encima no se cambia de pantalla por debajo: se perdería lo que tiene escrito.
         if (Pc.capas > 0) return e.key in NAVEGAN
         when (e.key) {
-            Key.One -> nav.raiz(Ruta.Escritorio)
+            Key.One -> { nav.portada = false; nav.raiz(Ruta.Escritorio) }
             Key.Two -> nav.raiz(Ruta.Manuscrito)
             Key.Three -> nav.raiz(Ruta.Mundo)
             Key.Four -> { nav.raiz(Ruta.Mundo); nav.ir(Ruta.Relaciones()) }

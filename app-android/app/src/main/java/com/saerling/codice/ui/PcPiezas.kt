@@ -162,8 +162,8 @@ fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leadingIcon?.invoke()
-        Box(Modifier.weight(1f, fill = false)) { text() }
-        if (trailingIcon != null) { Spacer(Modifier.weight(1f)); trailingIcon() }
+        Box(Modifier.weight(1f, fill = trailingIcon != null)) { text() }
+        trailingIcon?.invoke()
     }
 }
 
