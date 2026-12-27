@@ -1,0 +1,8 @@
+{
+  "repo": "litert-community/Qwen3.5-4B",
+  "archivo": "Qwen3.5-4B_mixed_int4.litertlm",
+  "rev": "598393e9548d831df216fe6b528be305769f1119",
+  "tam": 2754166784,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "commit": "8f3cc2c66f1141e39ab29d619eb173f7c9851d56"
+}
