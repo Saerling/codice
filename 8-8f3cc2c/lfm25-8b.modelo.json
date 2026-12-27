@@ -1,0 +1,8 @@
+{
+  "repo": "LiquidAI/LFM2.5-8B-A1B-GGUF",
+  "archivo": "LFM2.5-8B-A1B-Q4_K_M.gguf",
+  "rev": "49c14831707011e64d70b2ebd8462ba08d608434",
+  "tam": 5155564768,
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "commit": "8f3cc2c66f1141e39ab29d619eb173f7c9851d56"
+}

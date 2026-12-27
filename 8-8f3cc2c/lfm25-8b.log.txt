@@ -1,0 +1,34 @@
+  · JSON imperfecto: 
+  · JSON imperfecto: {   "tarjeta": "Una farera habla con los muertos y descubre que
+  · JSON imperfecto: 
+  · JSON imperfecto: 
+  · JSON imperfecto: {   "lineas": [     {       "n": 1,       "antes": "Inés: No sabe nadar",       "dice": "No sabe nadar",       "choca": "no"     },     {       "n": 2,       "antes": "Inés: Es zurda",       "dice": "",       "choca": ""     },     {       "n": 3,       "antes": "Abel: Murió hace doce años, la noche de la tormenta de San Telmo",       "dice": "",       "choca": ""     },     {       "n": 4,       "antes": "Inés: Llamó a su padre y él respondió",       "dice": "",       "choca": ""     },     {       "n": 5,       "antes": "Inés: Edad: 34 años",       "dice": "Ojos: Verdes",       "choca": ""     },     {       "n": 6,       "antes": "Inés: Ojos: Verdes",       "dice": "",       "choca": ""  
+[lfm25-8b] revisar #1 1095 s · {sinopsis=Una farera habla con los muertos y descubre que, hechos=[], nuevas=[], avisos=[]}
+  · JSON imperfecto: 
+  · JSON imperfecto: 
+  · JSON imperfecto: 
+[lfm25-8b] revisar-limpia #1 920 s · []
+[lfm25-8b] organizar #1 194 s · [{nombre=Inés, tipo=PERSONAJE, descripcion=Farera que puede hablar con los muertos; la muerte de su padre no fue un accidente., campos=[], reglas=[]}, {nombre=Berta, tipo=PERSONAJE, descripcion=Amiga de Abel antes del pozo., campos=[], reglas=[]}, {nombre=Abel, tipo=PERSONAJE, descripcion=Amigo de B
+[lfm25-8b] lector #1 95 s · [El detalle del fuego azul y el crujir de los escalones atrapó la atención., La atención se perdió al interrumpir la escena con la voz del padre., La razón por la que Inés vio un pozo se introduce sin explicación., Pregunta del lector: ¿Quién la hizo?]
+[lfm25-8b] realismo #1 133 s · [La afirmación de que pudieron caminar 300 km en un solo día supera los límites de la capacidad humana de desplazamiento a pie; se requieren varios días (mínimo 8 días a 40 km/día). Por lo tanto, la parte de la velocidad es insostenible. La mención de beber agua hervida es plausible, aunque con ries
+  · JSON imperfecto: {"lineas":[{"n":1,"habla":"Tomás Vela"},{"n":2,"habla":"Berta"},{"n":3,"habla":"Tomás Vela"},{"n":4,"habla":"Berta"},{"n":5,"habla":"Tomás Vela"},{"n":6,"habla":"Berta"}]}"
+[lfm25-8b] dialogos #1 140 s · {asignados=3, quien=[lacostayaestadibujada → Berta, elcuartonortehacefrioperoseveelfaronoabralaventa → Berta, porqueseoyencosas → Berta]}
+[lfm25-8b] hola #1 64 s · {pregunta=Hola, ¿qué puedes hacer por mí?, respuesta=I can read the novel, summarize chapters, check contradictions, review notes, propose ideas in the workshop, and correct inconsistencies. I have the project description and the ficha list; I can analyze them. I can also use tools like Wikipedia or
+[lfm25-8b] edad #1 69 s · {pregunta=¿Qué edad tiene Inés?, respuesta=34 años, citas=[F:Inés], herramientas=[]}
+[lfm25-8b] llave #1 174 s · {pregunta=¿Quién le dio la llave del cuarto norte a Tomás?, respuesta=No aparece en el texto, citas=[], herramientas=[]}
+[lfm25-8b] capitulo #1 139 s · {pregunta=¿Qué pasa en el capítulo 2?, respuesta=En el capítulo 2, Tomás Vela, el cartógrafo, llega a la posada del muelle en la barca del correo, se presenta y dice que vino a dibujar la costa; Berta lo mira como mira el pescado antes de comprarlo y comenta que la costa ya está dibujada pero está m
+[lfm25-8b] costo #1 172 s · {pregunta=¿Qué perdió Inés al llamar a su padre?, respuesta=Inés perdió un recuerdo que nunca volvería, citas=[E3.1], herramientas=[]}
+[lfm25-8b] no-esta #1 67 s · {pregunta=¿Cuántos años tiene Berta?, respuesta=34 años, citas=[F:Nombre], herramientas=[]}
+[lfm25-8b] resumen #1 251 s · {pregunta=Resume la historia hasta ahora en tres frases., respuesta=Inés, a 34‑year‑old farera who cannot swim and is zurda, discovers she can speak with the dead and learns from a letter that her father Abel died in the San Telmo storm twelve years ago. Using the island’s “Llamada” system she summo
+[lfm25-8b] opinion #1 112 s · {pregunta=¿Qué es lo más flojo del capítulo 3 y por qué?, respuesta=El capítulo 3 es flojo porque la llamada a los muertos no revela la causa de la muerte del padre y deja una llama azul sin explicación, lo que genera una tensión inconclusa., citas=[E3.1, F:Abel], herramientas=[]}
+  · JSON imperfecto: El hierro se funde a aproximadamente 1538 °C. [E1.1][F:Inés][E2.1][F:Tomás][F:Abel]
+[lfm25-8b] mundo-real #1 125 s · {pregunta=¿A qué temperatura funde el hierro?, respuesta=El hierro se funde a aproximadamente 1538 °C. [E1.1][F:Inés][E2.1][F:Tomás][F:Abel], citas=[], herramientas=[]}
+  · JSON imperfecto: {   "respuesta": [     "Inés visita a la Cofradía de la Sal y, basándose en la información que guarda Berta, solicita al letrado de la cofradía detalles sobre la tormenta de San Telmo, lo que la lleva a descubrir una supuesta inconsistencia en los registros de la isla que podría estar relacionada con la muerte de su padre. [F:Berta]",     "Tomás entrega a Inés un mapa oculto en su estudio que muestra una ruta subterránea bajo la bahía, la cual conecta con los lugares donde el farero hablaba con los muertos; esta pista impulsa a Inés a investigar los restos del antiguo faro de Nubla. [F:Tomás], [E4.1]",     "La posada de Berta recibe a Inés, quien le propone abrir un archivo de visitantes fal
+[lfm25-8b] seguir #1 196 s · {pregunta=¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones., respuesta=• Inés visita a la Cofradía de la Sal y, basándose en la información que guarda Berta, solicita al letrado de la cofradía detalles sobre la tormenta de San Telmo, lo que la lleva a descubrir una supuesta
+[lfm25-8b] corregir #1 85 s · {pregunta=Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado
+  · JSON imperfecto: {"respuesta":"","citas":[],"solo_en_fichas":[]}"
+[lfm25-8b] nombres #1 116 s · {pregunta=Dame cinco nombres para la barca de Inés que peguen con este mundo., respuesta=, citas=[], herramientas=[]}
+[lfm25-8b] hilo #1 194 s · [¿Quién es Tomás?, , ¿Y qué esconde?, Tomás Vela es el cartógrafo del continente, un hombre de 41 años que es ciego por el ojo izquierdo y lleva un parche allí; es amable y evita hablar de quién le paga.]
+[lfm25-8b] memoria VmHWM: 142044 kB RssAnon: 112892 kB
+VmHWM:	10052900 kB
+RssAnon:	 4957632 kB
