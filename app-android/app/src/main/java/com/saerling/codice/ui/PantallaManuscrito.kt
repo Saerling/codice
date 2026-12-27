@@ -163,9 +163,14 @@ fun PantallaManuscrito(nav: Navegador) {
             // El más largo llena la barra: se ve de un vistazo qué capítulo va corto.
             val mayor = capitulos.maxOfOrNull { c -> c.escenas.sumOf { it.palabras } } ?: 0
             when (vista) {
-                0 -> ListaReordenable(capitulos, { it.id }, { d, h -> a.repo.reordenarCapitulos(capitulos.movido(d, h).map { it.id }) }) { c, asa, _ ->
+                0 -> ListaReordenable(
+                    capitulos, { it.id }, { d, h -> a.repo.reordenarCapitulos(capitulos.movido(d, h).map { it.id }) },
+                    encabezado = { c ->
+                        val i = capitulos.indexOf(c)
+                        if (c.parte.isNotBlank() && (i == 0 || capitulos[i - 1].parte != c.parte)) TextoPropio(c.parte, style = Tipo.pestana, color = p.acento, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                    },
+                ) { c, asa, _ ->
                     val i = capitulos.indexOf(c)
-                    if (c.parte.isNotBlank() && (i == 0 || capitulos[i - 1].parte != c.parte)) TextoPropio(c.parte, style = Tipo.pestana, color = p.acento, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                     val varias = c.escenas.size > 1
                     TarjetaCapitulo(
                         i + 1, c, mayor, asa, desplegado = if (varias) abierto == c.id else null, opciones = { deCapitulo(c) }, alEstado = { ponerEstado(c, it) },

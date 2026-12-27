@@ -684,7 +684,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                 Pista("Volver", "Esc") { TeclaPc(icono = Iconos.atras, descripcion = "Volver") { nav.atras() } }
                 Column(Modifier.weight(1f)) {
                     TextoPropio(tituloHoja(pr, escenaId), style = Tipo.fuerte, color = p.texto, maxLines = 1)
-                    if (!foco && ancha) Text("${miles(palabras)} ${t("palabras")} · ${miles(pr.palabrasHoy())} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1)
+                    if (!foco && ancha) Text("${cuantos(palabras, "palabra", "palabras")} · ${miles(pr.palabrasHoy())} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1)
                 }
                 sprint?.let { q -> Chip("%d:%02d".format(q.restante / 60, q.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() } }
                 if (!foco && ancha) Isla(

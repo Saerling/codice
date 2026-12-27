@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
@@ -105,11 +106,16 @@ internal fun menuDeFicha(a: com.saerling.codice.CodiceApp, nav: Navegador, e: En
     Opcion(t("Abrir ficha"), iconoDe(e.tipo)) { if ((nav.actual as? Ruta.Ficha)?.entidadId != e.id) nav.ir(Ruta.Ficha(e.id)) },
     if (e.tipo == TipoEntidad.PERSONAJE) Opcion(t("Ver sus vínculos"), Iconos.red) { PedidoMapa.pedir(e.id); nav.ir(Ruta.Relaciones(0)) } else null,
     Opcion(t("Mandar a la papelera"), Iconos.basura, peligro = true) {
-        if ((nav.actual as? Ruta.Ficha)?.entidadId == e.id) nav.atras()
-        a.repo.eliminarEntidad(e.id)
-        avisarConBoton(a, t("Ficha eliminada")) { a.repo.actual.papelera.lastOrNull { it.tipo == "entidad" && it.datos["id"] == e.id }?.let { a.repo.restaurar(it.id) } }
+        eliminarFicha(a, nav, e.id)
     },
 )
+
+/** La ficha va a la papelera con su «Deshacer», y ninguna pantalla de atrás se queda mostrando lo que ya no está. */
+private fun eliminarFicha(a: com.saerling.codice.CodiceApp, nav: Navegador, id: String) {
+    nav.olvidar(Ruta.Ficha(id))
+    a.repo.eliminarEntidad(id)
+    if (ES_PC) avisarConBoton(a, t("Ficha eliminada")) { a.repo.actual.papelera.lastOrNull { it.tipo == "entidad" && it.datos["id"] == id }?.let { a.repo.restaurar(it.id) } }
+}
 
 /** Una lista escrita en una sola casilla, separada por comas: se ve lo que tecleas y la lista se arma aparte. */
 @Composable
@@ -260,7 +266,7 @@ fun PantallaMundo(nav: Navegador) {
             FilaIr(Iconos.corazon, t("Romance")) { nav.ir(Ruta.Relaciones(2)) }
             FilaIr(Iconos.pulso, t("Cómo se reparte"), t("Quién habla, quién sale y quiénes coinciden")) { nav.ir(Ruta.Reparto) }
             if (!pc) FilaIr(Iconos.regla, t("Comparar estaturas")) { nav.ir(Ruta.Estaturas) }
-            FilaIr(Iconos.plantilla, t("Plantillas de fichas"), "${pr.plantillas.size}") { nav.ir(Ruta.Plantillas) }
+            FilaIr(Iconos.plantilla, t("Plantillas de fichas"), if (ES_PC && pr.plantillas.isEmpty()) "" else "${pr.plantillas.size}") { nav.ir(Ruta.Plantillas) }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -363,8 +369,8 @@ fun MiniaturaFicha(pr: Proyecto, e: Entidad, tamano: Dp = 36.dp) {
     if (e.imagen.isNotBlank()) {
         ImagenArchivo(a.repo.archivo(e.imagen), Modifier.size(tamano).clip(RoundedCornerShape(tamano / 3)), lado = 160)
     } else if (e.tipo == TipoEntidad.PERSONAJE) {
-        Box(Modifier.size(tamano).clip(CircleShape).background(colorDe(e, p).copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
-            TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.fuerte, color = colorDe(e, p))
+        Box(Modifier.size(tamano).clip(CircleShape).background(if (ES_PC) colorVivo(e) else colorDe(e, p).copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+            TextoPropio(e.nombre.take(1).uppercase(), style = Tipo.fuerte, color = if (ES_PC) TINTA_RETRATO else colorDe(e, p))
         }
     } else CuadroIcono(iconoDe(e.tipo), p.acento, tamano)
 }
@@ -513,7 +519,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             Box(Modifier.size(86.dp).clip(RoundedCornerShape(26.dp)).clickable { if (ES_PC && e.imagen.isNotBlank()) menuFoto = true else foto() }, contentAlignment = Alignment.Center) {
                 if (e.imagen.isNotBlank()) ImagenArchivo(a.repo.archivo(e.imagen), Modifier.size(86.dp), lado = 400)
                 else {
-                    Box(Modifier.size(86.dp).background(Brush.linearGradient(listOf(colorDe(e, p).copy(alpha = 0.55f), colorDe(e, p).copy(alpha = 0.15f)))))
+                    Box(Modifier.size(86.dp).background(if (ES_PC) Brush.radialGradient(listOf(lerp(colorVivo(e), Color.White, 0.25f), colorVivo(e))) else Brush.linearGradient(listOf(colorDe(e, p).copy(alpha = 0.55f), colorDe(e, p).copy(alpha = 0.15f)))))
                     Icon(Iconos.imagen, t("Poner foto"), tint = p.texto.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
                 }
             }
@@ -576,13 +582,13 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             ListaReordenable(s.campos.withIndex().toList(), { it.index }, { d, h -> cambiar(s.copy(campos = s.campos.movido(d, h))) }) { (ci, c), asaC, _ ->
                 fun cambiarC(n: CampoFicha?) { cambiar(s.copy(campos = s.campos.toMutableList().also { if (n == null) it.removeAt(ci) else it[ci] = n })) }
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-                    Asa(asaC)
+                    Asa((if (ES_PC) Modifier.padding(top = 8.dp) else Modifier).then(asaC))
                     if (s.titulo != "Frases") { Campo(c.etiqueta, { cambiarC(c.copy(etiqueta = it)) }, t("Campo"), Modifier.width(if (enPc()) 172.dp else 110.dp), estilo = Tipo.pequeno, unaLinea = !ES_PC); Spacer(Modifier.width(6.dp)) }
                     Column(Modifier.weight(1f)) {
                         Campo(c.valor, { cambiarC(c.copy(valor = it)) }, if (s.titulo == "Frases") t("«Una frase suya»") else "…", Modifier.fillMaxWidth(), estilo = Tipo.pequeno, unaLinea = false)
                         if (c.escenaId.isNotBlank()) Text("${t("de")} ${nombreEscena(pr, c.escenaId)}", style = Tipo.diminuto, color = p.acento, traducir = false, modifier = Modifier.clickable { nav.ir(Ruta.Editor(c.escenaId)) })
                     }
-                    Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.size(28.dp).clip(CircleShape).clickable { cambiarC(null) }.padding(6.dp))
+                    Icon(Iconos.basura, t("Quitar"), tint = p.tenue, modifier = Modifier.padding(top = if (ES_PC) 8.dp else 0.dp).size(28.dp).clip(CircleShape).clickable { cambiarC(null) }.padding(6.dp))
                 }
             }
             Anadir(t("campo"), Modifier.padding(start = 30.dp, top = 2.dp)) { cambiar(s.copy(campos = s.campos + CampoFicha(""))) }
@@ -755,7 +761,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
         }
     }
     if (confirmarBorrar) DialogoConfirmar(t("¿Eliminar «{}»?").replace("{}", e.nombre), t("Va a la papelera con sus hechos y relaciones. Puedes recuperarla durante 30 días."), t("Eliminar"), { confirmarBorrar = false }) {
-        a.repo.eliminarEntidad(e.id)
-        nav.atras()
+        guardar()
+        eliminarFicha(a, nav, e.id)
     }
 }

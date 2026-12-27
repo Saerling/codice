@@ -212,6 +212,8 @@ class Repositorio(
 
     /** Las palabras que cada escena sumó hoy: borrarlas o deshacerlas las resta; quitar lo de otros días, no. */
     private val sumadas = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    /** Cuánto llevaba el día con cada texto ya visto: volver a uno (deshacer un borrado grande) no cuenta como escribirlo otra vez. */
+    private val vistos = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     /** Guarda el texto y suma al día de hoy las palabras nuevas; si lo escrito hoy se deshace o se borra, las resta. */
     fun guardarTexto(escenaId: String, texto: String, hoy: LocalDate = LocalDate.now()) {
@@ -228,7 +230,9 @@ class Repositorio(
         val dia = hoy.toString()
         val clave = "$dia/$escenaId"
         val deHoy = sumadas[clave] ?: 0
-        val delta = cambio.coerceAtLeast(-deHoy)
+        fun huella(x: String) = "$clave/${x.length}/${x.hashCode()}"
+        vistos[huella(anterior)] = deHoy
+        val delta = vistos[huella(texto)]?.let { it - deHoy } ?: cambio.coerceAtLeast(-deHoy)
         sumadas[clave] = deHoy + delta
         actualizar { p ->
             p.copy(
@@ -689,6 +693,7 @@ class Repositorio(
         val datos = Serializacion.entidad(e) + mapOf(
             "hechos" to Serializacion.aMapa(p.copy(hechos = p.hechos.filter { it.entidadId == id }))["hechos"],
             "relaciones" to Serializacion.aMapa(p.copy(relaciones = p.relacionesDe(id)))["relaciones"],
+            "indice" to p.entidades.indexOf(e), "hijos" to p.entidades.filter { it.padreId == id }.joinToString(",") { it.id },
         )
         actualizar { pr ->
             pr.copy(
@@ -816,7 +821,7 @@ class Repositorio(
         actualizar { p ->
             p.copy(
                 eventos = p.eventos.filter { it.id != id },
-                papelera = p.papelera + ElementoPapelera(Texto.nuevoId(), "evento", ev.titulo, Serializacion.evento(ev), System.currentTimeMillis()),
+                papelera = p.papelera + ElementoPapelera(Texto.nuevoId(), "evento", ev.titulo, Serializacion.evento(ev) + mapOf("indice" to p.eventos.indexOf(ev)), System.currentTimeMillis()),
             )
         }
     }
@@ -899,12 +904,13 @@ class Repositorio(
                     val extra = Serializacion.desdeMapa(mapOf("hechos" to d["hechos"], "relaciones" to d["relaciones"]))
                     val vivos = p.entidades.map { it.id }.toSet() + e.id
                     p.copy(
-                        entidades = p.entidades + e,
+                        // Vuelve a su puesto y con lo que colgaba de ella.
+                        entidades = d.texto("hijos").split(',').let { hijos -> p.entidades.map { if (it.id in hijos && it.padreId == e.padreId) it.copy(padreId = e.id) else it } }.toMutableList().apply { add(d.entero("indice", size).coerceIn(0, size), e) },
                         hechos = p.hechos + extra.hechos,
                         relaciones = p.relaciones + extra.relaciones.filter { it.a in vivos && it.b in vivos },
                     )
                 }
-                "evento" -> p.copy(eventos = p.eventos + Serializacion.eventoDe(d))
+                "evento" -> p.copy(eventos = p.eventos.toMutableList().apply { add(d.entero("indice", size).coerceIn(0, size), Serializacion.eventoDe(d)) })
                 else -> p
             }
         }
