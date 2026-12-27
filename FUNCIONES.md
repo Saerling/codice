@@ -104,6 +104,10 @@ Lo del primer video (perfil, retos, publicar y leer a otros). Requiere servidor,
 - En el mapa se escoge la clase de flecha y se arrastra de un personaje a otro.
 - Estante de novelas, botón «Crear», carpetas en Mundo y Musa como esfera de puntos.
 - En el editor, el botón del libro muestra u oculta la lista de capítulos; sale sola en ventanas muy anchas, para que la hoja quede grande.
+- Clic en el título de la hoja para cambiarlo. Al seleccionar texto, sus opciones salen encima; el clic derecho abre las de cada cosa.
+- El nombre de un personaje se subraya en la hoja: con el ratón encima sale su tarjeta, y con un clic su ficha.
+- Leer es un libro abierto de dos páginas, con las flechas del teclado o la rueda.
+- Ajustes va por secciones, con buscador, y guarda solo.
 
 ## Subir archivos
 
