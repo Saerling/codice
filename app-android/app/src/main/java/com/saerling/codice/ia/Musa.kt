@@ -629,7 +629,12 @@ class Musa(
                 if (j >= b.size || i < a.size && t[i + 1][j] >= t[i][j + 1]) i++ else j++
             }
             val quitado = a.subList(i0, i); val puesto = b.subList(j0, j)
-            if (quitado.size == puesto.size) quitado.zip(puesto).forEach { (x, y) -> if (x != y) res.add("$x → $y") }
+            if (quitado.size == puesto.size) quitado.zip(puesto).forEach { (x, y) ->
+                if (x == y) return@forEach
+                // Sin la coma o el punto pegados, salvo que el cambio sea ese signo.
+                val (x1, y1) = x.trim { !it.isLetterOrDigit() } to y.trim { !it.isLetterOrDigit() }
+                res.add(if (x1 != y1 && x1.isNotEmpty() && y1.isNotEmpty()) "$x1 → $y1" else "$x → $y")
+            }
             else if (quitado.isEmpty()) res.add("añadí «${puesto.joinToString(" ")}»")
             else if (puesto.isEmpty()) res.add("quité «${quitado.joinToString(" ")}»")
             else res.add("${quitado.joinToString(" ")} → ${puesto.joinToString(" ")}")

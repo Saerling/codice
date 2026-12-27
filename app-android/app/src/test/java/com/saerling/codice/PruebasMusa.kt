@@ -158,7 +158,7 @@ class PruebasMusa {
         val musa = Musa(r, modelo, prompts())
         r.actualizar { p -> p.copy(entidades = p.entidades + Entidad("ines", "Inés", TipoEntidad.PERSONAJE)) }
         musa.preguntar("Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Kaelen subio con Ines. Habian doce escalones y todos habían dormido, el viento, soplaba.»")
-        assertEquals("Kaelen subió con Inés. Había doce escalones y todos habían dormido, el viento soplaba.\n\nQué cambié:\n• subio → subió\n• Ines. → Inés.\n• Habian → Había\n• viento, → viento", musa.chat.value.last().texto)
+        assertEquals("Kaelen subió con Inés. Había doce escalones y todos habían dormido, el viento soplaba.\n\nQué cambié:\n• subio → subió\n• Ines → Inés\n• Habian → Había\n• viento, → viento", musa.chat.value.last().texto)
         assertTrue("runa se encendió" !in vistos.single())
         vistos.clear(); musa.preguntar("Hola, ¿qué puedes hacer?"); assertTrue("runa se encendió" !in vistos.single())
         // Los códigos van aparte, no en medio de la frase.
