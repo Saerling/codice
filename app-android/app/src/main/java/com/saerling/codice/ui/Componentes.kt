@@ -247,6 +247,16 @@ fun Encabezado(titulo: String, volver: (() -> Unit)? = null, textoVolver: String
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).onGloballyPositioned { plegado?.fuera = it.positionInRoot().y + it.size.height * 0.8f < plegado?.borde ?: 0f }) {
         // En los paneles angostos de la tablet (sin título plegado) los botones van arriba y el título solo, para que no se parta.
         val arriba = volver != null || plegado == null
+        // En el PC la flecha, el título y los botones van en una sola línea, como en Ajustes y en Relaciones.
+        if (ES_PC && volver != null && plegado != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BotonIcono(Iconos.atras, if (textoVolver == "Atrás") t("Volver") else "${t("Volver")}: ${t(textoVolver)}", alPulsar = volver)
+                Text(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.padding(start = 16.dp, end = 12.dp).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
+            }
+            if (detalle.isNotEmpty()) Text(detalle, style = Tipo.pequeno, color = p.texto2, traducir = false)
+            return@Column
+        }
         if (arriba) Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (volver != null) BotonIcono(Iconos.atras, if (textoVolver == "Atrás") t("Volver") else "${t("Volver")}: ${t(textoVolver)}", alPulsar = volver)
             Spacer(Modifier.weight(1f))
@@ -482,7 +492,7 @@ fun DialogoTexto(titulo: String, inicial: String, alCerrar: () -> Unit, marcador
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
         text = { Campo(t, { t = it }, marcador, Modifier.fillMaxWidth(), unaLinea = !varias, alEntrar = true, alEnter = if (varias) null else ({ if (t.isNotBlank()) alGuardar(t.trim()) })) },
-        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) alGuardar(t.trim()) }) { Text("Guardar", color = p.acento) } },
+        confirmButton = { Confirmar("Guardar", t.isNotBlank()) { alGuardar(t.trim()) } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )
 }
@@ -495,7 +505,7 @@ fun DialogoConfirmar(titulo: String, texto: String, boton: String, alCerrar: () 
         containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = Tipo.subtitulo, color = p.texto) },
         text = { Text(texto, style = Tipo.cuerpo, color = p.texto2) },
-        confirmButton = { TextButton(onClick = { alConfirmar(); alCerrar() }) { Text(boton, color = if (peligroso) p.rojo else p.acento) } },
+        confirmButton = { Confirmar(boton, peligroso = peligroso) { alConfirmar(); alCerrar() } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )
 }

@@ -46,6 +46,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -105,8 +116,13 @@ fun AlertDialog(
     Capa(onDismissRequest)
     Dialog(onDismissRequest, DialogProperties(dismissOnClickOutside = properties.dismissOnClickOutside, usePlatformDefaultWidth = false)) {
         val a = aparece()
+        // Enter vale por el botón principal aunque no haya ninguna casilla: la ventanita toma el foco al abrir.
+        val confirma = remember { arrayOfNulls<() -> Unit>(1) }
+        val foco = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
         Column(
-            modifier.padding(24.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = scaleX }
+            modifier.onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) confirma[0]?.let { it(); true } ?: false else false }.focusRequester(foco).focusable()
+                .padding(24.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = scaleX }
                 .widthIn(min = 380.dp, max = 560.dp).width(IntrinsicSize.Max).shadow(24.dp, shape).clip(shape).background(containerColor)
                 .clickable(remember { MutableInteractionSource() }, null, enabled = false) {}.padding(24.dp),
         ) {
@@ -114,7 +130,7 @@ fun AlertDialog(
             if (text != null) Box(Modifier.fillMaxWidth().weight(1f, fill = false)) { text() }
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 dismissButton?.invoke()
-                confirmButton()
+                CompositionLocalProvider(LocalConfirma provides confirma) { confirmButton() }
             }
         }
     }
@@ -127,6 +143,25 @@ private fun aparece(): Float {
     LaunchedEffect(Unit) { dentro = true }
     val a by animateFloatAsState(if (dentro) 1f else 0f, spring(0.78f, 520f), label = "aparece")
     return a
+}
+
+private val LocalConfirma = staticCompositionLocalOf<Array<(() -> Unit)?>?> { null }
+
+/** El botón que decide en una ventanita: lleno en el PC (rojo si borra) y con Enter; en el celular, el de siempre. */
+@Composable
+fun Confirmar(texto: String, habilitado: Boolean = true, peligroso: Boolean = false, alPulsar: () -> Unit) {
+    val p = nord
+    if (!ES_PC) {
+        androidx.compose.material3.TextButton(alPulsar, enabled = habilitado) { Text(texto, color = if (!habilitado) p.tenue.copy(alpha = 0.6f) else if (peligroso) p.rojo else p.acento) }
+        return
+    }
+    val espera = LocalConfirma.current
+    SideEffect { espera?.set(0, if (habilitado) alPulsar else null) }
+    DisposableEffect(espera) { onDispose { espera?.set(0, null) } }
+    Row(
+        Modifier.alpha(if (habilitado) 1f else 0.5f).toque(habilitado = habilitado, alPulsar = alPulsar).height(40.dp).clip(CircleShape).background(if (peligroso) p.rojo else p.lleno).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { Text(texto, style = Tipo.fuerte, color = p.sobreLleno, maxLines = 1) }
 }
 
 @Composable

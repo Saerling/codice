@@ -244,7 +244,7 @@ val ATAJOS: List<Pair<String, List<Pair<String, String>>>> = listOf(
         "Ctrl B  ·  Ctrl I" to "Negrita y cursiva",
         "Ctrl Mayús -" to "Raya de diálogo —",
         "Ctrl Z  ·  Ctrl Mayús Z" to "Deshacer y rehacer",
-        "Ctrl F" to "Buscar y reemplazar en la escena",
+        "Ctrl F" to "Buscar y reemplazar en el capítulo",
         "Ctrl Mayús F" to "Modo foco",
         "Ctrl S" to "Guardar ya",
     ),

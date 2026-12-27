@@ -85,6 +85,6 @@ internal fun AvisoRecuperado() {
         onDismissRequest = { visto = true }, containerColor = p.solido, shape = RoundedCornerShape(28.dp),
         title = { Text("Recuperé tu proyecto", style = Tipo.subtitulo, color = p.texto) },
         text = { Text("El archivo principal estaba dañado y usé la copia de la última vez que lo abriste. Tus textos están completos. Mira si falta algún cambio reciente en capítulos o fichas; si hay un capítulo «Escenas recuperadas», ahí quedó lo que no supe dónde iba.", style = Tipo.cuerpo, color = p.texto2) },
-        confirmButton = { TextButton(onClick = { visto = true }) { Text("Entendido", color = p.acento) } },
+        confirmButton = { Confirmar("Entendido") { visto = true } },
     )
 }

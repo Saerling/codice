@@ -97,9 +97,10 @@ fun Paleta.conLuz(): Paleta {
     val propia = luz.a != luz.b
     val l = if (propia) luz else TonosLuz(fondo, lerp(fondo, acento, if (claro) 0.20f else 0.16f), if (claro) lerp(fondo, Color.White, 0.85f) else lerp(fondo, acento, 0.5f))
     val viva = if (propia) luzViva else TonosLuz(if (claro) lerp(fondo, acento, 0.12f) else fondo, lerp(fondo, acento, 0.38f), if (claro) Color.White else lerp(fondo, acento, 0.8f))
-    val solidoTarjeta = tarjeta.copy(alpha = 1f)
+    // En la pantalla grande las tarjetas de noche se perdían en el fondo: un punto más claras.
+    val solidoTarjeta = tarjeta.copy(alpha = 1f).let { if (ES_PC && !claro) lerp(it, texto, 0.05f) else it }
     // Todo sobre la luz: las tarjetas son papel mate que la deja pasar.
-    val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else 0.72f)
+    val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else if (ES_PC) 0.82f else 0.72f)
     val ctl = texto.copy(alpha = if (claro) 0.09f else 0.11f)
     val ext = l.extremos()
     val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta + ctl.compositeOver(solidoTarjeta))

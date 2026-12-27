@@ -167,7 +167,7 @@ fun PantallaLineaTiempo(nav: Navegador) {
             },
             confirmButton = {
                 val listo = titulo.isNotBlank() && !fechaMala
-                TextButton(onClick = ::guardar, enabled = listo) { Text("Guardar", color = if (listo) p.acento else p.tenue.copy(alpha = 0.6f)) }
+                Confirmar("Guardar", listo, alPulsar = ::guardar)
             },
             dismissButton = { TextButton(onClick = { editando = null }) { Text("Cancelar", color = p.tenue) } },
         )

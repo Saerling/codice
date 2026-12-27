@@ -191,7 +191,7 @@ fun PantallaManuscrito(nav: Navegador) {
                 Boton("Nuevo capítulo", Modifier.padding(top = 10.dp), principal = true, icono = Iconos.mas) { nuevoCapitulo() }
                 Tarjeta(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                        listOf("Palabras" to miles(palabras), "Capítulos" to "${capitulos.size}", "Finales" to "${capitulos.count { c -> c.escenas.isNotEmpty() && c.escenas.all { it.estado == EstadoEscena.FINAL } }} ${t("de")} ${capitulos.size}", "Tiempo de lectura" to "${(palabras / 230).coerceAtLeast(1)} min").forEach { (de, cifra) ->
+                        listOf("Palabras" to miles(palabras), "Capítulos" to "${capitulos.size}", "Finales" to "${capitulos.count { c -> c.escenas.isNotEmpty() && c.escenas.all { it.estado == EstadoEscena.FINAL } }} ${t("de")} ${capitulos.size}", "Tiempo de lectura" to if (palabras == 0) "—" else "${(palabras / 230).coerceAtLeast(1)} min").forEach { (de, cifra) ->
                             Column { Text(de, style = Tipo.pequeno, color = p.texto2); Text(cifra, style = Tipo.subtitulo, color = p.texto, traducir = false) }
                         }
                     }

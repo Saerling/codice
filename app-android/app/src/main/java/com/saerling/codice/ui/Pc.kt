@@ -116,7 +116,7 @@ private fun FilaMenu(texto: String, icono: ImageVector?, activo: Boolean, atajo:
     // La sección abierta es una hoja clara con sombra; el negro queda solo para «Crear».
     val forma = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().then(if (activo) Modifier.shadow(3.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)) else Modifier).clip(forma).background(if (activo) p.solido else Color.Transparent)
+        Modifier.fillMaxWidth().then(if (activo) Modifier.shadow(3.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x40000000)) else Modifier).clip(forma).background(if (!activo) Color.Transparent else if (p.claro) p.solido else lerp(p.solido, p.texto, 0.13f))
             .clickable(onClick = alPulsar).height(40.dp).padding(start = 11.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -610,7 +610,9 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int, alVer: (S
                                 }
                             },
                     ) {
-                        if (hojas.isEmpty()) Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.align(Alignment.Center))
+                        if (hojas.isEmpty()) Box(Modifier.fillMaxWidth(0.5f).fillMaxHeight().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+                            Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue)
+                        }
                         else AnimatedContent(
                             actual, Modifier.fillMaxSize(), label = "pagina",
                             transitionSpec = {

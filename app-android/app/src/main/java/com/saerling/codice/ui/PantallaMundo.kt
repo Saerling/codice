@@ -155,7 +155,7 @@ private fun DialogoTipo(titulo: String, nombre: String, plural: String, alCerrar
                 Campo(uno, { uno = it; aMano = it.isNotBlank() }, t("Cultura, Idioma, Transporte…"), Modifier.fillMaxWidth(), alEnter = ::guardar)
             }
         },
-        confirmButton = { TextButton(onClick = ::guardar, enabled = listo) { Text("Guardar", color = if (listo) p.acento else p.tenue.copy(alpha = 0.6f)) } },
+        confirmButton = { Confirmar("Guardar", listo, alPulsar = ::guardar) },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar", color = p.tenue) } },
     )
 }
