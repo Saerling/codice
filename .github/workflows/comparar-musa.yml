@@ -54,6 +54,12 @@ jobs:
         working-directory: escritorio
         run: |
           gradle testClasses --console=plain -q > /tmp/c.log 2>&1 || { grep -E "^e: " /tmp/c.log | head -30; tail -5 /tmp/c.log; exit 1; }
+      - name: Lo que ofrece el motor
+        if: matrix.m.id == 'e2b'
+        run: |
+          j=$(find ~/.gradle ~/.m2 -name "litertlm-jvm-*.jar" 2>/dev/null | grep -v sources | head -1); echo "$j"
+          for c in EngineConfig ConversationConfig ExperimentalFlags ThinkingConfig SpeculativeDecodingConfig SamplerConfig 'Backend$CPU' Capabilities ModelInfo BenchmarkInfo; do echo "== $c"; javap -public -cp "$j" "com.google.ai.edge.litertlm.$c" 2>&1 | grep -vE "component|copy|hashCode|toString|equals" ; done
+          unzip -l "$j" | grep -oE "litertlm/[A-Za-z]+\.class" | sort -u | tr '\n' ' '
       - name: Modelo
         run: |
           mkdir -p /tmp/salida /tmp/modelo; lscpu | grep -E "Model name|^CPU\(s\)|avx512_vnni" | cut -c1-120; free -g | head -2; df -h / | tail -1

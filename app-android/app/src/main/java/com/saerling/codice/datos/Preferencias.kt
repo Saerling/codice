@@ -47,6 +47,8 @@ data class Prefs(
     /** Marcar las rayas de diálogo mal puestas. */
     val rayas: Boolean = true,
     val velocidadVoz: Float = 1f,
+    /** El archivo del modelo que usa la Musa en este equipo; vacío = el primero que haya. */
+    val modelo: String = "",
 )
 
 class Preferencias(private val archivo: File) {
@@ -73,6 +75,7 @@ class Preferencias(private val archivo: File) {
             archivoNube = m.texto("archivoNube"), ultimaNube = m.decimal("ultimaNube").toLong(), falloNube = m.texto("falloNube"), nubeAMedias = m.logico("nubeAMedias"), driveActivo = m.logico("driveActivo"), ultimaDrive = m.decimal("ultimaDrive").toLong(),
             bienvenidaVista = m.logico("bienvenidaVista"), colorDialogos = m.logico("colorDialogos", true),
             maquina = m.logico("maquina"), rayas = m.logico("rayas", true), velocidadVoz = m.decimal("velocidadVoz", 1.0).toFloat().coerceIn(0.5f, 2f),
+            modelo = m.texto("modelo"),
         )
     }
 
@@ -92,7 +95,7 @@ class Preferencias(private val archivo: File) {
                     "cifrado" to p.cifrado, "respaldoAuto" to p.respaldoAuto, "carpetaRespaldo" to p.carpetaRespaldo,
                     "carpetaSync" to p.carpetaSync, "ultimaSync" to p.ultimaSync, "syncDe" to p.syncDe,
                     "archivoNube" to p.archivoNube, "ultimaNube" to p.ultimaNube, "falloNube" to p.falloNube, "nubeAMedias" to p.nubeAMedias, "driveActivo" to p.driveActivo, "ultimaDrive" to p.ultimaDrive, "bienvenidaVista" to p.bienvenidaVista,
-                    "colorDialogos" to p.colorDialogos, "maquina" to p.maquina, "rayas" to p.rayas, "velocidadVoz" to p.velocidadVoz.toDouble(),
+                    "colorDialogos" to p.colorDialogos, "maquina" to p.maquina, "rayas" to p.rayas, "velocidadVoz" to p.velocidadVoz.toDouble(), "modelo" to p.modelo,
                 ),
                 bonito = true,
             ),

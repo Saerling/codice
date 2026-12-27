@@ -17,7 +17,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Descarga Gemma 4 E2B o importa tu .litertlm. Si la descarga se corta, sigue donde iba. */
-class GestorModelo(ctx: Context, private val alcance: CoroutineScope) {
+class GestorModelo(ctx: Context, private val alcance: CoroutineScope, private val alLlegar: (File) -> Unit = {}) {
 
     data class Progreso(val titulo: String, val fraccion: Float, val detalle: String, val terminado: Boolean = false, val error: Boolean = false)
 
@@ -80,6 +80,7 @@ class GestorModelo(ctx: Context, private val alcance: CoroutineScope) {
                 File(carpeta, nombre).delete()
                 check(parcial.renameTo(File(carpeta, nombre))) { "No se pudo guardar el modelo." }
                 refrescar()
+                alLlegar(File(carpeta, nombre))
                 _progreso.value = Progreso("Modelo listo", 1f, nombre, terminado = true)
             } catch (e: Exception) {
                 _progreso.value = Progreso("La descarga falló", 0f, e.message ?: "Revisa la conexión y toca Descargar: sigue donde iba.", terminado = true, error = true)
@@ -112,6 +113,7 @@ class GestorModelo(ctx: Context, private val alcance: CoroutineScope) {
             destino.delete()
             check(parcial.renameTo(destino)) { "No se pudo guardar el modelo." }
             refrescar()
+            alLlegar(destino)
             _progreso.value = Progreso("Modelo importado", 1f, nombre, terminado = true)
             destino
         } catch (e: Exception) {

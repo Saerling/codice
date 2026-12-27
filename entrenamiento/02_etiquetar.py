@@ -96,7 +96,7 @@ def main():
                     "continuidad",
                     canon="\n".join(f"- [F:{h['entidad']}] {h['texto']} ({h['codigo']})" for h in relevantes[-12:]),
                     reglas="(sin reglas)",
-                    id=cod,
+                    id=cod, escena=texto,
                     nuevos="\n".join(f"- [F:{h['entidad']}] {h['texto']} — «{h['cita']}»" for h in nuevos),
                 )
                 r3 = extraer_json(maestro(p3))

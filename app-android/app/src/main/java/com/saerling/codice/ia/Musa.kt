@@ -1,7 +1,9 @@
 package com.saerling.codice.ia
 
 import com.saerling.codice.datos.Aviso
+import com.saerling.codice.datos.Capitulo
 import com.saerling.codice.datos.Entidad
+import com.saerling.codice.datos.Escena
 import com.saerling.codice.datos.EstadoEscena
 import com.saerling.codice.datos.EstadoHecho
 import com.saerling.codice.datos.Evento
@@ -10,6 +12,8 @@ import com.saerling.codice.datos.Proyecto
 import com.saerling.codice.datos.Repositorio
 import com.saerling.codice.datos.TipoAviso
 import com.saerling.codice.datos.TipoEntidad
+import com.saerling.codice.datos.VINCULOS_AL_REVES
+import com.saerling.codice.datos.vinculoConSentido
 import com.saerling.codice.formato.FichaImportada
 import com.saerling.codice.formato.MundoImportado
 import com.saerling.codice.formato.Organizador
@@ -145,25 +149,30 @@ class Musa(
         }
         if (nuevosHechos.isNotEmpty()) repo.actualizar { it.copy(hechos = it.hechos + nuevosHechos) }
 
-        // 3) Continuidad contra el canon y las reglas.
+        // 3) Continuidad contra el canon y las reglas. El canon son los hechos confirmados y lo que dicen las fichas;
+        // la Musa los compara con el texto mismo, no solo con los hechos que alcanzó a sacar de él.
         val idsMencionadas = mencionadas.map { it.id }.toSet()
         val canon = p.hechos.filter {
             it.entidadId in idsMencionadas && it.escenaId != escenaId &&
                 (it.estado == EstadoHecho.CONFIRMADO || it.estado == EstadoHecho.INTENCIONAL)
         }
         val sistemas = p.entidades.filter { it.tipo == TipoEntidad.SISTEMA && !it.propuesta }
+        val deFichas = mencionadas.flatMap { e -> datos(e).map { "- [F:${e.nombre}] $it (ficha)" } }
         var avisos = 0
-        if (nuevosHechos.isNotEmpty() && (canon.isNotEmpty() || sistemas.isNotEmpty())) {
-            val cont = pedirJson(
+        if (canon.isNotEmpty() || deFichas.isNotEmpty() || sistemas.isNotEmpty()) {
+            val textoCanon = (canon.map { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} (${if (h.escenaId.isBlank()) "ficha" else p.codigo(h.escenaId)})" } + deFichas)
+            val leidas = porPartes(codigo, partes) { parte -> pedirJson(
                 "continuidad",
                 mapOf(
-                    "canon" to canon.joinToString("\n") { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} (${if (h.escenaId.isBlank()) "ficha" else p.codigo(h.escenaId)})" },
+                    "canon" to recortarLineas(textoCanon, 5000).ifBlank { "(sin hechos confirmados)" },
                     "reglas" to reglas(sistemas),
                     "id" to codigo,
-                    "nuevos" to nuevosHechos.joinToString("\n") { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} — «${h.cita}»" },
+                    "escena" to parte,
+                    "nuevos" to nuevosHechos.filter { partes.size == 1 || it.cita.isBlank() || it.cita in parte }
+                        .joinToString("\n") { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} — «${h.cita}»" }.ifBlank { "(ninguno)" },
                 ),
-            )
-            val lista = cont?.objetos("avisos").orEmpty().mapNotNull { a ->
+            ) }
+            val lista = leidas.flatMap { it.objetos("avisos") }.mapNotNull { a ->
                 val tipo = when (Texto.normalizar(a.texto("veredicto"))) {
                     "contradiccion" -> TipoAviso.CONTRADICCION
                     "duda" -> TipoAviso.DUDA
@@ -173,7 +182,7 @@ class Musa(
                 val msg = a.texto("mensaje").trim()
                 if (msg.isBlank() || p.avisos.any { it.escenaId == escenaId && Texto.normalizar(it.mensaje) == Texto.normalizar(msg) }) null
                 else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), a.textos("citas"), a.texto("hecho"), creado = System.currentTimeMillis())
-            }
+            }.distinctBy { Texto.normalizar(it.mensaje) }
             avisos = lista.size
             if (lista.isNotEmpty()) repo.actualizar { it.copy(avisos = it.avisos + lista) }
         }
@@ -323,26 +332,23 @@ class Musa(
     fun limpiarChat() = _chat.update { emptyList() }
 
     private suspend fun responder(pregunta: String): MensajeChat {
-        val rec = RecuperadorPalabras().apply {
-            indexar(
-                p.escenasOrdenadas().flatMap { (cod, _, e) ->
-                    Texto.parrafos(repo.texto(e.id)).mapIndexed { i, (_, t) -> Fragmento("$cod ¶${i + 1}", t) }
-                },
-            )
-        }
-        val pasajes = rec.buscar(pregunta, 8).joinToString("\n") { (f, _) -> "[${f.id}] ${f.texto}" }
-        val ents = (entidadesEn(pregunta) + entidadesEn(pasajes)).distinctBy { it.id }.take(6)
-        val historial = _chat.value.dropLast(1).takeLast(6).joinToString("\n") { m -> (if (m.deAutor) "Autor: " else "Musa: ") + Texto.recortar(m.texto, 300) }
+        // «¿Y qué esconde?» solo se entiende con la pregunta de antes.
+        val previa = if (pregunta.length < 60) _chat.value.dropLast(1).lastOrNull { it.deAutor }?.texto.orEmpty() else ""
+        val pasajes = pasajesPara(pregunta, previa)
+        val ents = (entidadesEn(pregunta) + entidadesEn(previa) + entidadesEn(pasajes)).distinctBy { it.id }.take(8)
+        val otras = p.entidades.filter { !it.propuesta && it.tipo != TipoEntidad.DOCUMENTO && it !in ents }
+            .joinToString("; ") { "${it.nombre} (${it.tipo.etiqueta})" }
+        val historial = _chat.value.dropLast(1).takeLast(6).joinToString("\n") { m -> (if (m.deAutor) "Autor: " else "Musa: ") + Texto.recortar(m.texto, 600) }
         val taller = p.ajustes.modoTaller
         val prompt = prompts.llenar(
             "preguntar",
             mapOf(
                 "proyecto" to contextoProyecto(),
-                "fichas" to fichas(ents),
+                "fichas" to fichas(ents) + if (otras.isBlank()) "" else "\nOtras fichas del autor: ${Texto.recortar(otras, 800)}",
                 "pasajes" to pasajes.ifBlank { "(no encontré pasajes relacionados)" },
                 "historial" to historial,
                 "pregunta" to pregunta,
-                "modo" to if (taller) "Modo Taller: puedes proponer ideas, nombres o alternativas, marcadas como sugerencias."
+                "modo" to if (taller) "Modo Taller: puedes proponer ideas, nombres o alternativas, y corregir el texto que el autor te pase. Son sugerencias: el autor decide. Que nazcan de lo que ya pasó en su historia, con nombres y detalles suyos, no ideas que sirvan para cualquier libro."
                 else "Modo Lector: no propongas texto para el libro.",
             ),
         )
@@ -355,6 +361,74 @@ class Musa(
         } else {
             MensajeChat(false, salida.trim(), herramientas = registro, fuentes = fuentes)
         }
+    }
+
+    /**
+     * Lo que la Musa lee del libro para contestar:
+     *  - los capítulos que la pregunta nombra («el capítulo 2», «este capítulo», su título), enteros;
+     *  - si pregunta por la historia en general, el recorrido de todos los capítulos y el último entero;
+     *  - si no, los párrafos que hablan de eso, con el de antes y el de después para que se entiendan.
+     */
+    private fun pasajesPara(pregunta: String, previa: String): String {
+        val tope = (p.ajustes.maxTokens * 3 - 8000).coerceIn(4000, 9000)
+        val escenas = p.escenasDe(p.historia?.id.orEmpty()).map { it to repo.texto(it.third.id) }.filter { it.second.isNotBlank() }
+        if (escenas.isEmpty()) return ""
+        fun entera(x: Pair<Triple<String, Capitulo, Escena>, String>, max: Int): String =
+            "[${x.first.first}] (${x.first.second.titulo})\n" + if (x.second.length <= max) x.second else {
+                // De un capítulo que no cabe, el comienzo y el final.
+                x.second.take(max / 2).substringBeforeLast('\n') + "\n[…]\n" + x.second.takeLast(max / 2).substringAfter('\n')
+            }
+        val norm = Texto.normalizar(pregunta)
+        val pedidos = capitulosPedidos(norm)
+        if (pedidos.isNotEmpty()) {
+            val suyas = escenas.filter { it.first.second.id in pedidos }
+            if (suyas.isNotEmpty()) return suyas.joinToString("\n\n") { entera(it, tope / suyas.size) }
+        }
+        if (GENERAL.containsMatchIn(norm)) {
+            if (escenas.sumOf { it.second.length } <= tope) return escenas.joinToString("\n\n") { entera(it, tope) }
+            val ultima = escenas.last()
+            val resto = escenas.dropLast(1)
+            val cada = (tope / 2 / resto.size).coerceIn(120, 900)
+            return recortarLineas(resto.map { (t, texto) -> "[${t.first}] (${t.second.titulo}) " + t.third.sinopsis.ifBlank { Texto.recortar(texto.replace('\n', ' '), cada) } }, tope / 2) +
+                "\n\n" + entera(ultima, tope / 2)
+        }
+        val parrafos = escenas.flatMap { (t, texto) -> Texto.parrafos(texto).mapIndexed { i, (_, x) -> Fragmento("${t.first} ¶${i + 1}", x) } }
+        val rec = RecuperadorPalabras().apply { indexar(parrafos) }
+        val donde = parrafos.withIndex().associate { it.value.id to it.index }
+        val elegidos = sortedSetOf<Int>()
+        var largo = 0
+        for ((f, _) in rec.buscar("$previa $pregunta", 8)) {
+            val i = donde[f.id] ?: continue
+            for (j in listOf(i, i - 1, i + 1)) {
+                val x = parrafos.getOrNull(j) ?: continue
+                if (x.id.substringBefore(' ') != f.id.substringBefore(' ') || j in elegidos || largo + x.texto.length > tope * 2 / 3) continue
+                elegidos.add(j); largo += x.texto.length
+            }
+        }
+        return elegidos.joinToString("\n") { "[${parrafos[it].id}] ${parrafos[it].texto}" }
+    }
+
+    /** Los capítulos que nombra una pregunta: por número, por «este» o «el último», o por su título. */
+    private fun capitulosPedidos(norm: String): Set<String> {
+        val caps = p.capitulosDe(p.historia?.id.orEmpty())
+        if (caps.isEmpty()) return emptySet()
+        val res = LinkedHashSet<String>()
+        fun poner(n: Int) { (caps.firstOrNull { Regex("capitulo $n\\b").containsMatchIn(Texto.normalizar(it.titulo)) } ?: caps.getOrNull(n - 1))?.let { res.add(it.id) } }
+        Regex("\\bcap(?:itulos?|s?\\.)? *(\\d+(?:(?:, *| y | a | al )\\d+)*)").findAll(norm).forEach { m ->
+            val ns = Regex("\\d+").findAll(m.groupValues[1]).map { it.value.toIntOrNull() ?: 0 }.toList()
+            if (ns.size == 2 && Regex(" al? ").containsMatchIn(m.groupValues[1]) && ns[1] - ns[0] in 1..20) (ns[0]..ns[1]).forEach(::poner) else ns.forEach(::poner)
+        }
+        NUMEROS.forEachIndexed { i, (cardinal, ordinal) ->
+            if (Regex("\\bcapitulo $cardinal\\b|\\b$ordinal capitulo\\b").containsMatchIn(norm)) poner(i + 1)
+        }
+        if (Regex("\\b(este|ese) capitulo\\b|\\besta escena\\b|\\bcapitulo actual\\b").containsMatchIn(norm)) p.capituloDe(p.ultimaEscenaId)?.let { res.add(it.id) }
+        if (Regex("\\bultimo capitulo\\b").containsMatchIn(norm)) caps.lastOrNull { c -> c.escenas.any { it.palabras > 0 } }?.let { res.add(it.id) }
+        // Un título solo cuenta si va detrás de «capítulo» o entre comillas: «el pozo» también es una palabra cualquiera.
+        caps.forEach { c ->
+            val t = Texto.normalizar(c.titulo).trim()
+            if (t.length > 2 && Regex("(capitulo|escena)( de| llamado)? *[«\"“]?${Regex.escape(t)}(\\b|$)|[«\"“]${Regex.escape(t)}[»\"”]").containsMatchIn(norm)) res.add(c.id)
+        }
+        return res
     }
 
     /** Bucle de herramientas: el modelo puede pedir hasta 3 antes de responder. */
@@ -434,10 +508,33 @@ class Musa(
     private fun fichas(entidades: List<Entidad>): String = entidades.joinToString("\n") { e ->
         val hechos = p.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }
             .joinToString("; ") { it.texto }
-        "[F:${e.nombre}] (${e.tipo.etiqueta}) ${e.descripcion}" +
+        val datos = datos(e).joinToString("; ")
+        "[F:${e.nombre}] (${e.tipo.etiqueta}) ${Texto.recortar(e.descripcion, 900)}" +
+            (if (e.alias.isNotEmpty()) " También: ${e.alias.joinToString()}." else "") +
+            (if (datos.isNotBlank()) " Datos: $datos." else "") +
             (if (e.reglas.isNotEmpty()) " Reglas: " + e.reglas.joinToString(" ") else "") +
             (if (hechos.isNotBlank()) " Hechos: $hechos" else "")
     }.ifBlank { "(sin fichas relacionadas)" }
+
+    /** Lo que la ficha dice en sus campos: edad, ojos, estatura, con quién se relaciona… */
+    private fun datos(e: Entidad): List<String> = buildList {
+        if (e.rol.isNotBlank()) add("Rol: ${e.rol}")
+        if (e.estatura > 0) add("Estatura: ${e.estatura.toInt()} cm")
+        e.secciones.filter { it.titulo != "Frases" }.flatMap { it.campos }.filter { it.valor.isNotBlank() }
+            .forEach { add((if (it.etiqueta.isBlank()) "" else "${it.etiqueta}: ") + Texto.recortar(it.valor.replace('\n', ' ').trim(), 240)) }
+        p.entidad(e.padreId)?.let { add("Está en: ${it.nombre}") }
+        p.entidad(e.duenoId)?.let { add("Lo tiene: ${it.nombre}") }
+        p.relaciones.forEach { r ->
+            val otra = p.entidad(if (r.a == e.id) r.b else if (r.b == e.id) r.a else return@forEach) ?: return@forEach
+            add(if (r.a == e.id || !vinculoConSentido(r.tipo)) "${r.tipo} → ${otra.nombre}" else VINCULOS_AL_REVES[r.tipo]?.let { "$it → ${otra.nombre}" } ?: "${otra.nombre}: ${r.tipo} → ${e.nombre}")
+        }
+    }
+
+    /** Las primeras líneas que caben en [max] letras. */
+    private fun recortarLineas(lineas: List<String>, max: Int): String {
+        var n = 0
+        return lineas.takeWhile { n += it.length + 1; n <= max }.joinToString("\n")
+    }
 
     private fun reglas(sistemas: List<Entidad>): String = sistemas.joinToString("\n") { s ->
         s.reglas.mapIndexed { i, r -> "[R:${s.nombre}#${i + 1}] $r" }.joinToString("\n").ifBlank { "[R:${s.nombre}] ${s.descripcion}" }
@@ -448,5 +545,14 @@ class Musa(
         val idx = orden.indexOf(escenaId)
         val previos = pr.eventos.filter { ev -> orden.indexOf(ev.escenaId) in 0 until idx }
         return previos.maxOfOrNull { it.orden } ?: 0.0
+    }
+
+    private companion object {
+        /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
+        val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
+        val NUMEROS = listOf(
+            "uno" to "primer", "dos" to "segundo", "tres" to "tercer", "cuatro" to "cuarto", "cinco" to "quinto",
+            "seis" to "sexto", "siete" to "septimo", "ocho" to "octavo", "nueve" to "noveno", "diez" to "decimo",
+        )
     }
 }

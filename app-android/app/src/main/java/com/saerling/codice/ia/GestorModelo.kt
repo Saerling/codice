@@ -20,7 +20,7 @@ import java.io.File
  *  - descargando Gemma 4 E2B de la comunidad LiteRT en Hugging Face, o
  *  - importando un .litertlm propio (por ejemplo, la Musa que entrenes).
  */
-class GestorModelo(private val ctx: Context, private val alcance: CoroutineScope) {
+class GestorModelo(private val ctx: Context, private val alcance: CoroutineScope, private val alLlegar: (File) -> Unit = {}) {
 
     data class Progreso(val titulo: String, val fraccion: Float, val detalle: String, val terminado: Boolean = false, val error: Boolean = false)
 
@@ -80,6 +80,7 @@ class GestorModelo(private val ctx: Context, private val alcance: CoroutineScope
                             origen.delete()
                         }
                         refrescar()
+                        alLlegar(destino)
                         _progreso.value = Progreso("Modelo listo", 1f, nombre, terminado = true)
                         return@launch
                     }
@@ -126,6 +127,7 @@ class GestorModelo(private val ctx: Context, private val alcance: CoroutineScope
                 }
             } ?: return@withContext null
             refrescar()
+            alLlegar(destino)
             _progreso.value = Progreso("Modelo importado", 1f, nombre, terminado = true)
             destino
         } catch (e: Exception) {

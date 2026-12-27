@@ -67,7 +67,8 @@ open class CodiceApp : Application() {
         almacen = Almacen(if (preferencias.actual.cifrado) runCatching { CifradorKeystore(::hayCifrados) }.getOrNull() else null) { llave }
         biblioteca = Biblioteca(filesDir, alcance, almacen)
         motor = MotorLocal(this)
-        modelos = GestorModelo(this, alcance)
+        // El modelo que acabas de bajar o importar es el que quieres usar.
+        modelos = GestorModelo(this, alcance) { f -> preferencias.cambiar { it.copy(modelo = f.name) } }
         musa = Musa({ biblioteca.repo }, motor, Prompts { nombre -> assets.open("prompts/$nombre").bufferedReader().use { it.readText() } })
         CopiaNube.limpiar(this)
         // Una copia que se cortó a medias se repite al abrir.
@@ -89,14 +90,31 @@ open class CodiceApp : Application() {
         } }
     }
 
-    /** Carga el modelo si hace falta. Devuelve false si no hay ningún .litertlm. */
+    /**
+     * Carga el modelo si hace falta: el que escogiste, y si ese no abre, otro de los que ya tienes.
+     * Devuelve false si no hay ningún .litertlm que sirva.
+     */
     suspend fun asegurarMotor(archivo: File? = null): Boolean {
-        if (archivo == null && motor.listo) return true
         modelos.refrescar()
-        val elegido = archivo ?: modelos.modelos.value.firstOrNull() ?: return false
+        val hay = modelos.modelos.value
+        val elegido = archivo ?: hay.firstOrNull { it.name == preferencias.actual.modelo } ?: hay.firstOrNull()
+        if (archivo == null && motor.listo && (elegido == null || (motor.estado.value as? EstadoMotor.Listo)?.archivo == elegido.name)) return true
+        if (elegido == null) return false
         val aj = repo.actual.ajustes
         motor.cargar(elegido, aj.gpu, aj.maxTokens)
-        return motor.estado.value is EstadoMotor.Listo
+        if (motor.estado.value is EstadoMotor.Listo) {
+            if (archivo != null) preferencias.cambiar { it.copy(modelo = archivo.name) }
+            return true
+        }
+        if (archivo != null) return false
+        for (otro in hay.filter { it.name != elegido.name }) {
+            motor.cargar(otro, aj.gpu, aj.maxTokens)
+            if (motor.estado.value !is EstadoMotor.Listo) continue
+            preferencias.cambiar { it.copy(modelo = otro.name) }
+            avisar("No pude abrir ${elegido.name.removeSuffix(".litertlm")}: uso ${otro.name.removeSuffix(".litertlm")}.")
+            return true
+        }
+        return false
     }
 
     /** Ejecuta una tarea de la Musa desde la interfaz, avisando si falta el modelo o algo falla. */

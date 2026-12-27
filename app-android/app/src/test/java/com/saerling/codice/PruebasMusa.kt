@@ -1,8 +1,13 @@
 package com.saerling.codice
 
+import com.saerling.codice.datos.CampoFicha
+import com.saerling.codice.datos.Entidad
 import com.saerling.codice.datos.EstadoHecho
+import com.saerling.codice.datos.Relacion
 import com.saerling.codice.datos.Repositorio
+import com.saerling.codice.datos.Seccion
 import com.saerling.codice.datos.TipoAviso
+import com.saerling.codice.datos.TipoEntidad
 import com.saerling.codice.ia.GeneradorTexto
 import com.saerling.codice.ia.Musa
 import com.saerling.codice.ia.Prompts
@@ -28,7 +33,7 @@ private class ModeloFalso : GeneradorTexto {
         return when {
             prompt.contains("Analiza la escena") -> """Aquí está: {"tarjeta":"Primer Círculo; el Núcleo responde solo.","resumen":"…","pov":"Kaelen","personajes":["Kaelen","Ilse"],"lugar":"El taller","eventos":[{"titulo":"Kaelen traza su primer Círculo","momento":"Año 6"}],"nuevas":[{"nombre":"Ilse","tipo":"personaje","descripcion":"maestra de runas con taller"},{"nombre":"Kaelen","tipo":"personaje","descripcion":"repetido"}]}"""
             prompt.contains("Extrae los hechos") -> """{"hechos":[{"entidad":"Kaelen","texto":"Lleva una década estudiando runas","cita":"Llevaba una década estudiando runas"},{"entidad":"Nadie","texto":"x","cita":""}]}"""
-            prompt.contains("Compara los hechos NUEVOS") -> """{"avisos":[{"veredicto":"duda","mensaje":"En E1.1 Kaelen tiene 6 años y aquí lleva una década con las runas.","pregunta":"¿Hablas de su vida anterior?","hecho":"Lleva una década estudiando runas","citas":["E1.1","E3.2"]}]}"""
+            prompt.contains("distinto del CANON") -> """{"avisos":[{"veredicto":"duda","mensaje":"En E1.1 Kaelen tiene 6 años y aquí lleva una década con las runas.","pregunta":"¿Hablas de su vida anterior?","hecho":"Lleva una década estudiando runas","citas":["E1.1","E3.2"]}]}"""
             prompt.contains("<resultado>") -> """{"respuesta":"300 km en 2 días a caballo es inverosímil; serían unos 5 a 9 días.","citas":[],"solo_en_fichas":[]}"""
             prompt.contains("<pregunta>") -> """{"herramienta":"viaje","km":300,"dias":2,"medio":"caballo"}"""
             else -> "{}"
@@ -78,7 +83,7 @@ class PruebasMusa {
         val aviso = p.avisos.single { it.tipo == TipoAviso.DUDA }
         assertTrue(p.eventos.any { it.titulo == "Kaelen traza su primer Círculo" && it.deMusa })
         // El prompt de continuidad llevó el canon de otra escena y las reglas de magia.
-        val cont = modelo.prompts.first { it.contains("Compara los hechos NUEVOS") }
+        val cont = modelo.prompts.first { it.contains("distinto del CANON") }
         assertTrue(cont.contains("Recuerda su vida anterior"))
         assertTrue(cont.contains("[R:Círculos#1]"))
         // "Sí, de su otra vida" -> el hecho pasa a intencional y el aviso se cierra.
@@ -94,6 +99,40 @@ class PruebasMusa {
         val resp = musa.chat.value.last()
         assertTrue(resp.texto.contains("inverosímil"))
         assertEquals(1, resp.herramientas.size)
+    }
+
+    /** Lo que la Musa llega a ver: sin esto, ningún modelo puede contestar bien. */
+    @Test fun laMusaVeLaFichaEnteraYLosCapitulosQueLePiden() = runBlocking {
+        val r = Repositorio(dir, alcance)
+        r.actualizar { p -> p.copy(
+            entidades = p.entidades.map { if (it.id == "kaelen") it.copy(rol = "Protagonista", estatura = 118.0, secciones = listOf(Seccion("Datos", listOf(CampoFicha("Ojos", "Grises"))))) else it } +
+                Entidad("ilse", "Ilse", TipoEntidad.PERSONAJE, "Maestra de runas."),
+            relaciones = listOf(Relacion("r1", "ilse", "kaelen", "Maestro de")),
+        ) }
+        val modelo = ModeloFalso()
+        val musa = Musa(r, modelo, prompts())
+        suspend fun ve(q: String): String { modelo.prompts.clear(); musa.preguntar(q); return modelo.prompts.first() }
+        ve("¿De qué color tiene los ojos Kaelen?").let {
+            assertTrue(it, "Ojos: Grises" in it && "Estatura: 118 cm" in it && "Rol: Protagonista" in it && "Discípulo de → Ilse" in it)
+        }
+        // El capítulo entero, no solo los párrafos que comparten palabras con la pregunta.
+        for (q in listOf("¿Qué pasa en el capítulo 2?", "resume el cap. 2", "¿Qué tal el segundo capítulo?", "¿Qué pasa en el capítulo «Lo que dicen en la aldea»?")) ve(q).let {
+            assertTrue(q, "[E2.1]" in it && "juntaban piedras" in it); assertTrue(q, "olía a hierro" !in it)
+        }
+        ve("¿Qué pasa en los capítulos 1 y 2?").let { assertTrue("contando las vigas" in it && "juntaban piedras" in it) }
+        ve("¿Cómo va este capítulo?").let { assertTrue("[E3.2]" in it && "hilo de luz azul" in it) }
+        // La historia en general: todo, si cabe; si no, el recorrido y el final.
+        ve("Resume la historia hasta ahora").let { assertTrue("contando las vigas" in it && "hilo de luz azul" in it) }
+        val relleno = (1..300).joinToString("\n") { "Relleno $it " + "palabra ".repeat(10) }
+        r.guardarTexto("e21", relleno)
+        ve("Resume la historia hasta ahora").let { assertTrue("${it.length}", it.length < 14_000); assertTrue("hilo de luz azul" in it && "[E1.1]" in it) }
+        ve("¿Qué pasa en el capítulo 2?").let { assertTrue("${it.length}", it.length < 14_000); assertTrue("Relleno 1 " in it && "Relleno 300 " in it) }
+        // Una pregunta corta sigue el hilo de la anterior.
+        musa.limpiarChat(); musa.preguntar("¿Quién es Ilse?")
+        ve("¿Y qué enseña?").let { assertTrue("[F:Ilse]" in it) }
+        // La revisión compara con la ficha y con el texto mismo.
+        modelo.prompts.clear(); musa.revisarEscena("e32")
+        modelo.prompts.first { "<canon>" in it }.let { assertTrue("Ojos: Grises (ficha)" in it && "hilo de luz azul" in it) }
     }
 
     @Test fun moverEscenaEntreCapitulos() {

@@ -142,7 +142,8 @@ def main():
             tipo = rnd.random()
             if tipo < 0.55:          # contradicción
                 nuevos = f"- [F:{h['entidad']}] {texto_mut} — «{cita_mut_final}»"
-                aviso = {"veredicto": "contradiccion",
+                en_escena = cita_mut_final
+                aviso = {"antes": h["texto"], "ahora": en_escena, "veredicto": "contradiccion",
                          "mensaje": rnd.choice(MENSAJES).format(a=cod_a, b=cod_b, h1=minus(h["texto"]), h2=minus(texto_mut)),
                          "pregunta": "", "hecho": texto_mut, "citas": [cod_a, cod_b]}
                 salida = {"avisos": [aviso]}
@@ -151,15 +152,17 @@ def main():
                 marco = marco.replace("{P}", rnd.choice(NOMBRES))
                 frase = f"{marco} {minus(cita_mut_final)}"
                 nuevos = f"- [F:{h['entidad']}] {texto_mut} (lo dice otro personaje) — «{frase}»"
-                aviso = {"veredicto": "duda",
+                en_escena = frase
+                aviso = {"antes": h["texto"], "ahora": en_escena, "veredicto": "duda",
                          "mensaje": f"En {cod_a} {minus(h['texto'])}; en {cod_b} se dice que {minus(texto_mut)}.",
                          "pregunta": "¿Es un rumor o una mentira a propósito, o hay que corregir uno de los dos?",
                          "hecho": texto_mut, "citas": [cod_a, cod_b]}
                 salida = {"avisos": [aviso]}
             else:                    # ok: se repite el mismo hecho
+                en_escena = h["cita"]
                 nuevos = f"- [F:{h['entidad']}] {h['texto']} — «{h['cita']}»"
                 salida = {"avisos": []}
-            prompt = llenar("continuidad", canon="\n".join(canon), reglas="(sin reglas)", id=cod_b, nuevos=nuevos)
+            prompt = llenar("continuidad", canon="\n".join(canon), reglas="(sin reglas)", id=cod_b, escena=en_escena, nuevos=nuevos)
             ejemplos.append(ejemplo(prompt, salida, "continuidad_sintetica", libro=libro))
 
     # Reglas de magia
@@ -175,12 +178,12 @@ def main():
         if veredicto == "ok":
             salida = {"avisos": []}
         elif veredicto == "contradiccion":
-            salida = {"avisos": [{"veredicto": "contradiccion", "mensaje": f"{hecho[0].upper() + hecho[1:]}, pero la regla {regla} de {nombre} dice: «{reglas[regla - 1]}»",
+            salida = {"avisos": [{"antes": reglas[regla - 1], "ahora": hecho[0].upper() + hecho[1:] + ".", "veredicto": "contradiccion", "mensaje": f"{hecho[0].upper() + hecho[1:]}, pero la regla {regla} de {nombre} dice: «{reglas[regla - 1]}»",
                                   "pregunta": "", "hecho": hecho[0].upper() + hecho[1:], "citas": [f"R:{nombre}#{regla}", cod]}]}
         else:
-            salida = {"avisos": [{"veredicto": "hueco", "mensaje": f"{hecho[0].upper() + hecho[1:]}: ninguna regla de {nombre} dice si eso es posible.",
+            salida = {"avisos": [{"antes": "", "ahora": hecho[0].upper() + hecho[1:] + ".", "veredicto": "hueco", "mensaje": f"{hecho[0].upper() + hecho[1:]}: ninguna regla de {nombre} dice si eso es posible.",
                                   "pregunta": "¿Quieres añadir una regla para este caso?", "hecho": hecho[0].upper() + hecho[1:], "citas": [cod]}]}
-        prompt = llenar("continuidad", canon=canon, reglas=reglas_txt, id=cod, nuevos=nuevos)
+        prompt = llenar("continuidad", canon=canon, reglas=reglas_txt, id=cod, escena=f"{hecho[0].upper() + hecho[1:]}.", nuevos=nuevos)
         ejemplos.append(ejemplo(prompt, salida, "reglas_magia"))
 
     n = escribir_jsonl(config.DATOS / "ej_continuidad.jsonl", ejemplos)
