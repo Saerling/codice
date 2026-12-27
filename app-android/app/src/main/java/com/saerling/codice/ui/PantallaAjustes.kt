@@ -132,7 +132,7 @@ fun PantallaAjustes(nav: Navegador) {
             Etiqueta(t("Datos y privacidad"), Modifier.padding(bottom = 4.dp))
             FilaIr(Iconos.sincronizar, t("Respaldos y sincronización"), if (prefs.carpetaSync.isNotBlank()) t("Sincronizando") else null) { nav.ir(Ruta.Respaldos) }
             FilaInterruptor(t("Cifrar mis textos"), t("AES-256, la clave no sale del teléfono"), Iconos.candado, prefs.cifrado) { a.cambiarCifrado(it) }
-            FilaIr(Iconos.deshacer, t("Ver la bienvenida otra vez")) { a.preferencias.cambiar { it.copy(bienvenidaVista = false) } }
+            FilaIr(Iconos.deshacer, t("Ver la bienvenida otra vez")) { a.preferencias.cambiar { it.copy(bienvenidaVista = false, bienvenidaRepetida = true) } }
         }
 
         TarjetaActualizaciones()

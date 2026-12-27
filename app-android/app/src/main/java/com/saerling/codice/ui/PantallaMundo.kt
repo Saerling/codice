@@ -346,6 +346,9 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
     val galeria = rememberElegirImagen { b -> e = e.copy(galeria = e.galeria + a.repo.guardarImagen(b)) }
     val hechos = pr.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }
     val personaje = e.tipo == TipoEntidad.PERSONAJE
+    // Recién creada: el cursor va al nombre y, si se sale sin poner nada, no queda.
+    val recien = remember(entidadId) { original.nombre == "Sin nombre" }
+    DisposableEffect(entidadId) { onDispose { if (recien && Ruta.Ficha(entidadId) !in nav.pila) { guardar(); repo.descartarSiVacia(entidadId) } } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,7 +374,7 @@ fun PantallaFicha(nav: Navegador, entidadId: String) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Campo(e.nombre, { e = e.copy(nombre = it, propuesta = false) }, t("Nombre"), Modifier.fillMaxWidth(), estilo = Tipo.subtitulo)
+                Campo(if (e.nombre == "Sin nombre") "" else e.nombre, { e = e.copy(nombre = it, propuesta = false) }, t("Nombre"), Modifier.fillMaxWidth(), estilo = Tipo.subtitulo, alEntrar = recien)
                 Spacer(Modifier.height(6.dp))
                 Campo(e.alias.joinToString(", "), { e = e.copy(alias = it.split(',').map { s -> s.trim() }.filter { s -> s.isNotBlank() }) }, t("Otros nombres, separados por comas"), Modifier.fillMaxWidth(), estilo = Tipo.pequeno)
                 if (e.propuesta) Row(Modifier.padding(top = 6.dp)) { Boton("Añadir al mundo", principal = true, pequeno = true) { e = e.copy(propuesta = false) } }

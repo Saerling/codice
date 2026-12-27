@@ -56,7 +56,7 @@ private fun dichoNuevo(pr: Proyecto): Dicho? {
     return when {
         pr.palabrasHoy() >= pr.ajustes.metaDiaria -> Dicho(t("Lo lograste"), t("meta de hoy cumplida"))
         avisos > 0 -> Dicho("$avisos", if (avisos == 1) t("aviso te dejó la Musa") else t("avisos te dejó la Musa"))
-        ultima != null -> Dicho(t(etiquetaEscena(pr.codigo(ultima.id))).substringBefore(" ·"), ultima.titulo)
+        ultima != null -> Dicho(t(etiquetaEscena(pr.codigo(ultima.id))).substringBefore(" ·"), tituloHoja(pr, ultima.id))
         else -> null
     }
 }

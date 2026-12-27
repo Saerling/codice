@@ -9,7 +9,7 @@ Respaldos con un toque y sincronización sin cuenta entre celular y tablet.	Resp
 Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu teléfono y nunca escribe tu historia.	Puedes cambiarlo cuando quieras en Ajustes. La IA de Códice corre en tu PC y nunca escribe tu historia.
 La Musa corre en tu teléfono y nunca escribe por ti	La Musa corre en tu PC y nunca escribe por ti
 Nada lee tu texto. Si cambias de idea, la Musa corre en tu teléfono y nunca escribe por ti.	Nada lee tu texto. Si cambias de idea, la Musa corre en tu PC y nunca escribe por ti.
-Lee tus escenas cuando el celular está cargando	Lee tus escenas con el PC enchufado y Códice abierto
+Lee tus escenas cuando el celular está cargando	Lee tus capítulos con el PC enchufado y Códice abierto
 La Musa corre en tu celular con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.	La Musa corre en tu PC con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.
 En el teléfono	En este PC
 Usa Wi-Fi: el archivo es grande. Se guarda en la carpeta privada de la app.	El archivo es grande. Si se corta, sigue donde iba. Se guarda en ~/.local/share/codice/modelos.
@@ -21,3 +21,32 @@ Pellizca para acercar y leer todos los vínculos, arrastra para mover y toca un 
 En tu Google Drive	En una carpeta de tu nube
 Una copia de todos tus proyectos en tu Drive, sin crear otra cuenta. Se abre el selector del teléfono: toca el menú de arriba a la izquierda, elige Drive y guarda. Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo: la protege tu cuenta de Google.	Una copia de todos tus proyectos en un solo archivo. Guárdala en una carpeta que ya suba a tu nube (la de Google Drive en Archivos, Nextcloud, Dropbox). Desde ahí se actualiza sola cuando escribes. Va sin cifrar, para que puedas abrirla en otro equipo.
 Elegir dónde en Drive	Elegir dónde
+# En el PC el capítulo es una sola hoja: no se habla de escenas.
+Toca un resultado para ir a ese punto de la escena.	Haz clic en un resultado para ir a ese punto del capítulo.
+Cambiado en 1 escena.	Cambiado en 1 capítulo.
+Cambiado en {} escenas.	Cambiado en {} capítulos.
+Volvió 1 escena a como estaba.	Volvió 1 capítulo a como estaba.
+Volvieron {} escenas a como estaban.	Volvieron {} capítulos a como estaban.
+1 vez en 1 escena	1 vez en 1 capítulo
+{} veces en 1 escena	{} veces en 1 capítulo
+{} veces en {} escenas	{} veces en {} capítulos
+Y {} más en esta escena.	Y {} más en este capítulo.
+Y en 1 escena más.	Y en 1 capítulo más.
+Y en {} escenas más.	Y en {} capítulos más.
+Cambia 1 vez en 1 escena. Antes se guarda una versión y puedes deshacerlo aquí mismo.	Cambia 1 vez en 1 capítulo. Antes se guarda una versión y puedes deshacerlo aquí mismo.
+Cambia {} veces en 1 escena. Antes se guarda una versión y puedes deshacerlo aquí mismo.	Cambia {} veces en 1 capítulo. Antes se guarda una versión y puedes deshacerlo aquí mismo.
+Cambia {} veces en {} escenas. Antes se guarda una versión de cada una y puedes deshacerlo aquí mismo.	Cambia {} veces en {} capítulos. Antes se guarda una versión de cada uno y puedes deshacerlo aquí mismo.
+Todavía no hay versiones de esta escena.	Todavía no hay versiones de este capítulo.
+Leer esta escena	Leer este capítulo
+Editar esta escena	Editar este capítulo
+Buscar en la escena	Buscar en el capítulo
+En esta escena	En este capítulo
+Sin avisos en esta escena.	Sin avisos en este capítulo.
+Diálogos de la escena	Diálogos del capítulo
+Esta escena ya no existe.	Este capítulo ya no existe.
+Esta historia todavía no tiene escenas.	Esta historia todavía no tiene capítulos.
+Sin hechos todavía. La Musa los extrae al revisar escenas.	Sin hechos todavía. La Musa los extrae al revisar capítulos.
+Sin eventos todavía. La Musa los arma al revisar escenas, o créalos tú con +.	Sin eventos todavía. La Musa los arma al revisar capítulos, o créalos tú con +.
+Ese trozo ya no está en la escena.	Ese trozo ya no está en el capítulo.
+Revisar ahora las escenas pendientes	Revisar ahora los capítulos pendientes
+¿Qué hago con esta escena?	¿Qué hago con este capítulo?

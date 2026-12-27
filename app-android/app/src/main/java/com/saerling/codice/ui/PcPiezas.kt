@@ -162,13 +162,16 @@ fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leadingIcon?.invoke()
-        Box(Modifier.weight(1f, fill = false)) { text() }
-        if (trailingIcon != null) { Spacer(Modifier.weight(1f)); trailingIcon() }
+        Box(Modifier.weight(1f, fill = trailingIcon != null)) { text() }
+        trailingIcon?.invoke()
     }
 }
 
 /** Una línea de menú. [atajo] es solo el letrero de la tecla. */
 class Opcion(val texto: String, val icono: ImageVector? = null, val atajo: String = "", val peligro: Boolean = false, val accion: () -> Unit)
+
+/** Las mismas opciones para el menú del celular, que marca lo peligroso con «!». */
+fun List<Opcion>.enPares(): List<Pair<String, () -> Unit>> = map { o -> ((if (o.peligro) "!" else "") + t(o.texto)) to o.accion }
 
 @Composable
 fun FilasDeMenu(opciones: List<Opcion>, alCerrar: () -> Unit) {

@@ -69,6 +69,8 @@ fun PantallaBiblioteca(nav: Navegador) {
     var respaldoDe by remember { mutableStateOf("") }
     var moverHistoria by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var renombrarHistoria by remember { mutableStateOf<String?>(null) }
+    var borrarHistoria by remember { mutableStateOf<String?>(null) }
+    var editar by remember { mutableStateOf<ResumenProyecto?>(null) }
     val crearRespaldo = rememberCrearArchivo("application/zip") { uri ->
         alcance.launch(Dispatchers.IO) {
             a.avisar(runCatching { (a.contentResolver.openOutputStream(uri) ?: error(t("no se pudo abrir el archivo"))).use { a.biblioteca.exportarRespaldo(respaldoDe, it) }; "Respaldo guardado." }.getOrElse { "No se pudo guardar el respaldo: ${it.message}" })
@@ -83,15 +85,21 @@ fun PantallaBiblioteca(nav: Navegador) {
     val portada = rememberElegirImagen { b -> a.repo.actualizar { it.copy(portada = a.repo.guardarImagen(b)) } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
-        Encabezado(t("Proyectos"), volver = { nav.atras() }, textoVolver = t("Escritorio")) {
+        Encabezado(t(if (ES_PC) "Mis novelas" else "Proyectos"), volver = { nav.atras() }, textoVolver = t("Escritorio")) {
             BotonIcono(Iconos.importar, t("Restaurar respaldo")) { restaurar() }
-            BotonIcono(Iconos.mas, t("Proyecto nuevo")) { nuevo = true }
+            BotonIcono(Iconos.mas, t(if (ES_PC) "Nueva novela" else "Proyecto nuevo")) { if (ES_PC) Pc.crear = "novela" else nuevo = true }
         }
         Text("Cada proyecto es un mundo. Dentro, la historia principal y sus AU comparten personajes, lugares y reglas.", style = Tipo.pequeno, color = p.tenue)
         Spacer(Modifier.height(12.dp))
         proyectos.forEach { r ->
             val abierto = r.id == a.repo.base.name
-            Row(
+            val opciones = buildList {
+                add(Opcion("Abrir", Iconos.libro) { a.biblioteca.abrir(r.id); nav.raiz(Ruta.Escritorio) })
+                if (ES_PC && !r.ilegible) add(Opcion("Título y portada", Iconos.pluma) { editar = r })
+                add(Opcion("Guardar respaldo (.codice)", Iconos.exportar) { respaldoDe = r.id; crearRespaldo("${r.titulo}.codice") })
+                add(Opcion("Eliminar", Iconos.basura, peligro = true) { borrar = r })
+            }
+            ConMenu({ opciones }) { Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta)
                     .clickable { a.biblioteca.abrir(r.id); nav.raiz(Ruta.Escritorio) }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -107,42 +115,39 @@ fun PantallaBiblioteca(nav: Navegador) {
                         if (r.ejemplo) Chip(t("ejemplo"))
                     }
                 }
-                MenuPuntos(listOf(
-                    t("Abrir") to { a.biblioteca.abrir(r.id); nav.raiz(Ruta.Escritorio) },
-                    t("Guardar respaldo (.codice)") to { respaldoDe = r.id; crearRespaldo("${r.titulo}.codice") },
-                    ("!" + t("Eliminar")) to { borrar = r },
-                ))
-            }
+                if (ES_PC) PuntosDe { opciones } else MenuPuntos(opciones.enPares())
+            } }
         }
 
         // Historias del proyecto abierto
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Etiqueta("${t("Historias de")} «${pr.titulo}»", Modifier.weight(1f))
-            Boton(t("Portada"), pequeno = true, icono = Iconos.imagen) { portada() }
+            Boton(t("Portada"), pequeno = true, icono = Iconos.imagen) { if (ES_PC) Pc.crear = "editar" else portada() }
         }
         Spacer(Modifier.height(6.dp))
         pr.historias.forEach { h ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(20.dp)).background(if (h.id == pr.historia?.id) p.tarjeta else Color.Transparent).clickable { a.repo.elegirHistoria(h.id); nav.raiz(Ruta.Manuscrito) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val opciones = buildList {
+                add(Opcion("Renombrar", Iconos.pluma) { renombrarHistoria = h.id })
+                add(Opcion(if (h.au) "Marcar como principal" else "Marcar como AU", if (h.au) Iconos.libro else Iconos.hilo) { a.repo.editarHistoria(h.id) { it.copy(au = !it.au) } })
+                if (proyectos.size > 1) {
+                    add(Opcion("Mover a otro proyecto", Iconos.mover) { moverHistoria = h.id to false })
+                    add(Opcion("Copiar a otro proyecto", Iconos.copiar) { moverHistoria = h.id to true })
+                }
+                if (pr.historias.size > 1) add(Opcion("Eliminar historia", Iconos.basura, peligro = true) { borrarHistoria = h.id })
+            }
+            ConMenu({ opciones }) { Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(20.dp)).background(if (h.id == pr.historia?.id) p.tarjeta else Color.Transparent).clickable { a.repo.elegirHistoria(h.id); nav.raiz(Ruta.Manuscrito) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (h.au) Iconos.hilo else Iconos.libro, null, tint = p.acento, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(h.titulo, style = Tipo.fuerte, color = p.texto)
                     Text((if (h.au) "AU · " else "${t("Principal")} · ") + "${miles(pr.palabrasDe(h.id))} ${t("palabras")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 }
-                MenuPuntos(buildList {
-                    add(t("Renombrar") to { renombrarHistoria = h.id })
-                    add((if (h.au) t("Marcar como principal") else t("Marcar como AU")) to { a.repo.editarHistoria(h.id) { it.copy(au = !it.au) } })
-                    if (proyectos.size > 1) {
-                        add(t("Mover a otro proyecto") to { moverHistoria = h.id to false })
-                        add(t("Copiar a otro proyecto") to { moverHistoria = h.id to true })
-                    }
-                    if (pr.historias.size > 1) add(("!" + t("Eliminar historia")) to { a.repo.eliminarHistoria(h.id); a.avisarYa("Historia en la papelera (30 días).") })
-                })
-            }
+                if (ES_PC) PuntosDe { opciones } else MenuPuntos(opciones.enPares())
+            } }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Boton(t("Nuevo AU"), icono = Iconos.mas, pequeno = true) { a.repo.nuevaHistoria(t("AU nuevo"), true); nav.raiz(Ruta.Manuscrito) }
+            Boton(t("Nuevo AU"), icono = Iconos.mas, pequeno = true) { if (ES_PC) Pc.crear = "historia" else { a.repo.nuevaHistoria(t("AU nuevo"), true); nav.raiz(Ruta.Manuscrito) } }
             Boton(t("Respaldos y sincronización"), icono = Iconos.sincronizar, pequeno = true) { nav.ir(Ruta.Respaldos) }
         }
 
@@ -171,8 +176,17 @@ fun PantallaBiblioteca(nav: Navegador) {
     }
     borrar?.let { r ->
         DialogoConfirmar(t("¿Eliminar «{}»?").replace("{}", r.titulo), t("El proyecto va a la papelera. Puedes recuperarlo durante 30 días; después se borra para siempre."), t("Eliminar"), { borrar = null }) {
-            a.biblioteca.eliminar(r.id)
-            a.avisarYa("Proyecto en la papelera.")
+            eliminarNovela(a, r)
+        }
+    }
+    editar?.let { DialogoNovela(it) { editar = null } }
+    borrarHistoria?.let { hid ->
+        val h = pr.historias.firstOrNull { it.id == hid }
+        val caps = pr.capitulosDe(hid).size
+        DialogoConfirmar(t("¿Eliminar «{}»?").replace("{}", h?.titulo.orEmpty()), (if (caps == 1) t("Va a la papelera con su capítulo. Puedes recuperarla durante 30 días.") else t("Va a la papelera con sus {} capítulos. Puedes recuperarla durante 30 días.").replace("{}", "$caps")), t("Eliminar"), { borrarHistoria = null }) {
+            val repo = a.repo
+            val antes = repo.actual.historiaActual
+            repo.eliminarHistoria(hid)?.let { el -> if (ES_PC) avisarConBoton(a, t("Historia eliminada")) { repo.restaurar(el); repo.elegirHistoria(antes) } else a.avisarYa("Historia en la papelera (30 días).") }
         }
     }
     moverHistoria?.let { (hid, copiar) ->
@@ -195,6 +209,7 @@ fun PantallaBiblioteca(nav: Navegador) {
 @Composable
 private fun PortadaMini(r: ResumenProyecto) {
     val p = nord
+    if (ES_PC && !r.ilegible) { Libro(r, 50.dp, 70.dp, inicial = true); return }
     Box(Modifier.size(width = 52.dp, height = 72.dp).clip(RoundedCornerShape(12.dp))) {
         if (r.portada != null) ImagenArchivo(r.portada, Modifier.fillMaxSize(), lado = 200)
         else {
@@ -214,26 +229,29 @@ fun PantallaPapelera(nav: Navegador) {
     val p = nord
     val pr by a.repo.proyecto.collectAsState()
     var vaciar by remember { mutableStateOf(false) }
+    var borrar by remember { mutableStateOf<com.saerling.codice.datos.ElementoPapelera?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado(t("Papelera"), volver = { nav.atras() }) {
-            if (pr.papelera.isNotEmpty()) Boton(t("Vaciar"), pequeno = true) { vaciar = true }
+            if (pr.enPapelera.isNotEmpty()) Boton(t("Vaciar"), pequeno = true) { vaciar = true }
         }
         Text("Lo borrado se guarda 30 días. Recupéralo con un toque.", style = Tipo.pequeno, color = p.tenue)
         Spacer(Modifier.height(10.dp))
-        if (pr.papelera.isEmpty()) Vacio("La papelera está vacía.")
-        pr.papelera.sortedByDescending { it.borrado }.forEach { el ->
+        if (pr.enPapelera.isEmpty()) Vacio("La papelera está vacía.")
+        pr.enPapelera.sortedByDescending { it.borrado }.forEach { el ->
             val dias = 30 - ((System.currentTimeMillis() - el.borrado) / 86_400_000L).toInt()
-            val tipo = mapOf("escena" to "Escena", "capitulo" to "Capítulo", "historia" to "Historia", "entidad" to "Ficha", "evento" to "Evento")[el.tipo] ?: el.tipo
+            val tipo = mapOf("escena" to (if (ES_PC) "Parte de un capítulo" else "Escena"), "capitulo" to "Capítulo", "historia" to "Historia", "entidad" to "Ficha", "evento" to "Evento")[el.tipo] ?: el.tipo
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.tarjeta).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     TextoPropio(el.titulo, style = Tipo.fuerte, color = p.texto)
-                    Text("${t(tipo)} · ${t("se borra en {} días").replace("{}", "$dias")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    Text("${t(tipo)} · ${(if (dias == 1) t("se borra en 1 día") else t("se borra en {} días").replace("{}", "$dias"))}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 }
                 Boton(t("Recuperar"), pequeno = true, principal = true, icono = Iconos.deshacer) { a.repo.restaurar(el.id) }
-                Icon(Iconos.basura, t("Borrar para siempre"), tint = p.rojo, modifier = Modifier.size(30.dp).clip(CircleShape).clickable { a.repo.eliminarDefinitivo(el.id) }.padding(6.dp))
+                Spacer(Modifier.width(if (ES_PC) 12.dp else 0.dp))
+                Pista("Borrar para siempre") { Icon(Iconos.basura, t("Borrar para siempre"), tint = p.rojo, modifier = Modifier.size(30.dp).clip(CircleShape).clickable { borrar = el }.padding(6.dp)) }
             }
         }
     }
+    borrar?.let { el -> DialogoConfirmar(t("¿Borrar «{}» para siempre?").replace("{}", el.titulo), t("No se puede deshacer."), t("Borrar"), { borrar = null }) { a.repo.eliminarDefinitivo(el.id) } }
     if (vaciar) DialogoConfirmar(t("¿Vaciar la papelera?"), t("Todo lo que hay aquí se borra para siempre."), t("Vaciar"), { vaciar = false }) { a.repo.vaciarPapelera() }
 }
 
@@ -252,7 +270,7 @@ fun PantallaVersiones(nav: Navegador, escenaId: String) {
     var nota by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 60.dp)) {
         Encabezado(t("Versiones"), volver = { nav.atras() })
-        TextoPropio(pr.escena(escenaId)?.titulo.orEmpty(), style = Tipo.pequeno, color = p.tenue)
+        TextoPropio(tituloHoja(pr, escenaId), style = Tipo.pequeno, color = p.tenue)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Campo(nota, { nota = it }, t("Nota (antes de reescribir el final…)"), Modifier.weight(1f))
@@ -460,6 +478,8 @@ private fun TarjetaNube() {
 // Bienvenida
 // =====================================================================
 
+private fun terminar(a: com.saerling.codice.CodiceApp) = a.preferencias.cambiar { it.copy(bienvenidaVista = true, bienvenidaRepetida = false) }
+
 @Composable
 fun PantallaBienvenida() {
     val a = app()
@@ -470,7 +490,16 @@ fun PantallaBienvenida() {
     var paso by remember { mutableStateOf(0) }
     var titulo by remember { mutableStateOf("") }
     var nivel by remember { mutableStateOf(if (pr.ajustes.iaApagada) 0 else if (pr.ajustes.modoTaller) 2 else 1) }
-    fun terminar() = a.preferencias.cambiar { it.copy(bienvenidaVista = true) }
+    // Si la abriste otra vez desde Ajustes, ya hay cosas tuyas: no se borra ningún proyecto y se puede cerrar.
+    val repetida = prefs.bienvenidaRepetida
+    fun empezar(nombre: String) {
+        val viejo = a.repo.base.name
+        val ejemplo = a.repo.actual.ejemplo && !repetida
+        a.biblioteca.crear(nombre)
+        if (ejemplo) a.biblioteca.eliminar(viejo)
+    }
+    androidx.activity.compose.BackHandler(enabled = paso > 0 || repetida) { if (paso > 0) paso-- else terminar(a) }
+    fun terminar() = terminar(a)
     fun aplicarIa() = a.repo.ajustes { it.copy(iaApagada = nivel == 0, modoTaller = nivel == 2) }
     val restaurar = rememberAbrirArchivo { uri ->
         alcance.launch(Dispatchers.IO) {
@@ -482,10 +511,7 @@ fun PantallaBienvenida() {
     }
     val importar = rememberAbrirArchivos { uris ->
         alcance.launch {
-            val ejemplo = a.repo.actual.ejemplo
-            val viejo = a.repo.base.name
-            a.biblioteca.crear(titulo.ifBlank { nombreDe(a, uris.first()).substringBeforeLast('.') })
-            if (ejemplo) a.biblioteca.eliminar(viejo)
+            empezar(titulo.ifBlank { nombreDe(a, uris.first()).substringBeforeLast('.') })
             val hid = a.repo.actual.historia?.id.orEmpty()
             a.repo.actual.capitulos.firstOrNull()?.let { a.repo.eliminarCapitulo(it.id); a.repo.vaciarPapelera() }
             aplicarIa()
@@ -493,6 +519,8 @@ fun PantallaBienvenida() {
             terminar()
         }
     }
+
+    fun nuevo() { empezar(titulo.trim().ifBlank { t("Mi historia") }); aplicarIa(); terminar() }
 
     val idiomas: @Composable (Modifier) -> Unit = { m ->
         Row(m, horizontalArrangement = Arrangement.End) {
@@ -507,8 +535,9 @@ fun PantallaBienvenida() {
     // En tablet y PC la columna no se estira: queda centrada, con los idiomas en la esquina de la ventana.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val ancha = maxWidth >= 600.dp
-        val alto = maxHeight
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = alto), contentAlignment = if (ancha) Alignment.Center else Alignment.TopCenter) {
+        // En el PC el botón que sigue va fijo abajo: en una ventana baja nunca queda fuera.
+        val alto = if (ES_PC) maxHeight - 96.dp else maxHeight
+        Box(Modifier.fillMaxWidth().height(alto).verticalScroll(rememberScrollState()).heightIn(min = alto), contentAlignment = if (ancha) Alignment.Center else Alignment.TopCenter) {
             if (ancha) idiomas(Modifier.align(Alignment.TopEnd).padding(horizontal = 26.dp, vertical = 20.dp))
             Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 26.dp, vertical = if (ancha) 64.dp else 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!ancha) { idiomas(Modifier.fillMaxWidth()); Spacer(Modifier.height(30.dp)) }
@@ -529,7 +558,7 @@ fun PantallaBienvenida() {
                             }
                         }
                         Spacer(Modifier.height(20.dp))
-                        Boton("Empezar", Modifier.fillMaxWidth(), principal = true) { paso = 1 }
+                        if (!ES_PC) Boton("Empezar", Modifier.fillMaxWidth(), principal = true) { paso = 1 }
                     }
                     1 -> {
                         Text("¿Quieres ayuda de IA?", style = Tipo.titulo, color = p.texto)
@@ -546,27 +575,21 @@ fun PantallaBienvenida() {
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { aplicarIa(); paso = 2 }
+                        if (!ES_PC) Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { aplicarIa(); paso = 2 }
                     }
                     2 -> {
                         Text("Elige cómo se ve", style = Tipo.titulo, color = p.texto)
                         Spacer(Modifier.height(12.dp))
                         SelectorTema(prefs.tema) { c -> a.preferencias.cambiar { it.copy(tema = c) } }
                         Spacer(Modifier.height(16.dp))
-                        Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { paso = 3 }
+                        if (!ES_PC) Boton("Seguir", Modifier.fillMaxWidth(), principal = true) { paso = 3 }
                     }
                     else -> {
                         Text("¿Cómo empiezas?", style = Tipo.titulo, color = p.texto)
                         Spacer(Modifier.height(10.dp))
-                        Campo(titulo, { titulo = it }, t("Título de tu historia"), Modifier.fillMaxWidth())
+                        Campo(titulo, { titulo = it }, t("Título de tu historia"), Modifier.fillMaxWidth(), alEntrar = ES_PC, alEnter = if (ES_PC) ({ nuevo() }) else null)
                         Spacer(Modifier.height(8.dp))
-                        Boton("Proyecto nuevo", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) {
-                            val ejemplo = a.repo.actual.ejemplo
-                            val viejo = a.repo.base.name
-                            a.biblioteca.crear(titulo.ifBlank { t("Mi historia") })
-                            if (ejemplo) a.biblioteca.eliminar(viejo)
-                            aplicarIa(); terminar()
-                        }
+                        Boton("Proyecto nuevo", Modifier.fillMaxWidth(), principal = true, icono = Iconos.mas) { nuevo() }
                         Spacer(Modifier.height(8.dp))
                         Boton("Importar mis capítulos (Word, AO3, Markdown…)", Modifier.fillMaxWidth(), icono = Iconos.importar) { importar() }
                         Spacer(Modifier.height(8.dp))
@@ -576,6 +599,16 @@ fun PantallaBienvenida() {
                         else Boton("${t("Seguir con")} «${pr.titulo}»", Modifier.fillMaxWidth(), icono = Iconos.libro) { terminar() }
                     }
                 }
+            }
+        }
+        if (ES_PC) {
+            Row(Modifier.align(Alignment.TopStart).padding(20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (paso > 0) BotonIcono(Iconos.atras, t("Volver")) { paso-- }
+                if (repetida) BotonIcono(Iconos.cerrar, t("Cerrar")) { terminar() }
+            }
+            if (paso < 3) Boton(if (paso == 0) "Empezar" else "Seguir", Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).width(608.dp), principal = true) {
+                if (paso == 1) aplicarIa()
+                paso++
             }
         }
     }

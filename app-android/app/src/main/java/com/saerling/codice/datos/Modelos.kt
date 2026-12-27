@@ -253,7 +253,10 @@ data class Reto(
 }
 
 /** Algo borrado que se puede recuperar durante 30 días. */
-data class ElementoPapelera(val id: String, val tipo: String, val titulo: String, val datos: Map<String, Any?>, val borrado: Long)
+data class ElementoPapelera(val id: String, val tipo: String, val titulo: String, val datos: Map<String, Any?>, val borrado: Long) {
+    /** Solo le dice a la sincronización que esa parte ya no va: su texto está en el manuscrito y no hay nada que recuperar. */
+    val rastro: Boolean get() = datos["rastro"] == true
+}
 
 data class Ajustes(
     val metaDiaria: Int = 750,
@@ -313,12 +316,18 @@ data class Proyecto(
     val ultimaEscenaId: String = "",
     val historiaActual: String = "",
     val ajustes: Ajustes = Ajustes(),
+    /** El de muestra. Se quita con el primer cambio: desde ahí es tuyo y nada lo borra por su cuenta. */
     val ejemplo: Boolean = false,
     /** Rehecho con los textos sueltos: al sincronizar, manda el orden del otro equipo. */
     val rescatado: Boolean = false,
     val creado: Long = 0,
     val modificado: Long = 0,
+    /** Color del libro sin foto: 1 en adelante; 0 = el que le toque por su id. */
+    val colorPortada: Int = 0,
 ) {
+    /** Lo que se puede recuperar. */
+    val enPapelera: List<ElementoPapelera> get() = papelera.filter { !it.rastro }
+
     /** Historia abierta ahora (la primera si no hay ninguna elegida). */
     val historia: Historia? get() = historias.firstOrNull { it.id == historiaActual } ?: historias.firstOrNull()
 
@@ -426,7 +435,7 @@ object Serializacion {
 
     fun aMapa(p: Proyecto): Map<String, Any?> = mapOf(
         "version" to 2,
-        "id" to p.id, "titulo" to p.titulo, "genero" to p.genero, "resumen" to p.resumen, "autor" to p.autor, "portada" to p.portada,
+        "id" to p.id, "titulo" to p.titulo, "genero" to p.genero, "resumen" to p.resumen, "autor" to p.autor, "portada" to p.portada, "colorPortada" to p.colorPortada,
         "ultimaEscenaId" to p.ultimaEscenaId, "historiaActual" to p.historiaActual, "ejemplo" to p.ejemplo, "rescatado" to p.rescatado,
         "creado" to p.creado, "modificado" to p.modificado, "palabrasImportadas" to p.palabrasImportadas, "palabrasPegadas" to p.palabrasPegadas, "pegadasDesde" to p.pegadasDesde,
         "palabrasPorDia" to p.palabrasPorDia,
@@ -510,7 +519,7 @@ object Serializacion {
             genero = m.texto("genero"),
             resumen = m.texto("resumen"),
             autor = m.texto("autor"),
-            portada = m.texto("portada"),
+            portada = m.texto("portada"), colorPortada = m.entero("colorPortada"),
             ultimaEscenaId = m.texto("ultimaEscenaId"),
             historiaActual = m.texto("historiaActual"),
             ejemplo = m.logico("ejemplo"), rescatado = m.logico("rescatado"),

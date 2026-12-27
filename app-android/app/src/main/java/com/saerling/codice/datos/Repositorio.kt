@@ -159,9 +159,13 @@ class Repositorio(
     }
 
     fun actualizar(cambio: (Proyecto) -> Proyecto) {
-        _proyecto.update { cambio(it.conCitasFijas()).conCitasFijas().copy(modificado = System.currentTimeMillis()) }
+        _proyecto.update { p -> cambio(p.conCitasFijas()).conCitasFijas().let { it.copy(modificado = System.currentTimeMillis(), ejemplo = it.ejemplo && !esTuyo(p, it)) } }
         guardarPronto()
     }
+
+    /** Un cambio en lo escrito, el mundo o los datos (no en los ajustes ni en dónde ibas) hace tuyo el proyecto de muestra. */
+    private fun esTuyo(a: Proyecto, b: Proyecto) = a.titulo != b.titulo || a.genero != b.genero || a.resumen != b.resumen || a.portada != b.portada || a.colorPortada != b.colorPortada ||
+        a.capitulos != b.capitulos || a.historias != b.historias || a.entidades != b.entidades || a.relaciones != b.relaciones || a.eventos != b.eventos || a.hechos != b.hechos || a.papelera != b.papelera
 
     /** Reemplaza el proyecto solo si sigue siendo [antes]; si alguien lo cambió entre medias, no toca nada. */
     fun reemplazarSi(antes: Proyecto, p: Proyecto): Boolean = _proyecto.compareAndSet(antes, p).also { if (it) guardarAhora() }
@@ -315,21 +319,30 @@ class Repositorio(
 
     fun elegirHistoria(id: String) = actualizar { it.copy(historiaActual = id) }
 
-    fun eliminarHistoria(id: String) {
+    /** Devuelve el id en la papelera, para poder deshacerlo ([restaurar]). */
+    fun eliminarHistoria(id: String): String? {
         val p = actual
-        if (p.historias.size <= 1) return
-        val h = p.historias.firstOrNull { it.id == id } ?: return
+        if (p.historias.size <= 1) return null
+        val h = p.historias.firstOrNull { it.id == id } ?: return null
+        val el = Texto.nuevoId()
         val caps = p.capitulosDe(id)
         caps.flatMap { it.escenas }.forEach { moverTextoAPapelera(it.id) }
-        val datos = Serializacion.historia(h) + ("capitulos" to caps.map { Serializacion.capitulo(it) })
+        val datos = Serializacion.historia(h) + mapOf("capitulos" to caps.map { Serializacion.capitulo(it) }, "indice" to p.historias.indexOf(h), "avisos" to avisosDe(p, caps.flatMap { it.escenas }))
         actualizar { pr ->
             pr.copy(
                 historias = pr.historias.filter { it.id != id },
                 capitulos = pr.capitulos.filter { it !in caps },
                 historiaActual = if (pr.historiaActual == id) pr.historias.first { it.id != id }.id else pr.historiaActual,
-                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "historia", h.titulo, datos, System.currentTimeMillis()),
+                papelera = pr.papelera + ElementoPapelera(el, "historia", h.titulo, datos, System.currentTimeMillis()),
             )
         }
+        return el
+    }
+
+    /** Los avisos de lo que se borra, para que vuelvan con ello. */
+    private fun avisosDe(p: Proyecto, escenas: List<Escena>): Any? {
+        val ids = escenas.map { it.id }.toSet()
+        return Serializacion.aMapa(p.copy(avisos = p.avisos.filter { it.escenaId in ids }))["avisos"]
     }
 
     // ---------------- Manuscrito ----------------
@@ -398,18 +411,21 @@ class Repositorio(
         p.copy(capitulos = antes + movidos + resto.drop(antes.size))
     }
 
-    fun eliminarCapitulo(capituloId: String) {
+    /** Devuelve el id en la papelera, para poder deshacerlo ([restaurar]). */
+    fun eliminarCapitulo(capituloId: String): String? {
         val p = actual
-        val i = p.capitulos.indexOfFirst { it.id == capituloId }.takeIf { it >= 0 } ?: return
+        val i = p.capitulos.indexOfFirst { it.id == capituloId }.takeIf { it >= 0 } ?: return null
+        val el = Texto.nuevoId()
         val c = p.capitulos[i]
         c.escenas.forEach { moverTextoAPapelera(it.id) }
         actualizar { pr ->
             pr.copy(
                 capitulos = pr.capitulos.filter { it.id != capituloId },
                 avisos = pr.avisos.filter { a -> c.escenas.none { it.id == a.escenaId } },
-                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "capitulo", c.titulo, Serializacion.capitulo(c) + ("indice" to i), System.currentTimeMillis()),
+                papelera = pr.papelera + ElementoPapelera(el, "capitulo", c.titulo, Serializacion.capitulo(c) + mapOf("indice" to i, "avisos" to avisosDe(p, c.escenas)), System.currentTimeMillis()),
             )
         }
+        return el
     }
 
     /**
@@ -517,9 +533,10 @@ class Repositorio(
                 },
                 relaciones = p.relaciones.map { it.copy(escena = volver(it.escena, relaciones[it.id]?.escena)) },
                 ultimaEscenaId = volver(p.ultimaEscenaId, u.antes.ultimaEscenaId),
+                // Quedan como rastro para que sincronizar no las traiga otra vez; en la Papelera no salen: su texto ya volvió.
                 papelera = p.papelera.filterNot { it.tipo == "escena" && it.datos.texto("id") in nuevo.keys && it.datos.texto("unida").isNotEmpty() } +
-                    viejas.map { ElementoPapelera(Texto.nuevoId(), "escena", it.titulo, Serializacion.escena(it) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to it.modificada.toString(), "destino" to nuevo.getValue(it.id)), momento) } +
-                    ElementoPapelera(Texto.nuevoId(), "escena", u.antes.capitulos.first { it.id == capituloId }.titulo, Serializacion.escena(p.escena(u.hoja) ?: partes.first().copy(id = u.hoja)) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to (p.escena(u.hoja)?.modificada ?: momento).toString(), "destino" to primera), momento),
+                    viejas.map { ElementoPapelera(Texto.nuevoId(), "escena", it.titulo, Serializacion.escena(it) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to it.modificada.toString(), "destino" to nuevo.getValue(it.id), "rastro" to true), momento) } +
+                    ElementoPapelera(Texto.nuevoId(), "escena", u.antes.capitulos.first { it.id == capituloId }.titulo, Serializacion.escena(p.escena(u.hoja) ?: partes.first().copy(id = u.hoja)) + mapOf("capituloId" to capituloId, "indice" to 0, "unida" to (p.escena(u.hoja)?.modificada ?: momento).toString(), "destino" to primera, "rastro" to true), momento),
             )
         }
         guardarAhora()
@@ -532,19 +549,22 @@ class Repositorio(
         actual.capitulos.firstOrNull { it.id == capituloId }?.escenas?.firstOrNull()?.id
             ?: nuevaEscena(capituloId, actual.capitulos.firstOrNull { it.id == capituloId }?.titulo.orEmpty())
 
-    fun eliminarEscena(escenaId: String) {
+    /** Devuelve el id en la papelera, para poder deshacerlo ([restaurar]). */
+    fun eliminarEscena(escenaId: String): String? {
         val p = actual
-        val c = p.capituloDe(escenaId) ?: return
-        val e = p.escena(escenaId) ?: return
+        val c = p.capituloDe(escenaId) ?: return null
+        val e = p.escena(escenaId) ?: return null
+        val el = Texto.nuevoId()
         moverTextoAPapelera(escenaId)
-        val datos = Serializacion.escena(e) + mapOf("capituloId" to c.id, "indice" to c.escenas.indexOf(e))
+        val datos = Serializacion.escena(e) + mapOf("capituloId" to c.id, "indice" to c.escenas.indexOf(e), "avisos" to avisosDe(p, listOf(e)))
         actualizar { pr ->
             pr.copy(
                 capitulos = pr.capitulos.map { cap -> cap.copy(escenas = cap.escenas.filter { it.id != escenaId }) },
                 avisos = pr.avisos.filter { it.escenaId != escenaId },
-                papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "escena", e.titulo, datos, System.currentTimeMillis()),
+                papelera = pr.papelera + ElementoPapelera(el, "escena", e.titulo, datos, System.currentTimeMillis()),
             )
         }
+        return el
     }
 
     /** Diálogos: huella de la línea → personaje (o vacío para «narración / nadie»). */
@@ -678,6 +698,16 @@ class Repositorio(
                 papelera = pr.papelera + ElementoPapelera(Texto.nuevoId(), "entidad", e.nombre, datos, System.currentTimeMillis()),
             )
         }
+    }
+
+    /** Una ficha recién creada en la que no se puso nada no se queda en el mundo. No pasa por la papelera: no había nada. */
+    fun descartarSiVacia(id: String) {
+        val p = actual
+        val e = p.entidad(id) ?: return
+        val vacia = (e.nombre.isBlank() || e.nombre == "Sin nombre") && e.alias.isEmpty() && e.descripcion.isBlank() && e.imagen.isBlank() && e.galeria.isEmpty() && e.rol.isBlank() &&
+            e.reglas.all { it.isBlank() } && e.estatura <= 0 && e.canciones.isEmpty() && e.secciones.all { s -> s.campos.all { it.valor.isBlank() } } &&
+            p.relaciones.none { it.a == id || it.b == id } && p.hechos.none { it.entidadId == id } && p.entidades.none { it.padreId == id }
+        if (vacia) actualizar { pr -> pr.copy(entidades = pr.entidades.filter { it.id != id }) }
     }
 
     /** Reordena a mano las fichas (arrastrar): las de la lista quedan en ese orden. */
@@ -824,8 +854,9 @@ class Repositorio(
     fun restaurar(elementoId: String) {
         val el = actual.papelera.firstOrNull { it.id == elementoId } ?: return
         val d = el.datos
+        val avisos = Serializacion.desdeMapa(mapOf("avisos" to d["avisos"])).avisos
         actualizar { p0 ->
-            val p = p0.copy(papelera = p0.papelera.filter { it.id != elementoId })
+            val p = p0.copy(papelera = p0.papelera.filter { it.id != elementoId }, avisos = p0.avisos + avisos.filter { x -> p0.avisos.none { it.id == x.id } })
             when (el.tipo) {
                 "escena" -> {
                     val e = Serializacion.escenaDe(d)
@@ -850,7 +881,7 @@ class Repositorio(
                     val h = Serializacion.historiaDe(d)
                     val caps = d.objetos("capitulos").map { Serializacion.capituloDe(it) }
                     caps.flatMap { it.escenas }.forEach { recuperarTexto(it.id) }
-                    p.copy(historias = p.historias + h, capitulos = p.capitulos + caps)
+                    p.copy(historias = p.historias.toMutableList().apply { add(d.entero("indice", size).coerceIn(0, size), h) }, capitulos = p.capitulos + caps)
                 }
                 "entidad" -> {
                     val e = Serializacion.entidadDe(d)
@@ -876,7 +907,7 @@ class Repositorio(
 
     fun vaciarPapelera() {
         actual.papelera.forEach { el -> idsDeEscenas(el).forEach { File(carpetaPapelera, "$it.md").delete() } }
-        actualizar { it.copy(papelera = emptyList()) }
+        actualizar { p -> p.copy(papelera = p.papelera.filter { it.rastro }) }
     }
 
     /** El capítulo o la historia de la papelera, sin las escenas que ya volvieron: si no, al restaurarlo saldrían dos veces. */
