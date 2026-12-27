@@ -450,25 +450,25 @@ class Musa(
         // Entre comillas, si no son las de un diálogo de adentro.
         val citado = Regex("^([^«\"“]{0,300})[«\"“](.{40,})[»\"”]([^»\"”]{0,300})$", RegexOption.DOT_MATCHES_ALL).find(todo)?.destructured?.takeIf { (_, dentro, _) ->
             var abiertas = 1
-            '"' !in dentro && dentro.all { c -> if (c in "«“") abiertas++ else if (c in "»”") abiertas--; abiertas > 0 }
+            (todo.first { it in "«“\"" } != '"' || '"' !in dentro) && dentro.all { c -> if (c in "«“") abiertas++ else if (c in "»”") abiertas--; abiertas > 0 }
         }
         citado?.let { (antes, dentro, despues) ->
-            val solas = antes.substringAfterLast('\n').substringAfterLast(':').isBlank() && despues.none { it.isLetterOrDigit() }
+            val solas = antes.substringAfterLast('\n').substringAfterLast(':').isBlank() && (despues.none { it.isLetterOrDigit() } || Regex("^\\W*y (me |luego |despues )?(di|expli|cuent|señal|senal|muestr|mostr)\\w*").containsMatchIn(Texto.normalizar(despues)))
             if (solas && pide(antes) || antes.isBlank() && pide(despues)) return "$antes $despues".trim() to dentro.trim()
         }
-        // Después de los dos puntos o en otro renglón: el primer corte que deje delante el pedido.
+        // El texto primero y el pedido en el último renglón.
+        val fin = todo.lastIndexOf('\n')
+        if (fin >= 40 && todo.length - fin < 120 && todo.substring(fin).trim().first() !in "—-–«“\"" && pide(todo.substring(fin))) return todo.substring(fin).trim() to todo.take(fin).trim()
+        // Después de los dos puntos o en otro renglón, fuera de las comillas: el primer corte que deje delante el pedido.
         todo.take(300).withIndex().filter { it.value == ':' || it.value == '\n' }.forEach { (i, _) ->
             val texto = todo.substring(i + 1).trim()
-            if (texto.length < 40 || !pide(todo.take(i))) return@forEach
+            if (texto.length < 40 || todo.take(i).any { it in "«“\"" } || !pide(todo.take(i))) return@forEach
             // «Quiero corregir el capítulo 2: ¿por qué…?» habla del libro; no trae ningún texto.
             val senala = Regex("\\b(est[eao]|siguiente|parrafo|texto|frase|ortografia|tildes)\\b").containsMatchIn(Texto.normalizar(todo.take(i)))
             if (texto.length >= 300 || senala || !(texto.endsWith('?') || Regex("\\b(capitulo|libro|novela|final|escena)\\b").containsMatchIn(Texto.normalizar(todo.take(i))))) return todo.take(i).trim() to texto
         }
         // «¿Me corriges «…» y me dices qué cambió?»
-        citado?.let { (antes, dentro, despues) -> if (':' !in antes && '\n' !in antes && pide("$antes $despues")) return "$antes $despues".trim() to dentro.trim() }
-        // El texto primero y el pedido en el último renglón.
-        val fin = todo.lastIndexOf('\n')
-        if (fin >= 40 && pide(todo.substring(fin))) return todo.substring(fin).trim() to todo.take(fin).trim()
+        citado?.let { (antes, dentro, despues) -> if (antes.substringAfterLast('\n').substringAfterLast(':').length < 60 && pide("$antes $despues")) return "$antes $despues".trim() to dentro.trim() }
         return null
     }
 
@@ -498,7 +498,9 @@ class Musa(
         return MensajeChat(
             false,
             corregido + (if (lista.isEmpty()) (if (sinCorregir == 0) "\n\nNo encontré nada que corregir." else "") else "\n\nQué cambié:\n" + lista.joinToString("\n") { "• $it" }) +
-                if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "",
+                if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "" +
+                // Si se tomó por pedido algo que era del texto, que se vea.
+                if (pedido.length > 120) "\n\nEsto lo leí como tu pedido y no lo corregí: «${Texto.recortar(pedido, 200)}»" else "",
         )
     }
 

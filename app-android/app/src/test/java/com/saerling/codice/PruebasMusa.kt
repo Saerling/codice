@@ -245,6 +245,17 @@ class PruebasMusa {
         val carta = Musa(r, Eco { q -> """{"corregido":"${q.substringAfter("Corrige: ").substringBefore("\n</pedido>").replace("\n", "\\n")}"}""" }, prompts())
         carta.preguntar("Corrige: $largo\n«${"Querida Ilse, te escribo desde la aldea. ".repeat(4)}»\nY firmó la carta sin temblar.")
         carta.chat.value.last().texto.let { assertTrue(it, it.startsWith(largo) && "Y firmó la carta sin temblar.\n\nNo encontré nada que corregir." in it) }
+        // Varios párrafos entre comillas, con el pedido delante, detrás o a los dos lados: no se pierde ninguno.
+        for (d in listOf("Volvió —dijo Ilse— con «la carta».", "Volvió y dijo “no hay nadie”.", "Volvió y dijo \"no hay nadie\" otra vez.")) {
+            val varios = (1..5).joinToString("\n") { "Párrafo $it. $largo $d" }
+            for (q in listOf("¿Me corriges esto? «$varios»", "Corrige «$varios» y dime qué cambió", "Corrige este texto: «$varios» y dime qué cambiaste", "«$varios» Corrígelo", "$varios\nCorrígelo", "Corrige: $varios", "Corrige:\n$varios")) {
+                val fiel = Musa(r, Eco { """{"corregido":"${varios.replace("subio", "subió").replace("\"", "\\\"").replace("\n", "\\n")}"}""" }, prompts())
+                fiel.preguntar(q)
+                val sale = fiel.chat.value.last().texto
+                assertEquals(q.take(60) + d, varios.replace("subio", "subió"), sale.substringBefore("\n\nQué cambié"))
+                assertTrue(sale, "• subio → subió" in sale && "Párrafo" !in sale.substringAfter("Qué cambié"))
+            }
+        }
         // Un diálogo entre comillas a la mitad del capítulo no recorta lo demás.
         corregido = { it }
         val conDialogo = (1..60).joinToString("\n") { if (it == 20 || it == 50) "$it «Hola», dijo Ilse, y siguió caminando hacia la casa." else "$it $largo" }
