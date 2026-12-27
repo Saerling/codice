@@ -594,22 +594,30 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             }
         }
     }
+    fun alEscribir(n: TextFieldValue) {
+        val antes = valor
+        val puesto = pegadoConFormato(ctx, antes, n)
+        poner(puesto)
+        Pegado.anotar(ctx, repo, escenaId, a.alcance, antes, puesto.text)
+    }
+    val entrada = remember {
+        fun papeles() = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        EntradaFiel(valor, { valor }, { alEscribir(it) }, { papeles()?.setPrimaryClip(android.content.ClipData.newPlainText("Códice", it)) }, { papeles()?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() },
+            { o -> trazado[0]?.let { tr -> tr.linea(o).let { l -> tr.inicioDeLinea(l) to tr.texto(tr.tr.getLineEnd(l, true)) } } })
+    }
     val campoDeTexto: @Composable () -> Unit = {
+        val pintado = valor
+        if (ES_PC) androidx.compose.runtime.SideEffect { entrada.alPintar(pintado) }
         BasicTextField(
-            value = valor,
-            onValueChange = { n ->
-                val antes = valor
-                val puesto = pegadoConFormato(ctx, valor, n)
-                poner(puesto)
-                Pegado.anotar(ctx, repo, escenaId, a.alcance, antes, puesto.text)
-            },
+            value = pintado,
+            onValueChange = { n -> alEscribir(if (ES_PC) entrada.delCampo(n) else n) },
             onTextLayout = { trazado[0] = Trazo(it); if (!trazo) trazo = true },
             textStyle = estiloProsa,
             cursorBrush = SolidColor(p.acento),
             visualTransformation = transformacion,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.onPlaced { c -> contenido[0]?.takeIf { it.isAttached }?.localPositionOf(c, Offset.Zero)?.let { sitioCampo[0] = it.x; sitioCampo[1] = it.y } }.fillMaxWidth().padding(bottom = if (prefs.maquina) 320.dp else if (ES_PC) 96.dp else 40.dp).focusRequester(cursor0).onFocusChanged { conFoco = it.isFocused }.onPreviewKeyEvent { e ->
-                alAtajo(e)
+                alAtajo(e) || ES_PC && entrada.tecla(e)
             },
             decorationBox = { campo ->
                 // El ancho entero: medido a lo justo, la sangría mandaba la última palabra al renglón de abajo.
@@ -1019,7 +1027,7 @@ private fun pegadoConFormato(ctx: Context, viejo: TextFieldValue, nuevo: TextFie
     if (clip.itemCount == 0) return nuevo
     val item = clip.getItemAt(0)
     val html = item.htmlText ?: return nuevo
-    val plano = item.text?.toString() ?: return nuevo
+    val plano = item.text?.toString()?.replace("\r\n", "\n") ?: return nuevo
     val ini = viejo.selection.min
     if (ini + plano.length > nuevo.text.length || nuevo.text.substring(ini, ini + plano.length) != plano) return nuevo
     val md = runCatching { Marcado.desdeHtml(html) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return nuevo
