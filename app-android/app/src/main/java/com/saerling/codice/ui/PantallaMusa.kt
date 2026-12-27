@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.saerling.codice.ia.Catalogo
 import com.saerling.codice.ia.EstadoMotor
 import com.saerling.codice.ia.MensajeChat
 import kotlinx.coroutines.launch
@@ -215,7 +216,7 @@ fun PantallaModelo(nav: Navegador) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).columna().padding(bottom = 110.dp)) {
         Encabezado("Modelo", volver = { nav.atras() }, textoVolver = "Musa")
         Text(
-            "La Musa corre en tu celular con LiteRT-LM. Puedes usar Gemma 4 E2B tal cual o importar la versión que entrenes con la carpeta entrenamiento/.",
+            "La Musa corre en este equipo, sin internet. Escoge un modelo o importa el tuyo; puedes tener varios y cambiar cuando quieras.",
             style = Tipo.cuerpo, color = p.texto2,
         )
         Spacer(Modifier.height(14.dp))
@@ -230,7 +231,7 @@ fun PantallaModelo(nav: Navegador) {
             }
         }
 
-        Etiqueta("En el teléfono", Modifier.padding(bottom = 6.dp))
+        Etiqueta("En este equipo", Modifier.padding(bottom = 6.dp))
         if (modelos.isEmpty()) Text("Todavía no hay ningún modelo.", style = Tipo.pequeno, color = p.tenue)
         modelos.forEach { f ->
             val cargado = (estado as? EstadoMotor.Listo)?.archivo == f.name
@@ -257,8 +258,20 @@ fun PantallaModelo(nav: Navegador) {
         (estado as? EstadoMotor.Error)?.let { Text("Error: ${it.mensaje}", style = Tipo.pequeno, color = p.rojo) }
 
         Spacer(Modifier.height(16.dp))
-        Boton("Descargar Gemma 4 E2B (≈2,6 GB)", Modifier.fillMaxWidth(), principal = true, icono = Iconos.nube, habilitado = progreso?.terminado != false) { a.modelos.descargar() }
-        Spacer(Modifier.height(8.dp))
+        // El recomendado va primero: en el PC hay memoria y paciencia para el grande; en el celular, el liviano.
+        (if (enPc()) listOf(Catalogo.E4B, Catalogo.E2B) else listOf(Catalogo.E2B, Catalogo.E4B)).forEachIndexed { i, m ->
+            if (modelos.any { it.name == m.archivo }) return@forEachIndexed
+            Tarjeta(Modifier.fillMaxWidth().padding(bottom = 8.dp), relleno = PaddingValues(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${m.nombre} · ${m.peso}", style = Tipo.fuerte, color = p.texto, traducir = false)
+                        Text(m.nota, style = Tipo.pequeno, color = p.tenue)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Boton("Descargar", principal = i == 0, pequeno = true, habilitado = progreso?.terminado != false) { a.modelos.descargar(m.url, m.archivo) }
+                }
+            }
+        }
         Boton("Importar mi modelo (.litertlm)", Modifier.fillMaxWidth(), icono = Iconos.exportar) { importar.launch(arrayOf("*/*")) }
         Text("Usa Wi-Fi: el archivo es grande. Se guarda en la carpeta privada de la app.", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(top = 8.dp))
 

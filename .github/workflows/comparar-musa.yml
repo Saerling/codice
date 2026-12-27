@@ -43,7 +43,7 @@ jobs:
     env:
       ETIQUETA: ${{ matrix.m.id }}
       CONTEXTO: ${{ matrix.m.contexto || '8192' }}
-      VUELTAS: "2"
+      VUELTAS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -58,8 +58,8 @@ jobs:
         if: matrix.m.id == 'e2b'
         run: |
           j=$(find ~/.gradle ~/.m2 -name "litertlm-jvm-*.jar" 2>/dev/null | grep -v sources | head -1); echo "$j"
-          for c in EngineConfig ConversationConfig ExperimentalFlags ThinkingConfig SpeculativeDecodingConfig SamplerConfig 'Backend$CPU' Capabilities ModelInfo BenchmarkInfo; do echo "== $c"; javap -public -cp "$j" "com.google.ai.edge.litertlm.$c" 2>&1 | grep -vE "component|copy|hashCode|toString|equals" ; done
-          unzip -l "$j" | grep -oE "litertlm/[A-Za-z]+\.class" | sort -u | tr '\n' ' '
+          for c in Conversation ResponseFormat 'ResponseFormat$Companion' 'ResponseFormat$JsonSchema' SpeculativeDecodingMode RepetitionPenaltyConfig LlmCapability 'ModelInfo$Llm' BackendType 'Backend$CPU' Message; do echo "== $c"; javap -public -cp "$j" "com.google.ai.edge.litertlm.$c" 2>&1 | grep -vE "component|copy|hashCode|toString|equals" ; done
+          unzip -l "$j" | grep -oE "litertlm/[A-Za-z$]+\.class" | grep -E "ModelInfo|Response|Specul|Backend" | sort -u | tr '\n' ' '
       - name: Modelo
         run: |
           mkdir -p /tmp/salida /tmp/modelo; lscpu | grep -E "Model name|^CPU\(s\)|avx512_vnni" | cut -c1-120; free -g | head -2; df -h / | tail -1
@@ -92,21 +92,13 @@ jobs:
           set -o pipefail
           gradle compararMusa --console=plain -q 2>&1 | tee /tmp/salida/$ETIQUETA.log.txt | cut -c1-500
           pgrep llama-server > /dev/null && grep -E "VmHWM|RssAnon" /proc/$(pgrep llama-server | head -1)/status | tee -a /tmp/salida/$ETIQUETA.log.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "musa-${{ matrix.m.id }}", path: /tmp/salida }
-
-  juntar:
-    needs: medir
-    if: always() && needs.elegir.result != 'skipped' && needs.medir.result != 'skipped'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: /tmp/r, merge-multiple: true }
       - name: Dejar en la rama
+        if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q origin comparacion-musa && git checkout -q -B comparacion-musa origin/comparacion-musa || { git checkout -q --orphan comparacion-musa; git rm -rfq .; }
-          d="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"; mkdir -p "$d"; cp /tmp/r/* "$d/"
-          git add -A "$d" && git commit -q -m "Comparación $d" && git push -q origin comparacion-musa
+          d="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"; git stash -uq 2>/dev/null || true
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin comparacion-musa && git checkout -qf -B comparacion-musa origin/comparacion-musa || { git checkout -q --orphan comparacion-musa; git rm -rfq . ; }
+            mkdir -p "$d"; cp /tmp/salida/* "$d/"; git add -A "$d"; git commit -q -m "Comparación $d: $ETIQUETA" || true
+            git push -q origin comparacion-musa && break; sleep $((RANDOM % 8 + 2))
+          done

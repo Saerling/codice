@@ -19,6 +19,7 @@ import com.saerling.codice.formato.MundoImportado
 import com.saerling.codice.formato.Organizador
 import com.saerling.codice.util.Json
 import com.saerling.codice.util.Texto
+import com.saerling.codice.util.lista
 import com.saerling.codice.util.objetos
 import com.saerling.codice.util.texto
 import com.saerling.codice.util.textos
@@ -143,7 +144,8 @@ class Musa(
         val nuevosHechos = hechosJson.flatMap { it.objetos("hechos") }.distinctBy { Texto.normalizar(it.texto("entidad") + "|" + it.texto("texto")) }.mapNotNull { h ->
             val ent = p.entidadPorNombre(h.texto("entidad")) ?: return@mapNotNull null
             val t = h.texto("texto").trim()
-            if (t.isBlank()) return@mapNotNull null
+            // Un hecho nuevo sale de la escena: sin una frase suya que lo sostenga, es la ficha repetida o un invento.
+            if (t.isBlank() || !estaEn(h.texto("cita"), texto)) return@mapNotNull null
             if (p.hechos.any { it.entidadId == ent.id && Texto.normalizar(it.texto) == Texto.normalizar(t) }) return@mapNotNull null
             Hecho(Texto.nuevoId(), ent.id, t, h.texto("cita"), escenaId, if (confirmarSolo) EstadoHecho.CONFIRMADO else EstadoHecho.PROPUESTO)
         }
@@ -180,8 +182,11 @@ class Musa(
                     else -> return@mapNotNull null
                 }
                 val msg = a.texto("mensaje").trim()
+                val ahora = a.texto("ahora")
+                // Un choque señala una frase de la escena, y no «avisa» de que algo coincide o de que no se menciona.
+                if (ahora.isNotBlank() && !estaEn(ahora, texto) || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
                 if (msg.isBlank() || p.avisos.any { it.escenaId == escenaId && Texto.normalizar(it.mensaje) == Texto.normalizar(msg) }) null
-                else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), a.textos("citas"), a.texto("hecho"), creado = System.currentTimeMillis())
+                else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), codigos(a, "citas"), a.texto("hecho"), creado = System.currentTimeMillis())
             }.distinctBy { Texto.normalizar(it.mensaje) }
             avisos = lista.size
             if (lista.isNotEmpty()) repo.actualizar { it.copy(avisos = it.avisos + lista) }
@@ -297,7 +302,7 @@ class Musa(
                 "realismo",
                 mapOf("mundo" to contextoProyecto() + "\n" + reglas(p.entidades.filter { it.tipo == TipoEntidad.SISTEMA }), "id" to codigo, "escena" to parte),
             )
-            Json.objeto(conHerramientas(prompt, ArrayList(), 0.2))
+            Json.deModelo(conHerramientas(prompt, ArrayList(), 0.2))
         }
         if (leidas.isEmpty()) return@ocupada 0
         val obs = leidas.flatMap { it.objetos("observaciones") }.filter { it.texto("texto").isNotBlank() }.distinctBy { Texto.normalizar(it.texto("texto")) }
@@ -355,11 +360,11 @@ class Musa(
         val registro = ArrayList<String>()
         val fuentes = ArrayList<String>()
         val salida = conHerramientas(prompt, registro, if (taller) 0.8 else 0.3, fuentes)
-        val m = Json.objeto(salida)
-        return if (m != null && m.containsKey("respuesta")) {
-            MensajeChat(false, m.texto("respuesta"), m.textos("citas"), m.textos("solo_en_fichas"), registro, fuentes)
+        val m = Json.deModelo(salida)
+        return if (m != null && m["respuesta"] != null) {
+            MensajeChat(false, enTexto(m["respuesta"]), codigos(m, "citas"), codigos(m, "solo_en_fichas"), registro, fuentes)
         } else {
-            MensajeChat(false, salida.trim(), herramientas = registro, fuentes = fuentes)
+            MensajeChat(false, salida.replace(Regex("```(json)?"), "").trim(), herramientas = registro, fuentes = fuentes)
         }
     }
 
@@ -431,6 +436,17 @@ class Musa(
         return res
     }
 
+    /** A veces manda la respuesta como lista (tres opciones, cinco nombres): se lee como líneas, no como código. */
+    private fun enTexto(v: Any?): String = when (v) {
+        is List<*> -> if (v.all { it is String }) v.joinToString("\n") { "• $it" } else v.joinToString("\n\n") { enTexto(it) }
+        is Map<*, *> -> v.values.joinToString(": ") { enTexto(it) }
+        else -> v?.toString().orEmpty().trim()
+    }
+
+    /** «[E1.2]», «E1.2» o una lista dentro de otra: siempre queda «E1.2». */
+    private fun codigos(m: Map<String, Any?>, k: String): List<String> =
+        m.lista(k).flatMap { if (it is List<*>) it else listOf(it) }.map { it?.toString().orEmpty().trim().trim('[', ']').trim() }.filter { it.isNotEmpty() }.distinct()
+
     /** Bucle de herramientas: el modelo puede pedir hasta 3 antes de responder. */
     private suspend fun conHerramientas(
         promptInicial: String,
@@ -464,7 +480,7 @@ class Musa(
     private suspend fun pedirJson(plantilla: String, valores: Map<String, String>, temperatura: Double = 0.2): Map<String, Any?>? {
         val prompt = prompts.llenar(plantilla, valores)
         val salida = generar(prompt, temperatura)
-        return Json.objeto(salida) ?: Json.objeto(generar("$prompt\nTu respuesta anterior no era JSON válido. Responde SOLO con el JSON.", 0.0))
+        return Json.deModelo(salida) ?: Json.deModelo(generar("$prompt\nTu respuesta anterior no era JSON válido. Responde SOLO con el JSON.", 0.0))
     }
 
     /** Pasa cada parte de la escena por [leer] y dice por cuál va. Las que el modelo no supo contestar se saltan. */
@@ -530,6 +546,17 @@ class Musa(
         }
     }
 
+    /** ¿Esa frase está en el texto? Tolera signos, tildes y alguna palabra cambiada; no una frase que nadie escribió. */
+    private fun estaEn(cita: String, texto: String): Boolean {
+        fun palabras(s: String) = Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.toList()
+        val c = palabras(cita.replace(Regex("\\[[^\\]]*]"), " "))
+        if (c.isEmpty()) return false
+        val t = " " + palabras(texto).joinToString(" ") + " "
+        if (" ${c.joinToString(" ")} " in t) return true
+        val tramos = c.windowed(3)
+        return tramos.isNotEmpty() && tramos.count { " ${it.joinToString(" ")} " in t } * 2 >= tramos.size
+    }
+
     /** Las primeras líneas que caben en [max] letras. */
     private fun recortarLineas(lineas: List<String>, max: Int): String {
         var n = 0
@@ -548,6 +575,7 @@ class Musa(
     }
 
     private companion object {
+        val SIN_CHOQUE = Regex("no se menciona|no menciona|coincide con|coinciden con|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
         val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
         val NUMEROS = listOf(

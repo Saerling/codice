@@ -36,8 +36,9 @@ private class Cronometro(private val g: GeneradorTexto) : GeneradorTexto {
         val fin = System.nanoTime()
         llamadas.add(mapOf(
             "seg" to (fin - t0) / 1e9, "primera" to (if (primero > 0) (primero - t0) / 1e9 else 0.0), "entrada" to sistema.length + prompt.length,
-            "salida" to r.length, "json" to (Json.objeto(r) != null), "prompt" to prompt, "texto" to r,
+            "salida" to r.length, "json" to (Json.deModelo(r) != null), "estricto" to (Json.objeto(r) != null), "prompt" to prompt, "texto" to r,
         ))
+        if (runCatching { Json.parse(r.trim().removePrefix("```json").removeSuffix("```")) }.isFailure) println("  · JSON imperfecto: ${r.take(700).replace('\n', ' ')}")
         return r
     }
 }

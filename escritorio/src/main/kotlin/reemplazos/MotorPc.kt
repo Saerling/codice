@@ -112,7 +112,8 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
         val config = ConversationConfig(
             systemInstruction = Contents.of(sistema),
-            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
+            // Con ideas u opiniones, preguntar otra vez da otra respuesta; al analizar, la misma escena da siempre lo mismo.
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura, seed = if (temperatura > 0.25) kotlin.random.Random.nextInt(1, Int.MAX_VALUE) else 0),
         )
         // La primera respuesta con GPU también puede cerrar la app o fallar: cuenta igual que la carga.
         val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
