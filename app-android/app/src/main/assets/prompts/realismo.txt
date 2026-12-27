@@ -3,7 +3,9 @@
 {{escena}}
 </escena>
 <tarea>
-Revisa la lógica y la ciencia de la escena {{id}}: distancias y tiempos de viaje, física, biología, astronomía, cuentas, causa y efecto. Respeta las reglas del mundo (si hay magia, lo que la magia explica no es error). Usa las herramientas si necesitas un dato o una cuenta.
+Revisa la lógica y la ciencia de la escena {{id}}: distancias y tiempos de viaje, física, biología, astronomía, cuentas, causa y efecto. Respeta las reglas del mundo (si hay magia, lo que la magia explica no es error).
+Primero busca en la escena cada dato que se pueda comprobar (una distancia con su tiempo, una fase de la luna, una cantidad, un proceso) y compáralo con lo que pasa de verdad. Para comparar: a pie se hacen de 25 a 40 km en un día; a caballo, de 50 a 70; de luna llena a luna nueva pasan unas dos semanas. Usa las herramientas si necesitas otro dato o una cuenta.
+Anota solo lo que no se sostiene: "frase" es la de la escena, tal cual, y "texto" dice qué está mal y cómo sería lo posible. Lo que es verosímil no va en la lista.
 Cuando termines, responde solo con este JSON (lista vacía si todo es verosímil):
-{"observaciones":[{"gravedad":"alta|media|baja","texto":"","fuente":""}]}
+{"observaciones":[{"frase":"","gravedad":"alta|media|baja","texto":"","fuente":""}]}
 </tarea>

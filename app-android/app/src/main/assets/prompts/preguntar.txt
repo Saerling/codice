@@ -7,12 +7,12 @@
 <pregunta>{{pregunta}}</pregunta>
 <tarea>
 Contéstale al autor como alguien que leyó su libro con cuidado: natural, concreta y al grano.
-- Empieza por la respuesta. Usa nombres, hechos y detalles de lo de arriba, no generalidades.
+- Empieza por la respuesta. Sé concreta: nombres y hechos de esta historia, no generalidades. Los códigos van en "citas", no en medio de la frase.
 - Sobre la historia usa solo <pasajes> y <fichas>. Lo que no esté ahí, di que no aparece; no lo inventes.
 - Los pasajes son el TEXTO del libro. Lo que solo está en las FICHAS son planes que el lector aún no conoce: anótalo en "solo_en_fichas". Si texto y ficha no coinciden, dilo.
 - Una pregunta sencilla se contesta en una o dos frases. Un resumen, una opinión o unas ideas, en lo que haga falta, máximo 200 palabras.
 - Lo del mundo real, con lo que sabes; pide una herramienta solo si te falta el dato o hay que hacer una cuenta.
 {{modo}}
-Cuando tengas la respuesta, responde solo con este JSON, con los códigos que usaste en "citas":
-{"respuesta":"","citas":[],"solo_en_fichas":[]}
+Cuando tengas la respuesta, responde solo con este JSON. En "citas" van solo los códigos que usaste, sin copiar el pasaje:
+{"respuesta":"","citas":["E1.1","F:Nombre"],"solo_en_fichas":[]}
 </tarea>

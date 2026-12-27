@@ -4,8 +4,8 @@
 {{texto}}
 </apuntes>
 <tarea>
-Estos son apuntes del autor sobre su mundo. Ordénalos en fichas, solo con lo que dicen: no inventes ni completes.
-- "fichas": una por cada personaje, lugar, sistema (magia, reglas), facción, objeto, término, especie o poder con nombre propio o claramente definido. Si ya está en <existentes>, usa ese mismo nombre.
+Estos son apuntes del autor sobre su mundo. Ordénalos en fichas, solo con lo que dicen los <apuntes>: no inventes ni completes.
+- "fichas": una por cada personaje, lugar, sistema (magia, reglas), facción, objeto, término, especie o poder con nombre propio o claramente definido. <existentes> sirve solo para escribir igual los nombres: no hagas ficha de lo que los apuntes no cuentan.
 - "descripcion": máximo 60 palabras, sacadas de los apuntes.
 - "campos": datos concretos como edad, rol, apariencia u origen.
 - "reglas": solo para sistemas y poderes, una frase por regla.

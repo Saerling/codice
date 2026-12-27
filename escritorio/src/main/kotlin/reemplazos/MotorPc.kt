@@ -7,7 +7,11 @@ import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ExperimentalApi
+import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +32,7 @@ sealed interface EstadoMotor {
  * El mismo motor que en el celular (LiteRT-LM) y los mismos modelos .litertlm, en la versión para Linux.
  * Además lee imágenes: así la Musa reconoce lo que escribes a mano (ver PanelEscrituraMano).
  */
+@OptIn(ExperimentalApi::class)
 class MotorLocal(private val ctx: Context) : GeneradorTexto {
 
     private val _estado = MutableStateFlow<EstadoMotor>(EstadoMotor.Apagado)
@@ -69,6 +74,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                         visionBackend = if (vision) Backend.CPU() else null,
                         cacheDir = ctx.cacheDir.path,
                         maxNumTokens = maxTokens,
+                        speculativeDecodingConfig = borrador?.let { conBorrador(archivo, it) },
                     ),
                 )
                 nuevo.initialize()
@@ -85,6 +91,18 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         }
         _estado.value = EstadoMotor.Error(ultimoError?.message ?: "No se pudo cargar el modelo")
     }
+
+    /**
+     * Gemma 4 trae dentro un borrador que adelanta palabras y el modelo grande las aprueba: escribe lo mismo, más rápido.
+     * Solo se pide si el archivo lo trae; si no, el motor no abriría.
+     */
+    private fun conBorrador(archivo: File, modo: SpeculativeDecodingMode): SpeculativeDecodingConfig? = runCatching {
+        ModelInfo.from(archivo.absolutePath).use { if ((it as? ModelInfo.Llm)?.hasSpeculativeDecodingSupport() == true) SpeculativeDecodingConfig(modo) else null }
+    }.getOrNull()
+
+    /** Para comparar en las pruebas; la app usa siempre el de fábrica. */
+    internal var borrador: SpeculativeDecodingMode? = SpeculativeDecodingMode.ADAPTIVE
+    internal var pensar = 0
 
     override suspend fun generar(
         sistema: String,
@@ -112,7 +130,9 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
         val config = ConversationConfig(
             systemInstruction = Contents.of(sistema),
-            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura),
+            // Con ideas u opiniones, preguntar otra vez da otra respuesta; al analizar, la misma escena da siempre lo mismo.
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura, seed = if (temperatura > 0.25) kotlin.random.Random.nextInt(1, Int.MAX_VALUE) else 0),
+            thinkingConfig = if (pensar > 0) com.google.ai.edge.litertlm.ThinkingConfig(true, pensar) else null,
         )
         // La primera respuesta con GPU también puede cerrar la app o fallar: cuenta igual que la carga.
         val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"

@@ -29,6 +29,26 @@ object Json {
     }
 
     /**
+     * Lo que escribe un modelo pequeño casi nunca es JSON perfecto: comillas sin escapar dentro de una frase, códigos
+     * sin comillas ([E1.2]), comas de más, un cierre que falta. Si no se lee tal cual, se lee así. Solo para respuestas
+     * de la Musa: los archivos de tus proyectos se leen siempre con [parse].
+     */
+    fun deModelo(texto: String?): Map<String, Any?>? {
+        val t = texto ?: return null
+        var i = t.indexOf('{')
+        while (i >= 0) {
+            // Siempre el objeto de afuera: si está mal cerrado, uno de adentro no vale por él.
+            for (tolerante in listOf(false, true)) {
+                @Suppress("UNCHECKED_CAST")
+                val m = runCatching { Lector(t, tolerante).apply { this.i = i }.valor() as? Map<String, Any?> }.getOrNull()
+                if (!m.isNullOrEmpty()) return m
+            }
+            i = t.indexOf('{', i + 1)
+        }
+        return null
+    }
+
+    /**
      * Busca el primer objeto {...} balanceado dentro de un texto
      * (los modelos a veces lo envuelven en ```json o añaden frases).
      */
@@ -143,16 +163,33 @@ object Json {
         sb.append('"')
     }
 
-    private class Lector(val s: String) {
+    private class Lector(val s: String, val tolerante: Boolean = false) {
         var i = 0
         fun fin() = i >= s.length
+        /** ¿Lo que sigue a esta comilla es el fin de la cadena, o la comilla era parte de la frase? */
+        private fun cierra(): Boolean {
+            var j = i
+            while (j < s.length && s[j].isWhitespace()) j++
+            if (j >= s.length || s[j] in "}]:") return true
+            if (s[j] != ',') return false
+            j++
+            while (j < s.length && s[j].isWhitespace()) j++
+            return j >= s.length || s[j] in "\"{[}]" || s[j].isDigit()
+        }
+        /** Un valor sin comillas: hasta la coma o el cierre. */
+        private fun suelto(): String {
+            val ini = i
+            while (i < s.length && s[i] !in ",]}\n") i++
+            if (i == ini) throw IllegalArgumentException("Vacío en $i")
+            return s.substring(ini, i).trim().trim('"', '\'')
+        }
         fun espacios() {
             while (i < s.length && s[i].isWhitespace()) i++
         }
 
         fun valor(): Any? {
             espacios()
-            if (fin()) throw IllegalArgumentException("JSON incompleto")
+            if (fin()) { if (tolerante) return null else throw IllegalArgumentException("JSON incompleto") }
             return when (val c = s[i]) {
                 '{' -> objeto()
                 '[' -> lista()
@@ -160,12 +197,12 @@ object Json {
                 't' -> palabra("true", true)
                 'f' -> palabra("false", false)
                 'n' -> palabra("null", null)
-                else -> if (c == '-' || c.isDigit()) numero() else throw IllegalArgumentException("Carácter inesperado '$c' en $i")
+                else -> if (c == '-' || c.isDigit()) numero() else if (tolerante) suelto() else throw IllegalArgumentException("Carácter inesperado '$c' en $i")
             }
         }
 
         private fun palabra(p: String, v: Any?): Any? {
-            if (!s.startsWith(p, i)) throw IllegalArgumentException("Se esperaba $p en $i")
+            if (!s.startsWith(p, i)) { if (tolerante) return suelto() else throw IllegalArgumentException("Se esperaba $p en $i") }
             i += p.length
             return v
         }
@@ -177,6 +214,12 @@ object Json {
             if (i < s.length && s[i] == '}') { i++; return m }
             while (true) {
                 espacios()
+                if (tolerante) {
+                    while (i < s.length && (s[i] == ',' || s[i].isWhitespace())) i++
+                    if (fin()) return m
+                    if (s[i] == '}') { i++; return m }
+                    if (s[i] == ']') return m
+                }
                 if (fin() || s[i] != '"') throw IllegalArgumentException("Se esperaba clave en $i")
                 val k = cadena()
                 espacios()
@@ -184,10 +227,12 @@ object Json {
                 i++
                 m[k] = valor()
                 espacios()
-                if (fin()) throw IllegalArgumentException("Objeto sin cerrar")
+                if (fin()) { if (tolerante) return m else throw IllegalArgumentException("Objeto sin cerrar") }
                 when (s[i]) {
                     ',' -> i++
                     '}' -> { i++; return m }
+                    ']' -> if (tolerante) return m else throw IllegalArgumentException("Se esperaba ',' o '}' en $i")
+                    '"' -> if (!tolerante) throw IllegalArgumentException("Se esperaba ',' o '}' en $i")
                     else -> throw IllegalArgumentException("Se esperaba ',' o '}' en $i")
                 }
             }
@@ -199,12 +244,23 @@ object Json {
             espacios()
             if (i < s.length && s[i] == ']') { i++; return l }
             while (true) {
+                if (tolerante) {
+                    while (i < s.length && (s[i] == ',' || s[i].isWhitespace())) i++
+                    if (fin()) return l
+                    if (s[i] == ']') { i++; return l }
+                    if (s[i] == '}') return l
+                }
+                val desde = i
                 l.add(valor())
                 espacios()
-                if (fin()) throw IllegalArgumentException("Lista sin cerrar")
+                // ["a","b","otra_clave":… : la lista acabó y nadie la cerró.
+                if (tolerante && i < s.length && s[i] == ':') { l.removeAt(l.size - 1); i = desde; return l }
+                if (fin()) { if (tolerante) return l else throw IllegalArgumentException("Lista sin cerrar") }
                 when (s[i]) {
                     ',' -> i++
                     ']' -> { i++; return l }
+                    '}' -> if (tolerante) return l else throw IllegalArgumentException("Se esperaba ',' o ']' en $i")
+                    '{', '"' -> if (!tolerante) throw IllegalArgumentException("Se esperaba ',' o ']' en $i")
                     else -> throw IllegalArgumentException("Se esperaba ',' o ']' en $i")
                 }
             }
@@ -216,7 +272,7 @@ object Json {
             while (i < s.length) {
                 val c = s[i++]
                 when (c) {
-                    '"' -> return sb.toString()
+                    '"' -> if (!tolerante || cierra()) return sb.toString() else sb.append(c)
                     '\\' -> {
                         if (fin()) break
                         when (val e = s[i++]) {
@@ -239,6 +295,7 @@ object Json {
                     else -> sb.append(c)
                 }
             }
+            if (tolerante) return sb.toString().trim()
             throw IllegalArgumentException("Cadena sin cerrar")
         }
 
@@ -247,6 +304,11 @@ object Json {
             if (s[i] == '-') i++
             while (i < s.length && (s[i].isDigit() || s[i] in ".eE+-")) i++
             val t = s.substring(inicio, i)
+            if (tolerante) {
+                // «30 años antes» sin comillas empieza como un número y no lo es.
+                espacios()
+                if (t.toDoubleOrNull() == null || i < s.length && s[i] !in ",]}\"{[") { i = inicio; return suelto() }
+            }
             return if (t.any { it == '.' || it == 'e' || it == 'E' }) t.toDouble()
             else t.toLongOrNull() ?: t.toDouble()
         }

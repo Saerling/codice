@@ -28,7 +28,7 @@ object ProtocoloHerramientas {
     val NOMBRES = setOf("wikipedia", "calcular", "viaje")
 
     fun detectar(salida: String): LlamadaHerramienta? {
-        val m = Json.objeto(salida) ?: return null
+        val m = Json.deModelo(salida) ?: return null
         val nombre = m.textoONulo("herramienta")?.lowercase()?.trim() ?: return null
         if (nombre !in NOMBRES) return null
         return LlamadaHerramienta(nombre, m)
