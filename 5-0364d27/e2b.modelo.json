@@ -1,0 +1,8 @@
+{
+  "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+  "archivo": "gemma-4-E2B-it.litertlm",
+  "rev": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+  "tam": 2481831936,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "commit": "0364d27092fbfa0ef6e1a802320fd992933d3706"
+}
