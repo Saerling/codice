@@ -143,7 +143,7 @@ class PruebasMusa {
             override suspend fun generar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String {
                 vistos.add(prompt)
                 return when {
-                    "<pedido>" in prompt -> """{"corregido":"Kaelen subió. Habían doce escalones y todos habían dormido.","cambios":["subio → subió: tilde"]}"""
+                    "<pedido>" in prompt -> """{"corregido":"Kaelen subió con Ines. Habían doce escalones y todos habían dormido, el viento soplaba.","cambios":["subio → subió: tilde"]}"""
                     "<apuntes>" in prompt -> """{"fichas":[{"nombre":"Kaelen","tipo":"personaje","descripcion":"está en la lista"},{"nombre":"Remedios","tipo":"personaje","descripcion":"boticaria"}]}"""
                     "<canon>" in prompt -> """{"lineas":[
                         {"n":1,"dice":"una frase que nadie escribió jamás en la escena","choca":"si","mensaje":"inventado"},
@@ -151,17 +151,18 @@ class PruebasMusa {
                         {"n":99,"dice":"Llevaba una década estudiando runas","choca":"si","mensaje":"línea que no existe"},
                         {"n":2,"dice":"llevaba una decada estudiando runas","choca":"si","mensaje":"Una década no cabe en seis años"}]}"""
                     "Extrae los hechos" in prompt -> """{"hechos":[{"entidad":"Kaelen","texto":"Es zurdo","cita":""},{"entidad":"Kaelen","texto":"Lleva una década con las runas","cita":"Llevaba una década estudiando runas"}]}"""
-                    else -> """{"respuesta":"Tiene 6 años [E3.2 ¶1], y lo sabe [F:Kaelen, E1.1].","citas":["E3.2 ¶1"]}"""
+                    else -> """{"respuesta":"Tiene 6 años [E3.2 ¶1], y lo sabe [F:Kaelen], [E1.1] y [F:Ilse]. Al final de [E3.2] habla con [F:Ilse] (ver [E1.1]).","citas":["E3.2 ¶1"]}"""
                 }
             }
         }
         val musa = Musa(r, modelo, prompts())
-        musa.preguntar("Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Kaelen subio la escalera del taller sin mirar a nadie.»")
-        assertEquals("Kaelen subió. Había doce escalones y todos habían dormido.\n\nQué cambié:\n• subio → subió: tilde\n• habían → había: cuando habla de lo que existe, va en singular.", musa.chat.value.last().texto)
+        r.actualizar { p -> p.copy(entidades = p.entidades + Entidad("ines", "Inés", TipoEntidad.PERSONAJE)) }
+        musa.preguntar("Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Kaelen subio con Ines. Habian doce escalones y todos habían dormido, el viento, soplaba.»")
+        assertEquals("Kaelen subió con Inés. Había doce escalones y todos habían dormido, el viento soplaba.\n\nQué cambié:\n• subio → subió\n• Ines. → Inés.\n• Habian → Había\n• viento, → viento", musa.chat.value.last().texto)
         assertTrue("runa se encendió" !in vistos.single())
         vistos.clear(); musa.preguntar("Hola, ¿qué puedes hacer?"); assertTrue("runa se encendió" !in vistos.single())
         // Los códigos van aparte, no en medio de la frase.
-        musa.chat.value.last().let { assertEquals("Tiene 6 años, y lo sabe.", it.texto); assertEquals(listOf("E3.2 ¶1", "F:Kaelen", "E1.1"), it.citas) }
+        musa.chat.value.last().let { assertEquals("Tiene 6 años, y lo sabe. Al final del capítulo 3 habla con Ilse (ver el capítulo 1).", it.texto); assertEquals(listOf("E3.2 ¶1", "F:Kaelen", "E1.1", "F:Ilse", "E3.2"), it.citas) }
         val fichas = ArrayList<String>()
         musa.organizar("remedios, boticaria del puerto", "notas.txt") { m -> fichas.addAll(m.fichas.map { it.nombre }) }
         assertEquals(listOf("Remedios"), fichas)

@@ -6,7 +6,7 @@
 |---|---|---|
 | Plataforma | Android (teléfono y tablet), Kotlin + Jetpack Compose | Escritorio Linux con Compose Multiplatform |
 | Compilación | AGP 9.2.1 con Kotlin integrado (2.3.10), Gradle 9.4.1, JDK 17, GitHub Actions | — |
-| Modelo | Gemma 4 E2B (`.litertlm`), descargado o importado; o la Musa entrenada | E4B para análisis nocturnos |
+| Modelo | Gemma 4 E4B (PC) o E2B (celular), `.litertlm` descargado o importado (`ia/Catalogo.kt`); o la Musa entrenada | Repetir la comparación cuando salgan modelos nuevos: commit con `[comparar]` |
 | Motor | LiteRT-LM 0.20.1 (`litertlm-android`); GPU con vuelta a CPU | NPU |
 | Búsqueda | BM25 por palabras (`RecuperadorPalabras`) | EmbeddingGemma detrás de la misma interfaz `Recuperador` |
 | Datos | `proyecto.json` + una escena por `.md`, en la carpeta privada de la app | Room/FTS5 si el proyecto crece mucho |
@@ -45,7 +45,7 @@ Hecho(entidad, texto, cita, escena, estado = PROPUESTO | CONFIRMADO | DESCARTADO
 
 1. `analizar_escena` propone sinopsis, POV, eventos y **entidades nuevas** (quedan como propuestas en Mundo).
 2. `extraer_hechos` saca hechos con su **cita literal**. Los de escenas en estado *Final* se confirman solos.
-3. `continuidad` compara los hechos nuevos con el **canon** (confirmados o intencionales de otras escenas) y con las **reglas** de los sistemas de magia. Devuelve `contradiccion`, `duda` (con una pregunta) o `hueco`.
+3. `continuidad` recibe la escena y, numerados, el **canon** (hechos confirmados o intencionales de otras escenas y los campos de las fichas) y las **reglas** de los sistemas de magia. Dice de cada línea si choca (`si`, `quiza` con una pregunta, `no`), y aparte los huecos. La app descarta los avisos cuya frase no está en la escena.
 4. En el editor: «Sí, es intencional» pasa el hecho a INTENCIONAL y no vuelve a avisar; la cita se pinta en rojo mientras el aviso esté abierto.
 
 ## Herramientas (lógica, ciencia e internet)
@@ -70,7 +70,7 @@ Es un protocolo propio, no el *tool calling* del motor, por dos razones: funcion
 | `sistema.txt` | Reglas generales y protocolo de herramientas |
 | `analizar_escena.txt` | `{tarjeta, resumen, pov, personajes, lugar, eventos[], nuevas[]}` |
 | `extraer_hechos.txt` | `{hechos: [{entidad, texto, cita}]}` |
-| `continuidad.txt` | `{avisos: [{veredicto, mensaje, pregunta, hecho, citas}]}` |
+| `continuidad.txt` | `{lineas, reglas: [{n, antes, dice, choca, mensaje, pregunta}], huecos: [{dice, mensaje}]}` |
 | `lector_beta.txt` | `{observaciones: [{tipo, texto}], pregunta_del_lector}` |
 | `realismo.txt` | `{observaciones: [{gravedad, texto, fuente}]}` |
 | `preguntar.txt` | `{respuesta, citas, solo_en_fichas}` |

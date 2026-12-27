@@ -28,9 +28,9 @@ Hay **dos modelos distintos**. Conviene no confundirlos:
 ### 1. El modelo base: Gemma 4 E2B (ya usable)
 
 - No viene dentro del APK, porque pesa unos 2,6 GB.
-- La app lo descarga desde *Musa › Modelo › Descargar Gemma 4 E2B* y lo corre en el celular con LiteRT-LM.
+- La app lo descarga desde *Musa › Modelo* y lo corre con LiteRT-LM. Ahí mismo está **Gemma 4 E4B** (3,7 GB), que acierta más y es el recomendado en el PC.
 - Con él ya funcionan todas las funciones de la Musa: revisar escena, lector beta, lógica y ciencia, y el chat.
-- Es un modelo general: entiende español y razona, pero nadie lo ajustó para tus tareas. Puede fallar el formato JSON o dar avisos flojos. Si no responde en JSON, la app reintenta una vez.
+- Es un modelo general: entiende español y razona, pero nadie lo ajustó para tus tareas. Puede fallar el formato JSON o dar avisos flojos. Si el JSON viene mal escrito, la app lo lee igual (`Json.deModelo`); si no hay por dónde, reintenta una vez.
 
 ### 2. La Musa especializada (pendiente)
 

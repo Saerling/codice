@@ -195,7 +195,7 @@ class Musa(
                 }
                 if (linea == null && !hueco) return@mapNotNull null
                 val dice = a.texto("dice")
-                val msg = a.texto("mensaje").replace(Regex("\\(?[Rr]egla (\\d+)\\)?")) { m -> todas.getOrNull(m.groupValues[1].toInt() - 1)?.let { "regla «${it.first.substringAfter(": ").trim('.')}»" } ?: "regla" }.trim().ifBlank { linea?.let { "${it.first}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
+                val msg = a.texto("mensaje").trim().replace(Regex("^(Contradicci[oó]n|Choque|Duda)\\s*:\\s*", RegexOption.IGNORE_CASE), "").replace(Regex("\\(?[Rr]egla (\\d+)\\)?")) { m -> todas.getOrNull(m.groupValues[1].toInt() - 1)?.let { "regla «${it.first.substringAfter(": ").trim('.')}»" } ?: "regla" }.trim().ifBlank { linea?.let { "${it.first}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
                 // Un choque señala una frase de la escena, y no «avisa» de que algo coincide o de que no se menciona.
                 val sostenido = if (dice.isBlank()) linea != null && a.texto("mensaje").isNotBlank() else estaEn(dice, texto) || (hueco && linea != null)
                 if (!sostenido || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
@@ -364,14 +364,15 @@ class Musa(
                 else "Corrige solo errores: tildes, letras, puntuación, concordancia. No toques el estilo.",
             ), 0.1)
             val suyo = m?.let { enTexto(it["corregido"]) }.orEmpty()
-            // El error que a los modelos pequeños se les pasa siempre: «habían doce escalones».
-            val corregido = HABIAN.replace(suyo) { it.groupValues[1] + "abía" }
-            if (corregido.isNotBlank()) {
-                fun pelado(x: String) = x.trim(' ', '.', ',', '«', '»', '"')
-                // Un «cambio» que deja todo igual no se cuenta.
-                val cambios = (m!!.lista("cambios").map { enTexto(it) }.filterNot { corregido != suyo && "habi" in Texto.normalizar(it) && "habian" in Texto.normalizar(it) } +
-                    listOfNotNull("habían → había: cuando habla de lo que existe, va en singular.".takeIf { corregido != suyo }))
-                    .filter { c -> c.isNotBlank() && c.split("→").let { it.size < 2 || pelado(it[0]) != pelado(it[1].substringBefore(':').substringBefore('(')) } }
+            if (suyo.isNotBlank()) {
+                // Lo que a los modelos pequeños se les pasa siempre: «habían doce escalones», y los nombres de tus fichas sin tilde.
+                var corregido = HABIAN.replace(suyo) { it.groupValues[1] + "abía" }
+                p.entidades.filter { it.tipo == TipoEntidad.PERSONAJE || it.tipo == TipoEntidad.LUGAR }.flatMap { it.nombres }.flatMap { it.split(' ') }.distinct()
+                    .filter { it.length > 2 && it.first().isUpperCase() && Texto.normalizar(it) != it.lowercase() }
+                    .forEach { n -> corregido = Regex("(?<![\\p{L}])${Regex.escape(Texto.normalizar(n).replaceFirstChar { it.uppercase() })}(?![\\p{L}])").replace(corregido, Regex.escapeReplacement(n)) }
+                // Qué cambió lo dice la comparación, no el modelo: así nunca cuenta un cambio que no hizo ni se calla uno.
+                val original = Regex("[«\"“](.{40,})[»\"”]", RegexOption.DOT_MATCHES_ALL).find(pregunta)?.groupValues?.get(1) ?: pregunta.substringAfter(":", "").trim()
+                val cambios = if (original.length < 40) m!!.lista("cambios").map { enTexto(it) }.filter { it.isNotBlank() } else cambiosEntre(original, corregido)
                 return MensajeChat(false, corregido + if (cambios.isEmpty()) "" else "\n\nQué cambié:\n" + cambios.joinToString("\n") { "• $it" })
             }
         }
@@ -401,9 +402,8 @@ class Musa(
         val salida = conHerramientas(prompt, registro, if (taller) 0.8 else 0.3, fuentes)
         val m = Json.deModelo(salida)
         return if (m != null && m["respuesta"] != null) {
-            val t = enTexto(m["respuesta"])
-            val enMedio = ENTRE_CORCHETES.findAll(t).flatMap { x -> CODIGO.findAll(x.value).map { it.value.trim() } }.toList()
-            MensajeChat(false, ENTRE_CORCHETES.replace(t, "").trim(), (codigos(m, "citas") + enMedio).distinct(), frases(m, "solo_en_fichas"), registro, fuentes)
+            val (t, enMedio) = sinCodigos(enTexto(m["respuesta"]))
+            MensajeChat(false, t, (codigos(m, "citas") + enMedio).distinct(), frases(m, "solo_en_fichas"), registro, fuentes)
         } else {
             MensajeChat(false, salida.replace(Regex("```(json)?"), "").trim(), herramientas = registro, fuentes = fuentes)
         }
@@ -489,6 +489,23 @@ class Musa(
     private fun codigos(m: Map<String, Any?>, k: String): List<String> =
         m.lista(k).flatMap { if (it is List<*>) it else listOf(it) }.map { it?.toString().orEmpty() }
             .flatMap { t -> CODIGO.findAll(t).map { it.value.trim() }.toList() }.distinct()
+
+    /**
+     * Quita los códigos de en medio de la frase y los devuelve aparte. Si la frase los necesita («al final de [E3.1]»,
+     * «hablar con [F:Berta]»), pone lo que significan: el capítulo o el nombre.
+     */
+    private fun sinCodigos(t: String): Pair<String, List<String>> {
+        val vistos = ArrayList<String>()
+        val limpio = ENTRE_CORCHETES.replace(t) { m ->
+            val (antes, espacio, grupo) = m.destructured
+            val cs = CODIGO.findAll(grupo).map { it.value.trim() }.toList()
+            vistos.addAll(cs)
+            val palabra = Texto.normalizar(antes).trim('(', '«', '"', ',', ':')
+            if (cs.isEmpty() || Regex("[.,;:)»\"!?]$").containsMatchIn(antes) || ANTES_DE_NOMBRE.none { Texto.normalizar(it) == palabra }) antes
+            else antes + espacio + cs.map { c -> if (c.startsWith("E")) "el capítulo ${c.drop(1).substringBefore('.')}" else c.substringAfter(':').substringBefore('#') }.distinct().joinToString(" y ")
+        }.replace(Regex("\\bde el (?=capítulo)"), "del ").replace(Regex("\\ba el (?=capítulo)"), "al ").replace(Regex(" ?\\(\\s*\\)"), "").replace(Regex(" +([.,;:])"), "$1")
+        return limpio.trim() to vistos.distinct()
+    }
 
     /** Lo que solo está en las fichas viene como código o como frase: la frase se deja, sin pasarse de larga. */
     private fun frases(m: Map<String, Any?>, k: String): List<String> =
@@ -597,6 +614,29 @@ class Musa(
         }
     }
 
+    /** Los cambios de una corrección, palabra por palabra: «subio → subió». */
+    private fun cambiosEntre(antes: String, ahora: String): List<String> {
+        val a = antes.trim().split(Regex("\\s+")); val b = ahora.trim().split(Regex("\\s+"))
+        if (a.size > 1500 || b.size > 1500) return emptyList()
+        val t = Array(a.size + 1) { IntArray(b.size + 1) }
+        for (i in a.indices.reversed()) for (j in b.indices.reversed()) t[i][j] = if (a[i] == b[j]) t[i + 1][j + 1] + 1 else maxOf(t[i + 1][j], t[i][j + 1])
+        val res = ArrayList<String>()
+        var i = 0; var j = 0
+        while (i < a.size || j < b.size) {
+            if (i < a.size && j < b.size && a[i] == b[j]) { i++; j++; continue }
+            val i0 = i; val j0 = j
+            while ((i < a.size || j < b.size) && !(i < a.size && j < b.size && a[i] == b[j])) {
+                if (j >= b.size || i < a.size && t[i + 1][j] >= t[i][j + 1]) i++ else j++
+            }
+            val quitado = a.subList(i0, i); val puesto = b.subList(j0, j)
+            if (quitado.size == puesto.size) quitado.zip(puesto).forEach { (x, y) -> if (x != y) res.add("$x → $y") }
+            else if (quitado.isEmpty()) res.add("añadí «${puesto.joinToString(" ")}»")
+            else if (puesto.isEmpty()) res.add("quité «${quitado.joinToString(" ")}»")
+            else res.add("${quitado.joinToString(" ")} → ${puesto.joinToString(" ")}")
+        }
+        return res.distinct().let { if (it.size > 15) it.take(15) + "y ${it.size - 15} más" else it }
+    }
+
     /** ¿Aparece ese nombre, o alguna de sus palabras propias? */
     private fun nombrada(nombre: String, texto: String): Boolean {
         val t = Texto.palabra.findAll(Texto.normalizar(texto)).map { it.value }.toSet()
@@ -633,13 +673,15 @@ class Musa(
     }
 
     private companion object {
-        val CORREGIR = Regex("\\b(corrige|corrigeme|corrigelo|corregir|corregirme|corrijas|corrección|correccion)\\b|\\brevisa(me)? (la ortografia|este|el siguiente)|ortografia")
+        val CORREGIR = Regex("\\b(corrig\\w*|correg\\w*|corrij\\w*|correccion(es)?)\\b|\\brevisa(me)? (la ortografia|este|el siguiente)|ortografia")
         val HABIAN = Regex("\\b([Hh])abían(?= (?:\\d|un[oa]s? |dos |tres |cuatro |cinco |seis |siete |ocho |nueve |diez |once |doce |veinte|treinta|cien|mil |much[oa]s |poc[oa]s |vari[oa]s |algun[oa]s |demasiad[oa]s ))")
         val SALUDO = Regex("^(hola|buenas|buenos dias|hey|gracias|muchas gracias|ok|listo|vale)\\b.{0,60}$|que (puedes|sabes) hacer|en que (me )?(puedes|ayudas)|como funcionas|quien eres")
         /** Cuántas líneas del canon (y cuántas reglas) se revisan por escena: más, y la Musa se pierde. */
         const val MAX_LINEAS = 30
         /** Los códigos que mete en medio de la frase: van en los chips, no en el texto. */
-        val ENTRE_CORCHETES = Regex(" ?\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],]+|Proyecto|Texto)(?:[,;] ?)?)+]", RegexOption.IGNORE_CASE)
+        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],]+|Proyecto|Texto)(?:[,;] ?)?)+]"
+        val ENTRE_CORCHETES = Regex("(\\S*)( ?)($UN_CODIGO(?:(?:,| y|, y)? ?$UN_CODIGO)*)", RegexOption.IGNORE_CASE)
+        val ANTES_DE_NOMBRE = setOf("de", "en", "a", "con", "por", "según", "como", "desde", "hasta", "que", "sobre", "para", "ver", "y", "o", "entre", "tras", "del", "al")
         val CODIGO = Regex("\\bE\\d+\\.\\d+(?: ¶\\d+)?|\\b[FR]:[^\\]\",;#]+(?:#\\d+)?")
         val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide|coinciden|concuerda|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */

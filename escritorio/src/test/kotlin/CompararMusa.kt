@@ -112,6 +112,17 @@ object CompararMusa {
             dir.deleteRecursively()
         }
 
+        if (System.getenv("NOVELA") == "2") {
+            suspend fun otra(nombre: String, bloque: suspend (Repositorio, Musa) -> Any?) = prueba(nombre, 1) { r, m -> OtraNovela.poner(r); bloque(r, m) }
+            otra("revisar") { r, m -> m.revisarEscena("k3"); r.actual.avisos.map { "${it.tipo.name}: ${it.mensaje} ${it.citas}" } }
+            otra("revisar-limpia") { r, m -> m.revisarEscena("k2"); r.actual.avisos.map { "${it.tipo.name}: ${it.mensaje}" } }
+            otra("organizar") { _, m -> val l = ArrayList<MundoImportado>(); m.organizar(OtraNovela.APUNTES, "a.txt") { l.add(it) }; l.flatMap { it.fichas }.map { "${it.nombre} (${it.tipo.name}): ${it.descripcion} ${it.campos} ${it.reglas}" } }
+            otra("realismo") { r, m -> m.realismo("k3"); r.actual.avisos.map { it.mensaje } }
+            OtraNovela.PREGUNTAS.forEachIndexed { i, (taller, q) ->
+                otra("p${i + 1}") { r, m -> r.actualizar { p -> p.copy(ajustes = p.ajustes.copy(modoTaller = taller)) }; m.preguntar(q); m.chat.value.last().let { mapOf("pregunta" to q, "respuesta" to it.texto, "citas" to it.citas) } }
+            }
+            kotlin.system.exitProcess(0)
+        }
         for (v in 1..(System.getenv("VUELTAS")?.toIntOrNull() ?: 1)) {
             prueba("revisar", v) { r, m ->
                 val x = m.revisarEscena("n4")
@@ -288,4 +299,73 @@ object NovelaPrueba {
         pensar mejor el final. a lo mejor inés apaga la lámpara??
         los nublados: así llaman a la gente de la isla cuando sale al continente, es un insulto
     """.trimIndent()
+}
+
+/** Otra novela, de otro género, que no se usó para afinar los prompts. Cinco errores en el capítulo 3. */
+object OtraNovela {
+    fun poner(r: Repositorio) {
+        fun campos(vararg c: Pair<String, String>) = listOf(Seccion("Datos", c.map { CampoFicha(it.first, it.second) }))
+        r.actualizar { p ->
+            Proyecto(
+                id = "prueba", titulo = "Turno de noche", genero = "Misterio, fanfic escolar",
+                resumen = "Cuatro estudiantes de un internado de Bogotá investigan por qué el reloj de la torre suena trece veces.",
+                capitulos = listOf(Capitulo("a", "Trece campanadas", escenas = listOf(Escena("k1", "Trece campanadas"))), Capitulo("b", "La lista", escenas = listOf(Escena("k2", "La lista"))), Capitulo("c", "La torre", escenas = listOf(Escena("k3", "La torre")))),
+                entidades = listOf(
+                    Entidad("vale", "Valeria", TipoEntidad.PERSONAJE, "Estudiante de once. Impulsiva, colecciona llaves.", secciones = campos("Edad" to "17 años", "Pelo" to "Corto y teñido de azul", "Familia" to "Hija única")),
+                    Entidad("samu", "Samuel", TipoEntidad.PERSONAJE, "Compañero de cuarto de Nico. Tartamudea cuando está nervioso.", secciones = campos("Alergias" to "Al maní", "Transporte" to "No sabe manejar")),
+                    Entidad("nico", "Nico", TipoEntidad.PERSONAJE, "Novio de Samuel. Toca el chelo.", secciones = campos("Edad" to "18 años")),
+                    Entidad("rector", "Rector Pardo", TipoEntidad.PERSONAJE, "Dirige el internado desde hace veinte años."),
+                    Entidad("reloj", "El reloj", TipoEntidad.SISTEMA, "El reloj de la torre.", reglas = listOf("Solo suena trece veces los martes.", "Quien oye la campanada trece olvida la última hora.")),
+                ),
+                relaciones = listOf(Relacion("x", "samu", "nico", "Pareja")),
+                hechos = listOf(Hecho("y", "rector", "Perdió el brazo izquierdo en un accidente", "", "k1", EstadoHecho.CONFIRMADO)),
+            )
+        }
+        r.guardarTexto("k1", """
+            Era martes y el reloj dio trece campanadas. Valeria las contó acostada, con el celular en la mano, y cuando terminó no supo por qué tenía los zapatos puestos.
+            En la cama de al lado había barro. En su bolsillo, una llave que no era de su colección.
+            —¿Dónde estuviste? —preguntó Samuel desde la puerta.
+            —Dormida —dijo ella.
+            —Va-Valeria. Te vi salir hace una hora.
+            Por la ventana, el rector Pardo cruzaba el patio con una linterna. Llevaba la manga izquierda vacía, prendida con un gancho al hombro, como siempre.
+        """.trimIndent())
+        r.guardarTexto("k2", """
+            Nico pegó la lista en la pared del cuarto de música, detrás del chelo.
+            —Tres noches, tres martes —dijo—. Y nadie se acuerda de nada.
+            —Yo sí —dijo Samuel—. Yo tenía los audífonos puestos.
+            Valeria sacó la llave y la puso sobre la mesa. Era de bronce y tenía una T grabada.
+            —T de torre —dijo Nico.
+            —O de trampa —dijo Samuel, y le tomó la mano por debajo de la mesa.
+            Decidieron subir el martes siguiente. Samuel llevaría tres pares de audífonos y Valeria, la llave. Nico escribió los tres nombres en la lista y después tachó el suyo: alguien tenía que quedarse a contar las campanadas.
+        """.trimIndent())
+        r.guardarTexto("k3", """
+            El jueves a medianoche el reloj empezó a sonar, y sonó trece veces.
+            Valeria subía primero, con el pelo largo y rubio recogido en una trenza para que no se enredara en los engranajes. Detrás iba Samuel, comiéndose un puñado de maní para calmar los nervios.
+            —Mi hermana mayor subió una vez —susurró Valeria—. Nunca me contó qué vio.
+            La puerta de arriba estaba abierta. El rector Pardo los esperaba junto a la campana, con los dos brazos cruzados sobre el pecho.
+            —Llegan tarde —dijo.
+            Detrás de él, en la pared, había una lista igual a la de Nico. Tenía cuarenta nombres, y el último, con la tinta fresca, era el de Samuel.
+        """.trimIndent())
+        r.guardarAhora()
+    }
+
+    val APUNTES = """
+        ideas sueltas
+        - La hermana Lucía: enfermera del internado, 60 y pico, fuma a escondidas, sabe lo de la lista desde 1998
+        - el Sótano 3 no sale en los planos. ahí guardan los relojes viejos
+        - si alguien escribe su propio nombre en la lista, el reloj lo deja en paz (regla nueva del reloj!!)
+        - Los Porteros = ex alumnos que cuidan la torre, usan un prendedor con una T
+        - ¿y si el rector también está en la lista?
+    """.trimIndent()
+
+    val PREGUNTAS = listOf(
+        false to "¿Quién es el novio de Samuel?",
+        false to "¿Por qué Samuel no olvidó nada?",
+        false to "¿Qué pasa en el capítulo 1?",
+        false to "¿Cómo se apellida Valeria?",
+        false to "¿Cuántas horas tarda un bus de Bogotá a Medellín?",
+        false to "Resume lo que va de la historia.",
+        true to "Dame tres ideas para lo que ve Samuel en la lista.",
+        true to "¿Me corriges esto? «Nico habia dejado el chelo en el pasillo, y nadie lo vió. Cuando volvio, faltaban dos cuerdas y habían tres notas pegadas en el estuche.»",
+    )
 }

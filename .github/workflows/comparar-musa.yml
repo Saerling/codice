@@ -23,6 +23,8 @@ jobs:
           todos='[
             {"id":"e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$"},
             {"id":"e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$"},
+            {"id":"e2b-otra","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$","novela":"2"},
+            {"id":"e4b-otra","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","novela":"2"},
             {"id":"velocidad-e2b","motor":"litert","repo":"litert-community/gemma-4-E2B-it-litert-lm","archivo":"^gemma-4-E2B-it\\.litertlm$","velocidad":"si"},
             {"id":"velocidad-e4b","motor":"litert","repo":"litert-community/gemma-4-E4B-it-litert-lm","archivo":"^gemma-4-E4B-it\\.litertlm$","velocidad":"si"},
             {"id":"qwen35-4b","motor":"litert","repo":"litert-community/Qwen3.5-4B","archivo":"^Qwen3\\.5-4B_mixed_int4\\.litertlm$","contexto":"4096"},
@@ -48,6 +50,7 @@ jobs:
       VUELTAS: "1"
       SOLO: ${{ matrix.m.solo }}
       VELOCIDAD: ${{ matrix.m.velocidad }}
+      NOVELA: ${{ matrix.m.novela }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

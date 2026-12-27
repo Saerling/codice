@@ -57,4 +57,4 @@ El detalle y la comparación están en [`COMPARATIVA-MINOU.md`](COMPARATIVA-MINO
 
 1. Nombre definitivo («Códice» y «Musa» son provisionales).
 2. ¿Licencia? Si va a tiendas como ArsNova, conviene decidirlo pronto.
-3. ¿E2B o E4B como modelo por defecto? Depende de lo que salga en la evaluación.
+3. ¿E2B o E4B como modelo por defecto? Medido el 27 de diciembre de 2026 (rama `comparacion-musa`): E4B en el PC, E2B en el celular, y los dos se pueden bajar.
