@@ -562,8 +562,9 @@ internal fun TituloDeHoja(pr: Proyecto, escenaId: String) {
     val c = pr.capituloDe(escenaId)
     val titulo = tituloHoja(pr, escenaId)
     Box(Modifier.padding(bottom = 14.dp)) {
-        Pista("Cambiar el título") {
-            TextoPropio(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.sinFoco().clip(RoundedCornerShape(12.dp)).clickable { editar = true }.padding(vertical = 3.dp))
+        Pista("Cambiar el título", sobre = true) {
+            // El fondo al pasar el ratón sale por los lados, y la letra sigue alineada con el texto.
+            TextoPropio(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.offset(x = (-12).dp).sinFoco().clip(RoundedCornerShape(12.dp)).clickable { editar = true }.padding(horizontal = 12.dp, vertical = 3.dp))
         }
     }
     if (editar) DialogoTexto(t("Cambiar el título"), titulo, alCerrar = { editar = false }) { nuevo ->

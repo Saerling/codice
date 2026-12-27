@@ -613,7 +613,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val entrada = remember {
         fun papeles() = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         EntradaFiel(valor, { valor }, { alEscribir(it) }, { papeles()?.setPrimaryClip(android.content.ClipData.newPlainText("Códice", it)) }, { papeles()?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() },
-            { o -> trazado[0]?.let { tr -> tr.linea(o).let { l -> tr.inicioDeLinea(l) to finDeRenglon(tr, l) } } })
+            { o -> trazado[0]?.let { tr -> tr.linea(o).let { l -> tr.inicioDeLinea(l) to finDeRenglon(tr, l) } } },
+            { o, hacia, x -> trazado[0]?.let { tr -> renglonVecino(tr, o, hacia, x) } })
     }
     val campoDeTexto: @Composable () -> Unit = {
         val pintado = valor
@@ -1403,6 +1404,16 @@ private fun datosDelTexto(an: Analisis, palabras: Int): String {
 private fun FilaBotones(contenido: @Composable () -> Unit) {
     if (ES_PC) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
     else Row(Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
+}
+
+private fun renglonVecino(tr: Trazo, o: Int, hacia: Int, x: Float?): Pair<Int, Float> {
+    val col = x ?: tr.tr.getHorizontalPosition(tr.vista(o), true)
+    val l = tr.linea(o) + hacia
+    if (l < 0) return 0 to col
+    if (l >= tr.tr.lineCount) return tr.texto(tr.tr.layoutInput.text.length) to col
+    val fin = finDeRenglon(tr, l)
+    val a = if (col >= tr.tr.getLineRight(l)) fin else tr.texto(tr.tr.getOffsetForPosition(Offset(col, (tr.tr.getLineTop(l) + tr.tr.getLineBottom(l)) / 2)))
+    return a.coerceIn(tr.inicioDeLinea(l).coerceAtMost(fin), fin) to col
 }
 
 private fun finDeRenglon(tr: Trazo, l: Int): Int {

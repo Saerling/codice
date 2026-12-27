@@ -300,7 +300,7 @@ fun ConMenu(opciones: () -> List<Opcion>, modifier: Modifier = Modifier, conteni
 
 /** El nombre de un botón (y su tecla) al dejar el ratón encima. No quita el foco ni tapa el clic. */
 @Composable
-fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, contenido: @Composable BoxScope.() -> Unit) {
+fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, sobre: Boolean = false, contenido: @Composable BoxScope.() -> Unit) {
     if (!ES_PC || texto.isEmpty()) { Box(modifier, content = contenido); return }
     val origen = remember { MutableInteractionSource() }
     val encima by origen.collectIsHoveredAsState()
@@ -315,7 +315,7 @@ fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, cont
         },
     ) {
         contenido()
-        if (ver && Pc.capas == 0) Popup(DebajoAlCentro, properties = PopupProperties(focusable = false, dismissOnClickOutside = false)) {
+        if (ver && Pc.capas == 0) Popup(if (sobre) EncimaAlCentro else DebajoAlCentro, properties = PopupProperties(focusable = false, dismissOnClickOutside = false)) {
             val p = nord
             val a = aparece()
             Row(
@@ -327,6 +327,12 @@ fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, cont
             }
         }
     }
+}
+
+/** Para lo que tiene texto justo debajo, que la pista taparía. */
+private object EncimaAlCentro : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset((anchorBounds.center.x - popupContentSize.width / 2).coerceIn(4, (windowSize.width - popupContentSize.width - 4).coerceAtLeast(4)), (anchorBounds.top - popupContentSize.height - 2).coerceAtLeast(4))
 }
 
 private object DebajoAlCentro : PopupPositionProvider {
