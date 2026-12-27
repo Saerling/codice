@@ -128,6 +128,7 @@ object Sincronizador {
             tiposVinculo = (base.tiposVinculo + otro.tiposVinculo).distinct(),
             // Una versión anterior de la app no conoce el mapa: se conserva lo acomodado en el otro lado.
             mapa = otro.mapa + base.mapa,
+            colorPortada = if (base.colorPortada != 0) base.colorPortada else otro.colorPortada,
             retos = union(base.retos, otro.retos) { it.id },
             papelera = union(base.papelera, otro.papelera) { it.id },
             palabrasPorDia = dias,

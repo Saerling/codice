@@ -45,17 +45,6 @@ import kotlin.math.sqrt
 val CREMA = Color(0xFFFFF1D8)
 val NOCHE_LUZ = Color(0xFF1C110A)
 
-/** Segundos transcurridos, para lo que se mueve solo. Deja de contar cuando sale de la pantalla. */
-@Composable
-private fun segundos(): State<Float> = produceState(0f) {
-    val inicio = withFrameNanos { it }
-    // A unos 20 cuadros por segundo: se ve suave y no calienta el portátil mientras se escribe.
-    while (true) {
-        value = (withFrameNanos { it } - inicio) / 1_000_000_000f
-        kotlinx.coroutines.delay(45)
-    }
-}
-
 /** Fase de los hilos: se mecen unos segundos al entrar o cuando llega el ratón y se van deteniendo. Quietos no gastan nada. */
 @Composable
 private fun mecer(origen: MutableInteractionSource): State<Float> {

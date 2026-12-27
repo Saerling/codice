@@ -260,7 +260,8 @@ internal fun JuntoAlTexto(visible: Boolean, encima: Boolean, caja: () -> Rect?, 
 internal fun Modifier.vidrioQueFlota(radio: Dp): Modifier {
     val p = nord
     val forma = RoundedCornerShape(radio)
-    return padding(6.dp).shadow(12.dp, forma, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(forma).background(p.solido.copy(alpha = 0.92f)).background(p.vidrio).border(1.dp, p.linea, forma)
+    // Va sobre una hoja casi del mismo color: el borde y la sombra la despegan.
+    return padding(8.dp).shadow(18.dp, forma, ambientColor = Color(0x59000000), spotColor = Color(0x80000000)).clip(forma).background(p.solido).background(p.control.copy(alpha = p.control.alpha * 0.5f)).border(1.dp, p.texto.copy(alpha = 0.22f), forma)
 }
 
 /** La barrita junto a lo marcado: Negrita, Cursiva, comillas, Relación, Sinónimos y Nota. Los sinónimos salen ahí mismo. */
@@ -549,5 +550,24 @@ internal fun BarraPc(
                 MenuLetra(letra, { letra = false }, alApariencia)
             }
         }
+    }
+}
+
+/** El título grande de la hoja. Un clic lo cambia ahí mismo, sin ir al Manuscrito. */
+@Composable
+internal fun TituloDeHoja(pr: Proyecto, escenaId: String) {
+    val a = app()
+    val p = nord
+    var editar by remember(escenaId) { mutableStateOf(false) }
+    val c = pr.capituloDe(escenaId)
+    val titulo = tituloHoja(pr, escenaId)
+    Box(Modifier.padding(bottom = 14.dp)) {
+        Pista("Cambiar el título") {
+            TextoPropio(titulo, style = Tipo.titulo, color = p.texto, modifier = Modifier.sinFoco().clip(RoundedCornerShape(12.dp)).clickable { editar = true }.padding(vertical = 3.dp))
+        }
+    }
+    if (editar) DialogoTexto(t("Cambiar el título"), titulo, alCerrar = { editar = false }) { nuevo ->
+        if (c != null && c.escenas.size == 1) a.repo.renombrarCapitulo(c.id, nuevo) else a.repo.editarEscena(escenaId) { it.copy(titulo = nuevo) }
+        editar = false
     }
 }

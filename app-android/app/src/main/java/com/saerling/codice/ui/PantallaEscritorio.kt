@@ -89,6 +89,7 @@ private fun Escritorio(nav: Navegador) {
         Tarjeta(relleno = PaddingValues(12.dp), alPulsar = { nav.raiz(Ruta.Manuscrito) }) {
             Row(Modifier.height(IntrinsicSize.Min)) {
                 if (pr.portada.isNotBlank()) ImagenArchivo(a.repo.archivo(pr.portada), Modifier.width(76.dp).height(108.dp).clip(RoundedCornerShape(12.dp)), lado = 300)
+                else if (ES_PC) Libro(pr.titulo, lomoDe(a.repo.base.name, pr.colorPortada), 76.dp, 108.dp)
                 else Portada(pr.titulo, Modifier.width(76.dp).height(108.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {

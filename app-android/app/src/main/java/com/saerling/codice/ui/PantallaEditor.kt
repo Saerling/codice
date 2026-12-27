@@ -448,8 +448,9 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val notaEnCursor = escena.notas.firstOrNull { n -> !n.borrada && !n.hecha && sitios[n.id]?.let { cursor in it.first..it.last + 1 } == true }
     val rayaEnCursor = rayas.firstOrNull { cursor in it.ini..maxOf(it.fin, it.ini + 1) }
     val palabraTocada = if (tocado && conFoco) (if (valor.selection.collapsed) palabraEn(valor.text, cursor) else trozoPara(valor.text, valor.selection.min, valor.selection.max)?.takeIf { r -> r.last - r.first < 40 && (r.first..r.last).none { valor.text[it].isWhitespace() } }) else null
-    val sinonimos by produceState<Pair<String, List<List<String>>>>("" to emptyList(), palabraTocada?.let { valor.text.substring(it.first, it.last + 1) }) {
-        val w = palabraTocada?.let { valor.text.substring(it.first, it.last + 1) }.orEmpty()
+    val palabraDicha = palabraTocada?.let { valor.text.substring(it.first, it.last + 1) }.orEmpty()
+    val sinonimos by produceState<Pair<String, List<List<String>>>>("" to emptyList(), palabraDicha) {
+        val w = palabraDicha
         value = w to emptyList()
         if (w.length > 2) { delay(120); value = w to corrector.sinonimos(w) }
     }
@@ -612,7 +613,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val entrada = remember {
         fun papeles() = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         EntradaFiel(valor, { valor }, { alEscribir(it) }, { papeles()?.setPrimaryClip(android.content.ClipData.newPlainText("Códice", it)) }, { papeles()?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() },
-            { o -> trazado[0]?.let { tr -> tr.linea(o).let { l -> tr.inicioDeLinea(l) to tr.texto(tr.tr.getLineEnd(l, true)) } } })
+            { o -> trazado[0]?.let { tr -> tr.linea(o).let { l -> tr.inicioDeLinea(l) to finDeRenglon(tr, l) } } })
     }
     val campoDeTexto: @Composable () -> Unit = {
         val pintado = valor
@@ -830,7 +831,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                     }
                     Column(Modifier.fillMaxSize().then(margenes).verticalScroll(desplaza).onPlaced { contenido[0] = it }.padding(horizontal = margen).padding(top = 40.dp)) {
                         avisosDeHoja()
-                        TextoPropio(tituloHoja(pr, escenaId), style = Tipo.titulo, color = p.texto, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+                        TituloDeHoja(pr, escenaId)
                         campoDeTexto()
                     }
                     BarraDeslizar(desplaza, Modifier.align(Alignment.CenterEnd).padding(top = 8.dp, bottom = 22.dp))
@@ -1402,4 +1403,10 @@ private fun datosDelTexto(an: Analisis, palabras: Int): String {
 private fun FilaBotones(contenido: @Composable () -> Unit) {
     if (ES_PC) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
     else Row(Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { contenido() }
+}
+
+private fun finDeRenglon(tr: Trazo, l: Int): Int {
+    val x = tr.tr.layoutInput.text.text
+    val f = tr.tr.getLineEnd(l, false)
+    return tr.texto(if (f > 0 && x[f - 1] == '\n' && l < tr.tr.lineCount - 1) f - 1 else if (f >= x.length || x[f] == '\n') f else tr.tr.getLineEnd(l, true))
 }

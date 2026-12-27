@@ -96,7 +96,10 @@ fun PantallaMusa(nav: Navegador) {
         }
         val raton = remember { MutableInteractionSource() }
         val encima by raton.collectIsHoveredAsState()
-        val pulso = rememberPulso(when { fase == 2 -> 1f; fase == 1 -> 0.6f; encima -> 0.45f; else -> 0f })
+        // Con el ratón encima saluda un momento y vuelve a quedarse quieta: girar sin parar gasta.
+        var saluda by remember { mutableStateOf(false) }
+        LaunchedEffect(encima) { saluda = encima; if (encima) { kotlinx.coroutines.delay(3000); saluda = false } }
+        val pulso = rememberPulso(when { fase == 2 -> 1f; fase == 1 -> 0.6f; saluda -> 0.45f; else -> 0f })
         TarjetaLuz(Modifier.width(320.dp).fillMaxHeight().padding(start = 12.dp, top = 12.dp, bottom = 12.dp).hoverable(raton), pulso) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 OrbeDePuntos(pulso, 250.dp)

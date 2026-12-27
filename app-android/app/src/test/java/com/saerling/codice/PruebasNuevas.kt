@@ -97,7 +97,7 @@ class PruebasNuevas {
         val l = Dialogos.analizar(texto, pjs, emptyMap())
         assertEquals(listOf("k", "m", "k", "m"), l.map { it.hablanteId })
         assertEquals(FuenteHablante.ALTERNANCIA, l[2].fuente)
-        assertEquals("No Hoy no.", l[1].dicho)
+        assertEquals("No. Hoy no.", l[1].dicho)
         val manual = Dialogos.analizar(texto, pjs, mapOf(l[3].huella to "k"))
         assertEquals("k", manual[3].hablanteId)
     }

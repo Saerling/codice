@@ -67,7 +67,7 @@ internal class EntradaFiel(inicio: TextFieldValue, private val ahora: () -> Text
         val ctrl = e.isCtrlPressed || e.isMetaPressed
         if (e.type == KeyEventType.Unknown) {
             val letra = e.utf16CodePoint
-            if (ctrl || letra <= 0 || letra >= 0xFFFF || Character.isISOControl(letra) || igual(v, campo)) return false
+            if (ctrl || letra <= 0 || letra >= 0xFFFF || Character.isISOControl(letra) || igual(v, campo) && (igual(v, pintado) || v.text != pintado.text)) return false
             poner(cambiar(v, v.selection.min, v.selection.max, letra.toChar().toString()))
             return true
         }
@@ -88,10 +88,10 @@ internal class EntradaFiel(inicio: TextFieldValue, private val ahora: () -> Text
         }
         haciaAtras = e.key == Key.MoveHome || e.key == Key.DirectionUp || e.key == Key.PageUp
         if ((e.key == Key.Enter || e.key == Key.NumPadEnter) && !ctrl) {
-            if (igual(v, campo)) return false
+            if (igual(v, campo) && (igual(v, pintado) || v.text != pintado.text)) return false
             poner(cambiar(v, sel.min, sel.max, "\n")); return true
         }
-        if (igual(v, pintado)) return false
+        if (igual(v, pintado) && !(e.key == Key.MoveEnd && !ctrl)) return false
         when {
             e.key == Key.Backspace -> poner(if (!sel.collapsed) cambiar(v, sel.min, sel.max, "") else cambiar(v, antes(v.text, sel.min, ctrl), sel.min, ""))
             e.key == Key.Delete -> poner(if (!sel.collapsed) cambiar(v, sel.min, sel.max, "") else cambiar(v, sel.min, despues(v.text, sel.min, ctrl), ""))
