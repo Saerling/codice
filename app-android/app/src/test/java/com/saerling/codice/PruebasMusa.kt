@@ -222,13 +222,17 @@ class PruebasMusa {
         val eco = Eco { q -> if ("<pedido>" in q) """{"corregido":"${corregido(q.substringBefore("</pedido>").substringAfter("«").substringBeforeLast("»"))}"}""" else """{"respuesta":"Del libro."}""" }
         val musa = Musa(r, eco, prompts())
         suspend fun va(q: String): Boolean { eco.vistos.clear(); musa.limpiarChat(); musa.preguntar(q); return "<pedido>" in eco.vistos.first() }
-        for (q in listOf("Corrige: «$largo»", "¿Me corriges esto? «$largo»", "«$largo» Corrígelo por favor", "Hola, ¿puedes corregir este párrafo?\n$largo", "Revisa la ortografía de esto: $largo", "Te paso un texto para corregir: $largo", "Necesito corregir esto: $largo", "Oye, corrige esto: $largo", "¿Podrías ayudarme a corregir este párrafo?\n$largo", "$largo\nCorrígelo", "Corrige las tildes y la coherencia de los tiempos: $largo", "Por favor corrige: $largo", "Corrige este capítulo:\n" + (largo + "\n").repeat(8), "Corrígeme este trozo:\n\n$largo")) assertTrue(q, va(q))
+        for (q in listOf("Corrige: «$largo»", "¿Me corriges esto? «$largo»", "«$largo» Corrígelo por favor", "Hola, ¿puedes corregir este párrafo?\n$largo", "Revisa la ortografía de esto: $largo", "Te paso un texto para corregir: $largo", "Necesito corregir esto: $largo", "Oye, corrige esto: $largo", "¿Podrías ayudarme a corregir este párrafo?\n$largo", "$largo\nCorrígelo", "Corrige las tildes y la coherencia de los tiempos: $largo", "Por favor corrige: $largo", "Corrige: Kaelen subió al taller. «No volveré a bajar nunca más por esa escalera vieja», dijo, y se fue.", "¿Me corriges «$largo» y me dices qué cambiaste?", "Corrige este capítulo: $largo", "Corrige este capítulo:\n" + (largo + "\n").repeat(8), "Corrígeme este trozo:\n\n$largo")) assertTrue(q, va(q))
         for (q in listOf(
             "¿Qué debería corregir del capítulo 2 para que se entienda mejor por qué la aldea le tiene tanto miedo a Kaelen desde el comienzo?",
             "En el capítulo 2, cuando la maestra corrige a Kaelen por contar mal las vigas delante de todos: ¿qué le dice ella exactamente?",
             "Revisa este capítulo y dime si hay contradicciones con lo que dice la ficha de Kaelen: su edad, sus ojos, su estatura y todo lo demás",
             "¿Por qué la maestra corrige a Kaelen cuando él dice «$largo»?",
             "Al final llega la maestra y corrige a Kaelen: no entiendo por qué lo hace delante de toda la aldea",
+            "Corrígeme si estoy equivocado: Kaelen recuerda su otra vida desde el primer día y nadie más lo sabe",
+            "Quiero corregir el tono de Ilse: suena muy moderna para una maestra de runas. ¿Qué me sugieres?",
+            "¿Cómo hago para corregir esta escena?\nSiento que va muy lenta y que Kaelen no hace nada importante",
+            "Revisa este párrafo, ¿tiene sentido?\n$largo",
             "Corrígeme si me equivoco: Kaelen recuerda su otra vida desde el primer día y nadie más lo sabe",
             "Quiero corregir el capítulo 2: no se entiende por qué la aldea le tiene miedo a Kaelen",
         )) assertTrue(q, !va(q))
@@ -238,6 +242,9 @@ class PruebasMusa {
         musa.preguntar("Corrige: «$parrafos»"); assertTrue(musa.chat.value.last().texto.startsWith("No pude corregirlo entero"))
         corregido = { it.take(it.length * 85 / 100) }
         musa.preguntar("Corrige: «$parrafos»"); assertTrue(musa.chat.value.last().texto.startsWith("No pude corregirlo entero"))
+        val carta = Musa(r, Eco { q -> """{"corregido":"${q.substringAfter("Corrige: ").substringBefore("\n</pedido>").replace("\n", "\\n")}"}""" }, prompts())
+        carta.preguntar("Corrige: $largo\n«${"Querida Ilse, te escribo desde la aldea. ".repeat(4)}»\nY firmó la carta sin temblar.")
+        carta.chat.value.last().texto.let { assertTrue(it, it.startsWith(largo) && "Y firmó la carta sin temblar.\n\nNo encontré nada que corregir." in it) }
         // Un diálogo entre comillas a la mitad del capítulo no recorta lo demás.
         corregido = { it }
         val conDialogo = (1..60).joinToString("\n") { if (it == 20 || it == 50) "$it «Hola», dijo Ilse, y siguió caminando hacia la casa." else "$it $largo" }

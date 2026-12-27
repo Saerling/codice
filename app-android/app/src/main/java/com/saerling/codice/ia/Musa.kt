@@ -163,13 +163,13 @@ class Musa(
         // Cada línea del canon y cada regla lleva su número y de dónde salió, para revisarlas una por una. Las que no
         // caben de una vez van en otra pasada: ninguna se queda sin mirar por ser la número treinta y uno.
         val sistemas = p.entidades.filter { it.tipo == TipoEntidad.SISTEMA && !it.propuesta }
-        val deReglas = sistemas.flatMap { s -> s.reglas.mapIndexed { i, r -> Linea("${s.nombre}: ${Texto.recortar(r, 400)}", "R:${s.nombre}#${i + 1}", true) }.ifEmpty { if (s.descripcion.isBlank()) emptyList() else listOf(Linea("${s.nombre}: ${Texto.recortar(s.descripcion, 400)}", "F:${s.nombre}", true)) } }
+        val deReglas = sistemas.flatMap { s -> s.reglas.mapIndexed { i, r -> trozos(r).map { Linea("${s.nombre}: $it", "R:${s.nombre}#${i + 1}", true) } }.flatten().ifEmpty { trozos(s.descripcion).map { Linea("${s.nombre}: $it", "F:${s.nombre}", true) } } }
         val leidas = ArrayList<Pair<List<Linea>, Map<String, Any?>>>()
         porPartes(codigo, partes) { parte ->
             val aqui = entidadesEn(parte)
             val ids = aqui.map { it.id }.toSet()
             val canon = p.hechos.filter { it.entidadId in ids && it.escenaId != escenaId && (it.estado == EstadoHecho.CONFIRMADO || it.estado == EstadoHecho.INTENCIONAL) }
-                .map { h -> Linea("${p.entidad(h.entidadId)?.nombre}: ${Texto.recortar(h.texto, 400)}", if (h.escenaId.isBlank()) "F:${p.entidad(h.entidadId)?.nombre}" else p.codigo(h.escenaId)) }
+                .flatMap { h -> trozos(h.texto).map { Linea("${p.entidad(h.entidadId)?.nombre}: $it", if (h.escenaId.isBlank()) "F:${p.entidad(h.entidadId)?.nombre}" else p.codigo(h.escenaId)) } }
             val deFichas = aqui.filter { it.tipo != TipoEntidad.SISTEMA }.flatMap { e -> datos(e, conRol = false).map { Linea("${e.nombre}: $it", "F:${e.nombre}") } }
             for (grupo in pasadas(canon + deFichas + deReglas, cupo(300) - parte.length)) {
                 fun numeradas(reglas: Boolean) = grupo.withIndex().filter { it.value.regla == reglas }.joinToString("\n") { (i, l) -> "${i + 1}. ${l.texto}" }
@@ -212,7 +212,8 @@ class Musa(
                 val citas = listOfNotNull(linea?.cita, codigo)
                 val aProposito = suyos.filter { it.estado == EstadoHecho.INTENCIONAL }
                 // Con varios datos en la misma frase, solo calla lo que habla del que marcaste.
-                val callado = aProposito.isNotEmpty() && (aProposito.size == suyos.size || (propias(msg) + propias(linea?.texto.orEmpty())).let { de -> aProposito.any { h -> propias(h.texto).any { it in de } } })
+                val callado = aProposito.isNotEmpty() && ((propias(msg) + propias(linea?.texto.orEmpty())).let { de -> aProposito.any { h -> propias(h.texto).any { it in de } } } ||
+                    p.avisos.any { v -> v.escenaId == escenaId && v.resuelto && v.citas.firstOrNull() == linea?.cita && aProposito.any { it.texto == v.hecho } })
                 if (callado || p.avisos.any { it.escenaId == escenaId && yaDicho(it, msg, citas) }) null
                 else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), citas, suyos.firstOrNull { it.estado != EstadoHecho.DESCARTADO }?.texto.orEmpty(), creado = System.currentTimeMillis())
             }.distinctBy { Texto.normalizar(it.mensaje) }
@@ -236,6 +237,9 @@ class Musa(
         return bien
     }
 
+    /** Una regla larguísima se revisa entera, en varias líneas. */
+    private fun trozos(t: String): List<String> = if (t.isBlank()) emptyList() else Texto.partes(t.trim(), 400, 0).map { it.trim() }.filter { it.isNotEmpty() }
+
     private class Linea(val texto: String, val cita: String, val regla: Boolean = false)
 
     /** Reparte las líneas en pasadas que caben en [cupo] letras, contando lo que la Musa escribe de vuelta por cada una. */
@@ -253,7 +257,7 @@ class Musa(
     /** Las palabras con contenido de una frase, sin los nombres de las fichas. */
     private fun propias(s: String): Set<String> {
         val nombres = p.entidades.flatMap { it.nombres }.flatMap { Texto.normalizar(it).split(' ') }.toSet()
-        return Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.filter { it.length > 3 && it !in nombres }.toSet()
+        return Texto.palabra.findAll(Texto.normalizar(s)).map { it.value }.filter { it.length > 3 && it !in nombres && it !in SIN_PESO }.toSet()
     }
 
     /** ¿Ese aviso ya salió, aunque ahora venga con otras palabras? */
@@ -264,7 +268,7 @@ class Musa(
         fun cifras(s: String) = Regex("\\d+").findAll(s).map { it.value }.toSet()
         if (cifras(viejo.mensaje) != cifras(msg)) return false
         val a = propias(viejo.mensaje); val b = propias(msg)
-        return a.isNotEmpty() && (a intersect b).size * 5 >= (a union b).size * 3
+        return a.isNotEmpty() && (a intersect b).size * 4 >= (a union b).size * 3
     }
 
     /** Ordena apuntes del autor en fichas. Lo que no sepa contestar se salta. */
@@ -442,23 +446,29 @@ class Musa(
      */
     private fun paraCorregir(pregunta: String): Pair<String, String>? {
         fun pide(x: String) = Texto.normalizar(x).trim().let { it.length < 300 && CORREGIR.containsMatchIn(it) && !OPINAR.containsMatchIn(it) }
-        // Entre comillas, si las comillas envuelven el texto y no son de un diálogo de adentro.
-        Regex("^([^«\"“]{0,300})[«\"“](.{40,})[»\"”]([^»\"”]{0,300})$", RegexOption.DOT_MATCHES_ALL).find(pregunta.trim())?.let { m ->
-            val (antes, dentro, despues) = m.destructured
+        val todo = pregunta.trim()
+        // Entre comillas, si no son las de un diálogo de adentro.
+        val citado = Regex("^([^«\"“]{0,300})[«\"“](.{40,})[»\"”]([^»\"”]{0,300})$", RegexOption.DOT_MATCHES_ALL).find(todo)?.destructured?.takeIf { (_, dentro, _) ->
             var abiertas = 1
-            val envuelve = '"' !in dentro && dentro.all { c -> if (c in "«“") abiertas++ else if (c in "»”") abiertas--; abiertas > 0 }
-            if (envuelve && pide("$antes $despues")) return "$antes $despues".trim() to dentro.trim()
+            '"' !in dentro && dentro.all { c -> if (c in "«“") abiertas++ else if (c in "»”") abiertas--; abiertas > 0 }
+        }
+        citado?.let { (antes, dentro, despues) ->
+            val solas = antes.substringAfterLast('\n').substringAfterLast(':').isBlank() && despues.none { it.isLetterOrDigit() }
+            if (solas && pide(antes) || antes.isBlank() && pide(despues)) return "$antes $despues".trim() to dentro.trim()
         }
         // Después de los dos puntos o en otro renglón: el primer corte que deje delante el pedido.
-        pregunta.take(300).withIndex().filter { it.value == ':' || it.value == '\n' }.forEach { (i, _) ->
-            val texto = pregunta.substring(i + 1).trim()
+        todo.take(300).withIndex().filter { it.value == ':' || it.value == '\n' }.forEach { (i, _) ->
+            val texto = todo.substring(i + 1).trim()
+            if (texto.length < 40 || !pide(todo.take(i))) return@forEach
             // «Quiero corregir el capítulo 2: ¿por qué…?» habla del libro; no trae ningún texto.
-            val delLibro = texto.length < 300 && Regex("\\b(capitulo|libro|novela|final|escena)\\b").containsMatchIn(Texto.normalizar(pregunta.take(i)))
-            if (texto.length >= 40 && !delLibro && pide(pregunta.take(i))) return pregunta.take(i).trim() to texto
+            val senala = Regex("\\b(est[eao]|siguiente|parrafo|texto|frase|ortografia|tildes)\\b").containsMatchIn(Texto.normalizar(todo.take(i)))
+            if (texto.length >= 300 || senala || !(texto.endsWith('?') || Regex("\\b(capitulo|libro|novela|final|escena)\\b").containsMatchIn(Texto.normalizar(todo.take(i))))) return todo.take(i).trim() to texto
         }
+        // «¿Me corriges «…» y me dices qué cambió?»
+        citado?.let { (antes, dentro, despues) -> if (':' !in antes && '\n' !in antes && pide("$antes $despues")) return "$antes $despues".trim() to dentro.trim() }
         // El texto primero y el pedido en el último renglón.
-        val fin = pregunta.trim().lastIndexOf('\n')
-        if (fin >= 40 && pide(pregunta.trim().substring(fin))) return pregunta.trim().substring(fin).trim() to pregunta.trim().take(fin).trim()
+        val fin = todo.lastIndexOf('\n')
+        if (fin >= 40 && pide(todo.substring(fin))) return todo.substring(fin).trim() to todo.take(fin).trim()
         return null
     }
 
@@ -487,7 +497,7 @@ class Musa(
         val lista = cambios.distinct().let { if (it.size > 15) it.take(15) + "y ${it.size - 15} más" else it }
         return MensajeChat(
             false,
-            corregido + (if (lista.isEmpty()) "" else "\n\nQué cambié:\n" + lista.joinToString("\n") { "• $it" }) +
+            corregido + (if (lista.isEmpty()) (if (sinCorregir == 0) "\n\nNo encontré nada que corregir." else "") else "\n\nQué cambié:\n" + lista.joinToString("\n") { "• $it" }) +
                 if (sinCorregir > 0) "\n\nOjo: $sinCorregir de ${trozos.size} partes quedaron sin revisar. Pásamelas aparte." else "",
         )
     }
@@ -590,7 +600,7 @@ class Musa(
         fun poner(n: Int) { (caps.firstOrNull { Regex("capitulo $n\\b").containsMatchIn(Texto.normalizar(it.titulo)) } ?: caps.getOrNull(n - 1))?.let { res.add(it.id) } }
         Regex("\\bcap(?:itulos?|s?\\.)? *(\\d+(?:(?:, *| y | a | al )\\d+)*)").findAll(norm).forEach { m ->
             val ns = Regex("\\d+").findAll(m.groupValues[1]).map { it.value.toIntOrNull() ?: 0 }.toList()
-            if (ns.size == 2 && Regex(" al? ").containsMatchIn(m.groupValues[1]) && ns[1] - ns[0] in 1..20) (ns[0]..ns[1]).forEach(::poner) else ns.forEach(::poner)
+            if (ns.size == 2 && Regex(" al? ").containsMatchIn(m.groupValues[1]) && ns[1] - ns[0] in 1..200) (ns[0]..ns[1]).forEach(::poner) else ns.forEach(::poner)
         }
         NUMEROS.forEachIndexed { i, (cardinal, ordinal) ->
             if (Regex("\\bcapitulo $cardinal\\b|\\b$ordinal capitulo\\b").containsMatchIn(norm)) poner(i + 1)
@@ -832,20 +842,22 @@ class Musa(
         val CORREGIR = Regex(
             "^[\\s¿¡]*((hola|oye|musa|bueno|ok|vale|ahora|por favor|porfa)[\\s,.!¡¿]+)*(me |nos )?(corrig(?!e a (?!partir|continuacion)|io)|corrij|corregi[rm]|correccion)" +
                 "|\\b(me|nos) (lo |la |los |las )?(corrig|corrij|correg)|\\b(corrige(me|nos)?(lo|la|los|las)|corrige(me|nos)|corregir(me|lo|la|nos|melo|mela))\\b" +
-                "|\\b(puedes|podrias|quiero|necesito|quisiera|ayudas?|ayudame|ayudarme|para|favor de)( que| a)?,? (me |lo |la )?(corregir|corrijas|corrige)\\b|\\bpor favor,? corrige\\b" +
+                "|\\b(puedes|podrias|quiero|necesito|quisiera|ayudas?|ayudame|ayudarme|para|favor de)( que| a)?,? (me |lo |la )?(corregir|corrijas|corrige)( (est[aeo]s?|lo siguiente|el siguiente|la siguiente|un|una|las tildes|la ortografia|los errores|por favor|porfa)\\b|[\\s?!.,]*$)|\\bpor favor,? corrige\\b" +
                 "|\\brevisa(me|r)? (la ortografia|este (texto|parrafo|trozo|fragmento)|esta frase|el siguiente)|ortografia",
         )
-        val OPINAR = Regex("contradic|opin|te parece|dime si|si me equivoco|si estoy mal")
+        /** Palabras que salen en cualquier aviso y no dicen de qué habla. */
+        val SIN_PESO = setOf("tiene", "tenia", "lleva", "llevaba", "estaba", "puede", "aqui", "ficha", "escena", "segun", "dice", "contradice", "sobre", "desde", "entre", "cuando", "porque", "aunque", "donde", "pero", "como", "para", "esta", "este", "esto", "regla")
+        val OPINAR = Regex("contradic|opin|te parece|dime si|equivoc|si estoy mal|sentido|logica|\\bcomo (hago|puedo|podria|se)\\b")
         val HABIAN = Regex("\\b([Hh])abían(?= (?:\\d|un[oa]s? |dos |tres |cuatro |cinco |seis |siete |ocho |nueve |diez |once |doce |veinte|treinta|cien|mil |much[oa]s |poc[oa]s |vari[oa]s |algun[oa]s |demasiad[oa]s ))")
         val SALUDO = Regex("^(hola|buenas|buenos dias|hey|gracias|muchas gracias|ok|listo|vale)\\b.{0,60}$|que (puedes|sabes) hacer|en que (me )?(puedes|ayudas)|como funcionas|quien eres")
         /** Cuántas líneas del canon y reglas se revisan en una pasada: más, y la Musa se pierde. */
         const val MAX_LINEAS = 30
         /** Los códigos que mete en medio de la frase: van en los chips, no en el texto. */
-        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],;]++|Proyecto|Texto)(?:[,;] ?| )?)++]"
-        val ENTRE_CORCHETES = Regex("(\\S*)( ?)($UN_CODIGO(?:(?:,| y|, y)? ?$UN_CODIGO)*)", RegexOption.IGNORE_CASE)
+        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],;]++|Proyecto|Texto)(?:[,;] ?| )?){1,40}+]"
+        val ENTRE_CORCHETES = Regex("(\\S*)( ?)($UN_CODIGO(?:(?:,| y|, y)? ?$UN_CODIGO){0,20})", RegexOption.IGNORE_CASE)
         val ANTES_DE_NOMBRE = setOf("de", "en", "a", "con", "por", "según", "como", "desde", "hasta", "que", "sobre", "para", "ver", "y", "o", "entre", "tras", "del", "al")
         val CODIGO = Regex("\\bE\\d+\\.\\d+(?: ¶\\d+)?|\\b[FR]:[^\\]\",;#]+(?:#\\d+)?")
-        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|(?<!\\bno )(?<!\\bno se )(coincide|concuerda)|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
+        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|(?<!\\bno )(?<!\\bno se )(coincide|concuerda)|no especifica|no (hay|existe) (ningun[ao]? )?(contradiccion|choque|conflicto|problema)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
         val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
         val NUMEROS = listOf(
