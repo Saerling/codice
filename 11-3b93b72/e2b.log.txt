@@ -1,0 +1,107 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798373679.273312    2780 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f726d0caac0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798373679.300199    2777 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1134, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=2363, num_inputs=35, num_outputs=32, num_ops=1731
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=2475, num_inputs=35, num_outputs=32, num_ops=1836
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 439 tensors of signature decode have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 444 tensors of signature verify have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 283 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 8192
+INFO: [magic_number_utils.cc:552] 270 tensors of signature prefill_128 have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798373682.297357    2777 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=83, num_inputs=1, num_outputs=1, num_ops=42
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7254c87180, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f726fe44e40, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=34, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=mtp_drafter, subgraph_index=0, num_tensors=239, num_inputs=8, num_outputs=2, num_ops=165
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=8192, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 54 tensors of signature mtp_drafter have been updated for magic number  32003 to target number 8192
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+carga: Listo(archivo=gemma-4-E2B-it.litertlm, backend=CPU) en 3 s
+W0000 00:00:1798373682.770294    2777 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798373688.560832    2792 speculative_decoding_controller.cc:81] Adaptive speculative decoding enabled with MtpGatingConfig{ema_half_life_steps=32, min_samples=16, deadband=0.05, profit_margin=0.05, probe_interval=64, probe_length=4, max_probe_interval=128, max_flap_probe_interval=512, forced_switch_period=0}
+I0000 00:00:1798373688.625573    2792 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=false, local_mask_ok=true)
+W0000 00:00:1798373707.887848    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798373738.810560    2778 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] revisar #1 110 s · {sinopsis=Inés encuentra la fecha de la muerte de su padre en el pozo. Dos hombres de la Cofradía se acercan., hechos=[Tomás: Está en el pozo, Inés: Copió marcas talladas en la piedra, Inés: La fecha que copió es la fecha de la muerte de su padre, Abel: Su voz subió del pozo clara y cercana, como la
+W0000 00:00:1798373792.401608    2822 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798373815.000185    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798373846.549819    2822 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] revisar-limpia #1 76 s · []
+W0000 00:00:1798373868.251399    2822 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] organizar #1 41 s · [{nombre=Lázaro Quiroga, tipo=PERSONAJE, descripcion=El cobrador de la cofradía. Tiene unos 50 años, le falta la mano derecha y lleva un gancho. Le tiene miedo a los perros y fue amigo de Abel antes del pozo., campos=[Edad: unos 50, Apariencia/Accesorios: le falta la mano derecha, lleva un gancho, M
+W0000 00:00:1798373909.170071    2822 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] lector #1 17 s · [La transición entre la acción de Inés y la intervención del padre es abrupta, dejando la causa de la escalera y la voz misteriosa sin resolver., Falta contexto sobre el 'óxido en la barandilla' y la naturaleza de la 'carta' mencionada por Inés., La mención del pozo y la implicación de que el padre 
+W0000 00:00:1798373925.973463    2889 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json {   "observaciones": [     {       "frase": "habían recorrido los trescientos kilómetros que los separaban de Santa Brígida",       "gravedad": "media",       "texto": "300 kilómetros a pie en un periodo de tiempo implícito (de un amanecer a una noche) es una distancia extremadamente grande para ser recorrida en un solo día, incluso con un ritmo muy rápido. Si el viaje se realizó en un solo día, sería físicamente imposible dado el contexto de "a pie" y la mención de los dolores de Tomás.",       "fuente": "Comparación: a pie se hacen de 25 a 40 km en un día."     },     {       "frase": "Salieron de Puerto Alto al amanecer, a pie, y antes de que cayera la noche",       "gravedad": "b
+[e2b] realismo #1 63 s · [300 kilómetros a pie en un periodo de tiempo implícito (de un amanecer a una noche) es una distancia extremadamente grande para ser recorrida en un solo día, incluso con un ritmo muy rápido. Si el viaje se realizó en un solo día, sería físicamente imposible dado el contexto de "a pie" y la mención 
+W0000 00:00:1798373988.529354    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] dialogos #1 6 s · {asignados=1, quien=[tomasvelasepresentoenlaposadavengoadibujarlacost → Tomás]}
+W0000 00:00:1798373994.126239    2778 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] hola #1 9 s · {pregunta=Hola, ¿qué puedes hacer por mí?, respuesta=He leído el proyecto 'La sal de Nubla'. No tengo pasajes ni fichas específicos para analizar en este momento, por lo que no puedo ofrecer un resumen o análisis concreto basado en el contenido actual., citas=[], herramientas=[]}
+W0000 00:00:1798374002.766758    2822 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] edad #1 13 s · {pregunta=¿Qué edad tiene Inés?, respuesta=Inés tiene 34 años., citas=[F:Inés], herramientas=[]}
+W0000 00:00:1798374015.380258    2778 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] llave #1 13 s · {pregunta=¿Quién le dio la llave del cuarto norte a Tomás?, respuesta=La llave del cuarto norte fue proporcionada por Berta., citas=[E2.1, F:Berta], herramientas=[]}
+W0000 00:00:1798374028.703645    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] capitulo #1 15 s · {pregunta=¿Qué pasa en el capítulo 2?, respuesta=En el capítulo 2, el cartógrafo, Tomás Vela, llega a la posada y le dice a Berta que la costa ya está dibujada, pero que está mal dibujada. Berta le indica ir al cuarto norte, advirtiéndole que no abra la ventana después de las nueve porque 'se oyen c
+W0000 00:00:1798374043.536473    2889 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] costo #1 17 s · {pregunta=¿Qué perdió Inés al llamar a su padre?, respuesta=Al llamar a su padre, Inés perdió la posibilidad de que el recuerdo regresara, ya que la regla de la 'Llamada' establece que 'cada Llamada le cuesta a quien llama un recuerdo, que no vuelve'., citas=[F:Llamada], herramientas=[]}
+W0000 00:00:1798374060.601477    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] no-esta #1 13 s · {pregunta=¿Cuántos años tiene Berta?, respuesta=Berta no tiene una edad especificada en el texto proporcionado., citas=[F:Berta], herramientas=[]}
+W0000 00:00:1798374073.896756    2889 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "respuesta": "Inés, farera de Nubla, descubre que puede hablar con los muertos tras encontrar una carta de su padre [E1.1]. Posteriormente, Tomás, un cartógrafo, encuentra un mapa del lugar que indica la propiedad de la Cofradía de la Sal [E2.1]. Finalmente, Inés realiza una llamada al padre a través de un pozo, lo que resulta en la aparición de dos hombres de la Cofradía [E4.1].", "citas": [ "E1.1", "F:Inés", "F:Abel", "F:Tomás", "F:Cofradía de la Sal" ], "solo_en_fichas": [] } } ```
+[e2b] resumen #1 19 s · {pregunta=Resume la historia hasta ahora en tres frases., respuesta=Inés, farera de Nubla, descubre que puede hablar con los muertos tras encontrar una carta de su padre. Posteriormente, Tomás, un cartógrafo, encuentra un mapa del lugar que indica la propiedad de la Cofradía de la Sal. Finalmente, I
+W0000 00:00:1798374093.037584    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] opinion #1 13 s · {pregunta=¿Qué es lo más flojo del capítulo 3 y por qué?, respuesta=Lo más flojo del pasaje es la transición abrupta entre la interacción con la voz del padre y la posterior confusión de Inés. La voz del padre ofrece una respuesta directa sobre un 'pozo' y la causa de algo, pero la escena termina co
+W0000 00:00:1798374105.919350    2779 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] mundo-real #1 14 s · {pregunta=¿A qué temperatura funde el hierro?, respuesta=El hierro funde a aproximadamente 1538 °C., citas=[F:N/A], herramientas=[]}
+W0000 00:00:1798374119.676994    2778 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] seguir #1 11 s · {pregunta=¿Cómo podría seguir la historia después del capítulo 4? Dame tres opciones., respuesta=Aquí tienes tres opciones para continuar después del capítulo 4, basadas en los elementos establecidos:, citas=[F:Inés, F:Abel, F:Berta, E4.1], herramientas=[]}
+W0000 00:00:1798374130.959068    2925 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "corregido": "Ines subió las escaleras del faro, habían ciento doce escalones y los contaba siempre. El viento golpeaba las ventanas. Cuando llegó arriba, se dio cuenta de que la lámpara estaba apagada y sintió como que alguien había estado ahí antes que ella.", "cambios": [ "subio" → "subió" (Acentuación correcta del pretérito perfecto simple).", "habian" → "habían" (Concordancia verbal correcta: 'escalones' es plural, por lo tanto, el verbo 'había' debe conjugarse en plural, aunque en este contexto se usa la forma impersonal 'había' para indicar existencia, la forma correcta es 'habían' si se refiere a múltiples escalones, o se mantiene la forma impersonal si se refiere a la exis
+[e2b] corregir #1 22 s · {pregunta=Corrige este párrafo sin cambiar mi estilo y dime qué cambiaste: «Ines subio las escaleras del faro, habian ciento doce escalones y los contaba siempre. El viento, golpeaba las ventanas. Cuando llegó arriba, se dió cuenta que la lampara estaba apagada y sintió como que alguien habia estado
+W0000 00:00:1798374153.124481    2925 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] nombres #1 23 s · {pregunta=Dame cinco nombres para la barca de Inés que peguen con este mundo., respuesta=Para la barca de Inés, sugiero nombres que evoquen la soledad, el mar, o el misterio de la isla y su conexión con la muerte o el agua. Por ejemplo: 'La Llama', haciendo referencia a su lámpara y su vínculo con s
+W0000 00:00:1798374176.378969    2925 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+  · JSON imperfecto: ```json { "respuesta": "Tomás Vela es el cartógrafo del continente. Es un personaje secundario, de 41 años, ciego del ojo izquierdo y que usa un parche. Llegó a Nubla en la barca del correo con un baúl más grande que él y un parche en el ojo izquierdo. Él dibujó un mapa de Nubla que marcaba un pozo con tinta roja, bajo el cual se indicaba la propiedad de la Cofradía de la Sal [E2.1].", "citas": [ "F:Tomás", "E2.1" ], "solo_en_fichas": [] } } ```
+W0000 00:00:1798374195.193296    2925 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+[e2b] hilo #1 34 s · [¿Quién es Tomás?, Tomás Vela es el cartógrafo del continente. Es un personaje secundario, de 41 años, ciego del ojo izquierdo y que usa un parche. Llegó a Nubla en la barca del correo con un baúl más grande que él y un parche en el ojo izquierdo. Él dibujó un mapa de Nubla que marcaba un pozo con t
+[e2b] memoria VmHWM: 3492980 kB RssAnon: 1565768 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f726fe44e40, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f7254c87180, name=GPU WebGPU
