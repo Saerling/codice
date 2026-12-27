@@ -242,7 +242,9 @@ fun DialogoSubir() {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Boton(if (Subida.archivos.isEmpty()) "Elegir archivos" else "Añadir más", icono = Iconos.importar) { elegir() }
+                    val foco = androidx.compose.ui.platform.LocalFocusManager.current
+                    // Suelta el foco: con los archivos ya puestos, Enter es «Subir», no volver a elegir.
+                    Boton(if (Subida.archivos.isEmpty()) "Elegir archivos" else "Añadir más", icono = Iconos.importar) { foco.clearFocus(); elegir() }
                 }
             }
         },

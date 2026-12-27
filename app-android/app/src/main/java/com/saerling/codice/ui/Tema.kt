@@ -73,10 +73,12 @@ private fun contraste(a: Color, b: Color): Float {
 
 /** El mismo color, oscurecido o aclarado lo justo para que se lea (4,5 o más) sobre la luz y sobre las tarjetas. */
 fun Paleta.legible(c: Color, minimo: Float = 4.55f): Color {
+    // En los temas oscuros medios (Nord), pedirle 4,5 sobre su propio tono dejaba todos los colores blancos: en el PC basta 3,3 ahí.
+    val sobreSuTono = if (ES_PC && !claro) 3.3f else minimo - 0.05f
     var k = 0f
     while (k < 1f) {
         val x = lerp(c, if (claro) Color.Black else Color.White, k)
-        if (peores.all { contraste(x, it) >= minimo && contraste(x, x.copy(alpha = 0.15f).compositeOver(it)) >= minimo - 0.05f }) return x
+        if (peores.all { contraste(x, it) >= minimo && contraste(x, x.copy(alpha = 0.15f).compositeOver(it)) >= sobreSuTono }) return x
         k += 0.04f
     }
     return if (claro) Color.Black else Color.White
@@ -97,10 +99,11 @@ fun Paleta.conLuz(): Paleta {
     val propia = luz.a != luz.b
     val l = if (propia) luz else TonosLuz(fondo, lerp(fondo, acento, if (claro) 0.20f else 0.16f), if (claro) lerp(fondo, Color.White, 0.85f) else lerp(fondo, acento, 0.5f))
     val viva = if (propia) luzViva else TonosLuz(if (claro) lerp(fondo, acento, 0.12f) else fondo, lerp(fondo, acento, 0.38f), if (claro) Color.White else lerp(fondo, acento, 0.8f))
-    // En la pantalla grande las tarjetas de noche se perdían en el fondo: un punto más claras.
-    val solidoTarjeta = tarjeta.copy(alpha = 1f).let { if (ES_PC && !claro) lerp(it, texto, 0.05f) else it }
+    // En la pantalla grande las tarjetas casi negras se perdían en un fondo casi negro: un punto más claras.
+    val perdida = ES_PC && !claro && contraste(tarjeta.copy(alpha = 1f), fondo) < 1.2f
+    val solidoTarjeta = tarjeta.copy(alpha = 1f).let { if (perdida) lerp(it, texto, 0.05f) else it }
     // Todo sobre la luz: las tarjetas son papel mate que la deja pasar.
-    val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else if (ES_PC) 0.82f else 0.72f)
+    val t = solidoTarjeta.copy(alpha = if (claro) 0.56f else if (perdida) 0.82f else 0.72f)
     val ctl = texto.copy(alpha = if (claro) 0.09f else 0.11f)
     val ext = l.extremos()
     val base = copy(peores = ext + ext.map { t.compositeOver(it) } + ext.map { ctl.compositeOver(t.compositeOver(it)) } + solidoTarjeta + ctl.compositeOver(solidoTarjeta))

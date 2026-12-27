@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.saerling.codice.CodiceApp
 
@@ -258,7 +259,10 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
         titulo.borde = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
         Row(Modifier.fillMaxSize()) {
         if (menu) MenuLateral(nav, estante)
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        // Al cambiar de novela la pantalla nueva aparece, no salta.
+        val entra = remember { androidx.compose.animation.core.Animatable(if (ES_PC && !enPortada) 0.4f else 1f) }
+        LaunchedEffect(Unit) { if (entra.value < 1f) entra.animateTo(1f, tween(200)) }
+        Box(Modifier.weight(1f).fillMaxHeight().then(if (entra.value < 1f) Modifier.alpha(entra.value) else Modifier)) {
         CompositionLocalProvider(LocalTitulo provides titulo) {
             AnimatedContent(
                 nav.actual to nav.pila.size, Modifier.fillMaxSize().statusBarsPadding(), label = "pantalla", contentKey = { if (tablet && it.first is Ruta.Editor) "tres" else if (pc && (it.first is Ruta.ListaMundo || it.first is Ruta.Ficha)) "columnas" else it.first },
@@ -304,7 +308,7 @@ internal fun Principal(inicial: Ruta = Ruta.Escritorio, enPortada: Boolean = fal
         }
         }
         if (ES_PC && EditorAbierto.enFoco && nav.actual is Ruta.Editor) BordeDeFoco()
-        if (Pc.saltar) SaltoRapido(nav)
+        if (ES_PC) androidx.compose.animation.AnimatedVisibility(Pc.saltar, enter = androidx.compose.animation.EnterTransition.None, exit = fadeOut(tween(130))) { SaltoRapido(nav) }
         if (ES_PC) FormulariosDeCrear(nav)
         if (!pc && nav.actual !is Ruta.Editor && nav.actual !is Ruta.Lectura) {
             Dock(nav, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))

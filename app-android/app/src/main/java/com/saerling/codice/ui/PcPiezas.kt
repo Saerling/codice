@@ -123,7 +123,7 @@ fun AlertDialog(
         val confirma = remember { arrayOfNulls<() -> Unit>(1) }
         val foco = remember { FocusRequester() }
         var tieneFoco by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { if (!tieneFoco) { androidx.compose.runtime.withFrameNanos { }; if (!tieneFoco) runCatching { foco.requestFocus() } } }
+        LaunchedEffect(tieneFoco) { if (!tieneFoco) { repeat(2) { androidx.compose.runtime.withFrameNanos { } }; runCatching { foco.requestFocus() } } }
         Column(
             modifier.onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter)) confirma[0]?.let { it(); true } ?: false else false }.onFocusChanged { tieneFoco = it.hasFocus }.focusRequester(foco).focusable()
                 .padding(24.dp).graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = scaleX }
@@ -248,7 +248,7 @@ fun MenuEn(donde: Offset?, opciones: List<Opcion>, alCerrar: () -> Unit) {
         val manda = LocalFocusManager.current
         val foco = remember { FocusRequester() }
         var tieneFoco by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { if (!tieneFoco) { androidx.compose.runtime.withFrameNanos { }; if (!tieneFoco) runCatching { foco.requestFocus() } } }
+        LaunchedEffect(tieneFoco) { if (!tieneFoco) { repeat(2) { androidx.compose.runtime.withFrameNanos { } }; runCatching { foco.requestFocus() } } }
         Column(
             Modifier.onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) false else when (e.key) {
@@ -305,11 +305,13 @@ fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, cont
     val origen = remember { MutableInteractionSource() }
     val encima by origen.collectIsHoveredAsState()
     var ver by remember { mutableStateOf(false) }
-    LaunchedEffect(encima) { if (encima) { delay(420); ver = true } else ver = false }
+    // Tras el clic no vuelve hasta que el ratón salga y entre, y si se queda quieto se va sola.
+    var callada by remember { mutableStateOf(false) }
+    LaunchedEffect(encima, callada) { if (encima && !callada) { delay(420); ver = true; delay(4000); ver = false } else { ver = false; if (!encima) callada = false } }
     Box(
         modifier.hoverable(origen).pointerInput(Unit) {
             // Al apretar, la pista estorba.
-            awaitPointerEventScope { while (true) if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == PointerEventType.Press) ver = false }
+            awaitPointerEventScope { while (true) if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).type == PointerEventType.Press) { ver = false; callada = true } }
         },
     ) {
         contenido()
@@ -320,7 +322,7 @@ fun Pista(texto: String, atajo: String = "", modifier: Modifier = Modifier, cont
                 Modifier.graphicsLayer { alpha = a.coerceIn(0f, 1f); translationY = (1 - a) * -4.dp.toPx() }.clip(RoundedCornerShape(10.dp)).background(p.lleno).padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(texto, style = Tipo.diminuto, color = p.sobreLleno, maxLines = 1)
+                Text(texto, style = Tipo.diminuto, color = p.sobreLleno, maxLines = 2, modifier = Modifier.widthIn(max = 300.dp))
                 if (atajo.isNotEmpty()) Text(atajo, style = Tipo.diminuto, color = p.sobreLleno.copy(alpha = 0.7f), maxLines = 1, traducir = false)
             }
         }
