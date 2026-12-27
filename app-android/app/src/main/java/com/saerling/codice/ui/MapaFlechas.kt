@@ -18,7 +18,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -49,7 +52,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
@@ -79,8 +84,8 @@ internal fun colorVinculo(tipo: String, p: Paleta): Color = when {
     tipo in VINCULOS_FAMILIA -> if (p.claro) Color(0xFF255F7D) else Color(0xFF93C5E0)
     tipo.contains("Enemig") -> p.texto
     tipo.contains("Rival") -> p.naranja
-    tipo.contains("Maestr") || tipo.contains("Discíp") -> p.morado
-    tipo.contains("Amig") || tipo.contains("Aliad") -> p.verde
+    tipo.contains("Maestr") || tipo.contains("Mentor") || tipo.contains("Discíp") -> p.morado
+    tipo.contains("Amig", ignoreCase = true) || tipo.contains("Aliad") -> p.verde
     else -> p.acento
 }
 
@@ -188,6 +193,20 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
             }
         }
     }
+    fun dicho(r: Relacion) = t(r.tipo) + if (r.cita.isNotBlank()) " · ❞" else ""
+    /** Dónde va el letrero de cada flecha: a la mitad o, si ahí hay otro o un personaje, un poco más allá. */
+    fun letreros(cs: List<Curva>): Map<String, Rect> {
+        val ocupado = ArrayList<Rect>()
+        gente.forEach { ocupado.add(Rect(sitio(it), radio + 2.dp.px())) }
+        return cs.associate { c ->
+            val tx = medidor.measure(dicho(c.r), Tipo.diminuto).size
+            val w = tx.width + 20.dp.px(); val h = tx.height + 6.dp.px()
+            fun en(k: Float) = c.en(k).let { Rect(it.x - w / 2, it.y - h / 2, it.x + w / 2, it.y + h / 2) }
+            val caja = listOf(0.5f, 0.4f, 0.6f, 0.32f, 0.68f, 0.25f, 0.75f).map { en(it) }.firstOrNull { l -> ocupado.none { it.overlaps(l) } } ?: en(0.5f)
+            ocupado.add(caja)
+            c.r.id to caja
+        }
+    }
     val fotos by produceState<Map<String, ImageBitmap>>(emptyMap(), gente, pr.entidades) {
         value = withContext(Dispatchers.IO) { gente.mapNotNull { id -> pr.entidad(id)?.imagen?.takeIf { it.isNotBlank() }?.let { img -> cargarMiniatura(a.repo.archivo(img), 240)?.asImageBitmap()?.let { id to it } } }.toMap() }
     }
@@ -205,7 +224,9 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
     fun que(o: Offset): Bajo? {
         gente.lastOrNull { (sitio(it) + alManija - o).getDistance() < radioManija + 4.dp.px() }?.let { return Bajo.Manija(it) }
         gente.lastOrNull { val s = sitio(it); (s - o).getDistance() < radio + 4.dp.px() || hypot((o.x - s.x) * 0.5f, o.y - (s.y + radio + 16.dp.px())) < 15.dp.px() }?.let { return Bajo.Persona(it) }
-        return curvas().lastOrNull { c -> (0..24).any { (c.en(it / 24f) - o).getDistance() < 13.dp.px() } }?.let { Bajo.Flecha(it.r.id) }
+        val cs = curvas()
+        letreros(cs).entries.lastOrNull { it.value.contains(o) }?.let { return Bajo.Flecha(it.key) }
+        return cs.lastOrNull { c -> (0..24).any { (c.en(it / 24f) - o).getDistance() < 13.dp.px() } }?.let { Bajo.Flecha(it.r.id) }
     }
     fun borrar(r: Relacion) {
         a.repo.eliminarRelacion(r.id)
@@ -233,8 +254,8 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                 }
                 .pointerInput(relaciones, gente, tipo, pr.mapa) {
                     var fondo = false
-                    detectDragGestures(
-                        onDragStart = { en ->
+                    arrastrar(
+                        alEmpezar = { en ->
                             val o = vista.enDibujo(en)
                             when (val q = que(o)) {
                                 is Bajo.Manija -> tirando = q.id to o
@@ -242,9 +263,8 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                                 else -> fondo = true
                             }
                         },
-                        onDrag = { c, d ->
-                            c.consume()
-                            val o = vista.enDibujo(c.position)
+                        alMover = { en, d ->
+                            val o = vista.enDibujo(en)
                             tirando?.let { (de, _) ->
                                 tirando = de to o
                                 blanco = gente.filter { it != de }.minByOrNull { (sitio(it) - o).getDistance() }?.takeIf { (sitio(it) - o).getDistance() < radio + 26.dp.px() }
@@ -252,7 +272,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                             moviendo?.let { movidos[it] = sitio(it) + d / vista.escala }
                             if (fondo) vista.mover(d)
                         },
-                        onDragEnd = {
+                        alSoltar = {
                             tirando?.let { (de, hasta) ->
                                 val b = blanco
                                 if (b != null) { elegida = ""; borrador = Relacion(Texto.nuevoId(), de, b, tipo); tirando = null }
@@ -265,7 +285,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                             moviendo?.let { id -> movidos[id]?.let { o -> with(densidad) { a.repo.ponerEnMapa(id, Sitio(Math.round(o.x.toDp().value * 10) / 10f, Math.round(o.y.toDp().value * 10) / 10f)) } } }
                             blanco = null; moviendo = null; fondo = false
                         },
-                        onDragCancel = { tirando = null; blanco = null; moviendo?.let { movidos.remove(it) }; moviendo = null; fondo = false },
+                        alCancelar = { tirando = null; blanco = null; moviendo?.let { movidos.remove(it) }; moviendo = null; fondo = false },
                     )
                 }
                 .ruedaAcerca(vista)
@@ -281,7 +301,9 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                 },
         ) {
             withTransform({ translate(vista.corrido.x, vista.corrido.y); scale(vista.escala, vista.escala, Offset.Zero) }) {
-                curvas().forEach { c ->
+                val cs = curvas()
+                val rotulos = letreros(cs)
+                cs.forEach { c ->
                     val color = colorVinculo(c.r.tipo, p)
                     val viva = (bajo as? Bajo.Flecha)?.id == c.r.id || borrador?.id == c.r.id
                     // Con alguien elegido, sus vínculos resaltan y los demás se apagan un poco.
@@ -290,13 +312,17 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                     drawPath(Path().apply { moveTo(c.ini.x, c.ini.y); quadraticTo(c.control.x, c.control.y, c.fin.x, c.fin.y) }, tono, style = Stroke((if (viva) 4f else 2.5f).dp.toPx(), pathEffect = rayas(c.r.tipo), cap = StrokeCap.Round))
                     punta(c.fin, c.control, tono)
                     if (!vinculoConSentido(c.r.tipo)) punta(c.ini, c.control, tono)
-                    val tx = medidor.measure(t(c.r.tipo) + if (c.r.cita.isNotBlank()) " · ❞" else "", Tipo.diminuto.copy(color = if (ajena) p.tenue else p.texto))
-                    val medio = c.en(0.5f)
-                    val cajita = Size(tx.size.width + 20.dp.toPx(), tx.size.height + 6.dp.toPx())
-                    val esquina = medio - Offset(cajita.width / 2, cajita.height / 2)
-                    drawRoundRect(p.solido, esquina, cajita, CornerRadius(cajita.height))
-                    drawRoundRect(tono, esquina, cajita, CornerRadius(cajita.height), style = Stroke((if (viva) 2f else 1.2f).dp.toPx()))
-                    drawText(tx, topLeft = medio - Offset(tx.size.width / 2f, tx.size.height / 2f))
+                }
+                // Los letreros van sobre todas las líneas.
+                cs.forEach { c ->
+                    val viva = (bajo as? Bajo.Flecha)?.id == c.r.id || borrador?.id == c.r.id
+                    val ajena = elegida.isNotBlank() && c.r.a != elegida && c.r.b != elegida
+                    val tono = colorVinculo(c.r.tipo, p).copy(alpha = if (ajena) 0.35f else 1f)
+                    val tx = medidor.measure(dicho(c.r), Tipo.diminuto.copy(color = if (ajena) p.tenue else p.texto))
+                    val caja = rotulos.getValue(c.r.id)
+                    drawRoundRect(p.solido, caja.topLeft, caja.size, CornerRadius(caja.height))
+                    drawRoundRect(tono, caja.topLeft, caja.size, CornerRadius(caja.height), style = Stroke((if (viva) 2f else 1.2f).dp.toPx()))
+                    drawText(tx, topLeft = caja.center - Offset(tx.size.width / 2f, tx.size.height / 2f))
                 }
                 gente.forEach { id ->
                     val e = pr.entidad(id) ?: return@forEach
@@ -415,6 +441,20 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
     }
 }
 
+/** Arrastrar con el ratón desde el punto exacto donde se apretó, aunque el primer movimiento sea largo. */
+private suspend fun PointerInputScope.arrastrar(alEmpezar: (Offset) -> Unit, alMover: (Offset, Offset) -> Unit, alSoltar: () -> Unit, alCancelar: () -> Unit) = awaitEachGesture {
+    val abajo = awaitFirstDown(requireUnconsumed = false)
+    val primero = awaitTouchSlopOrCancellation(abajo.id) { c, _ -> c.consume() } ?: return@awaitEachGesture
+    var empezado = true
+    try {
+        alEmpezar(abajo.position)
+        alMover(primero.position, primero.position - abajo.position)
+        val bien = drag(primero.id) { c -> alMover(c.position, c.positionChange()); c.consume() }
+        empezado = false
+        if (bien) alSoltar() else alCancelar()
+    } finally { if (empezado) alCancelar() }
+}
+
 /** Un vínculo por contar: desde [de] (o el primero) hacia alguien con quien no tenga todavía. */
 private fun relacionNueva(pr: Proyecto, de: String, tipo: String): Relacion {
     val gente = pr.personajes().filter { !it.propuesta }.map { it.id }
@@ -425,7 +465,7 @@ private fun relacionNueva(pr: Proyecto, de: String, tipo: String): Relacion {
 
 /** El trazo de una clase de vínculo con su punta. */
 @Composable
-private fun TrazoDeFlecha(tipo: String, color: Color, ancho: Dp = 26.dp) {
+private fun TrazoDeFlecha(tipo: String, color: Color, ancho: Dp = 24.dp) {
     Canvas(Modifier.size(ancho, 10.dp)) {
         drawLine(color, Offset(1.dp.toPx(), size.height / 2), Offset(size.width - 7.dp.toPx(), size.height / 2), 2.5.dp.toPx(), StrokeCap.Round, pathEffect = rayas(tipo))
         punta(Offset(size.width, size.height / 2), Offset(0f, size.height / 2), color, 9.dp)
@@ -436,8 +476,8 @@ private fun TrazoDeFlecha(tipo: String, color: Color, ancho: Dp = 26.dp) {
 private fun ClaseDeFlecha(tipo: String, elegida: Boolean, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
     val p = nord
     Row(
-        modifier.toque(alPulsar = alPulsar).height(36.dp).clip(CircleShape).background(if (elegida) p.lleno else Color.Transparent).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.toque(alPulsar = alPulsar).height(36.dp).clip(CircleShape).background(if (elegida) p.lleno else Color.Transparent).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         TrazoDeFlecha(tipo, if (elegida) p.sobreLleno else colorVinculo(tipo, p))
         Text(tipo, style = Tipo.diminuto, color = if (elegida) p.sobreLleno else p.texto, maxLines = 1)
@@ -446,17 +486,21 @@ private fun ClaseDeFlecha(tipo: String, elegida: Boolean, modifier: Modifier = M
 
 /** Todas las clases de flecha, de a dos por renglón, y «Crear una clase». */
 @Composable
-private fun ClasesDeFlecha(pr: Proyecto, elegida: String, modifier: Modifier = Modifier, alElegir: (String) -> Unit) {
+private fun ClasesDeFlecha(pr: Proyecto, elegida: String, modifier: Modifier = Modifier, plegadas: Boolean = false, alElegir: (String) -> Unit) {
     val a = app()
+    val p = nord
     var crear by remember { mutableStateOf(false) }
+    var todas by remember { mutableStateOf(!plegadas) }
+    val primeras = remember { (listOf(elegida) + A_LA_MANO.filter { it != elegida }).filter { it in pr.tiposDeVinculo() }.take(6).let { l -> pr.tiposDeVinculo().filter { it in l } } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        pr.tiposDeVinculo().chunked(2).forEach { par ->
+        (if (todas) pr.tiposDeVinculo() else if (elegida in primeras) primeras else primeras.dropLast(1) + elegida).chunked(2).forEach { par ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 par.forEach { tp -> ClaseDeFlecha(tp, tp == elegida, Modifier.weight(1f)) { alElegir(tp) } }
                 if (par.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        TextButton(onClick = { crear = true }) { Icon(Iconos.mas, null, tint = nord.texto, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Crear otra clase", style = Tipo.diminuto, color = nord.texto) }
+        if (!todas) TextButton(onClick = { todas = true }) { Text("Ver todas las clases", style = Tipo.diminuto, color = p.texto); Spacer(Modifier.width(8.dp)); Icon(Iconos.abajo, null, tint = p.texto, modifier = Modifier.size(14.dp)) }
+        else TextButton(onClick = { crear = true }) { Icon(Iconos.mas, null, tint = nord.texto, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Crear otra clase", style = Tipo.diminuto, color = nord.texto) }
     }
     if (crear) DialogoTexto(t("Nuevo tipo de vínculo"), "", { crear = false }, marcador = t("Maestro de, Guardián de…")) { n -> a.repo.nuevoTipoVinculo(n); crear = false; alElegir(n) }
 }
@@ -496,7 +540,7 @@ private fun CamposDeVinculo(pr: Proyecto, r: Relacion, conCapitulo: Boolean, alC
         Escoger(t("Hacia"), nombre(r.b), opciones, { it.nombre }, Modifier.weight(1f), { MiniaturaFicha(pr, it, 26.dp) }) { e -> alCambiar(if (e.id == r.a) r.copy(a = r.b, b = r.a) else r.copy(b = e.id)) }
     }
     Text("Clase de flecha", style = Tipo.diminuto, color = p.tenue, modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp))
-    ClasesDeFlecha(pr, r.tipo) { alCambiar(r.copy(tipo = it)) }
+    ClasesDeFlecha(pr, r.tipo, plegadas = true) { alCambiar(r.copy(tipo = it)) }
     if (conCapitulo) {
         Spacer(Modifier.height(12.dp))
         val hojas = listOf("") + pr.escenasOrdenadas().map { it.third.id }
@@ -514,7 +558,7 @@ private fun PanelVinculo(nav: Navegador, pr: Proyecto, r: Relacion, nueva: Boole
     val p = nord
     Capa(alCerrar)
     Column(
-        Modifier.width(380.dp).fillMaxHeight().shadow(20.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(28.dp))
+        Modifier.width(396.dp).fillMaxHeight().shadow(20.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp)).background(p.solido).border(1.dp, p.linea, RoundedCornerShape(28.dp))
             .pointerInput(Unit) { detectTapGestures {} }.padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
