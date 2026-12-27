@@ -247,7 +247,7 @@ private fun Calendario(pr: Proyecto, eventos: List<Evento>, abrir: (Evento) -> U
         }
     }
     val sinFecha = eventos.size - conFecha.size
-    if (sinFecha > 0) Text("$sinFecha ${t("eventos sin fecha: ponles una (AAAA-MM-DD) para verlos aquí.")}", style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 8.dp))
+    if (sinFecha > 0) Text("$sinFecha ${t(if (ES_PC) "eventos sin fecha: ponles una para verlos aquí." else "eventos sin fecha: ponles una (AAAA-MM-DD) para verlos aquí.")}", style = Tipo.pequeno, color = p.tenue, traducir = false, modifier = Modifier.padding(top = 8.dp))
 }
 
 /** Una fila más ancha que la pantalla. En el PC la corren la rueda y el arrastre del ratón, y el borde se desvanece donde hay más. */

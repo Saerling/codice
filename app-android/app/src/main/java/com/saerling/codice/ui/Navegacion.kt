@@ -151,6 +151,9 @@ class Navegador(inicial: Ruta, private val interceptar: ((Ruta) -> Boolean)? = n
     fun reemplazar(r: Ruta) { pila[pila.lastIndex] = r }
     fun atras(): Boolean = if (pila.size > 1) { pila.removeAt(pila.lastIndex); true } else false
 
+    /** Quita del camino de vuelta una pantalla cuyo contenido se borró. */
+    fun olvidar(r: Ruta) { if (pila.any { it != r }) pila.removeAll { it == r } else atras() }
+
     fun guardar(): String = pila.joinToString("\n") { it.guardar() }
     /** Vuelve a donde estabas; lo que ya no existe se salta. */
     fun recuperar(s: String, pr: Proyecto) {

@@ -409,7 +409,7 @@ fun MapaFlechas(nav: Navegador, pr: Proyecto, modifier: Modifier = Modifier, nue
                         Text("Más", style = Tipo.diminuto, color = p.texto)
                         Icon(Iconos.arriba, null, tint = p.texto, modifier = Modifier.size(14.dp))
                     }
-                    DropdownMenu(mas, { mas = false }) { ClasesDeFlecha(pr, tipo, Modifier.width(420.dp).padding(horizontal = 12.dp)) { tipo = it; mas = false } }
+                    DropdownMenu(mas, { mas = false }) { ClasesDeFlecha(pr, tipo, Modifier.width(460.dp).padding(horizontal = 12.dp)) { tipo = it; mas = false } }
                 }
             }
         }

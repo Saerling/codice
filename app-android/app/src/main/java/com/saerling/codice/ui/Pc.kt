@@ -389,7 +389,7 @@ fun SaltoRapido(nav: Navegador) {
             grupos.flatMap { g -> todos.filter { it.grupo == g && it.icono != Iconos.pagina }.sortedByDescending { g == "Capítulos" && it.nombre == ibas && it.icono == Iconos.libro }.take(if (g == "Capítulos" || g == "Tu mundo") 4 else 20) }
         } else {
             fun nota(x: Salto): Int = (listOf(x.nombre) + x.otros).map { Texto.normalizar(it) }.minOf { if (it == n) 0 else if (it.startsWith(n)) 1 else if (" $n" in it) 2 else if (n in it) 3 else 9 }
-            val con = todos.map { it to nota(it) }.filter { it.second < 9 }.sortedBy { it.second }
+            val con = todos.map { it to nota(it) }.filter { it.second < 9 }.sortedWith(compareBy({ it.second }, { it.first.grupo == "Ajustes" })) // a igual parecido, primero el sitio y luego su ajuste
             // El grupo de lo más parecido va arriba.
             con.map { it.first.grupo }.distinct().flatMap { g -> con.filter { it.first.grupo == g }.take(7).map { it.first } }
         }

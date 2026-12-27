@@ -485,7 +485,7 @@ fun PantallaEstaturas(nav: Navegador) {
             lista.forEachIndexed { i, c ->
                 val alto = (c.estatura * escala).toFloat()
                 val cx = ancho * (i + 1)
-                val color = colorDe(c, p)
+                val color = tonoDe(c, p)
                 val cabeza = alto * 0.065f
                 translate(cx, base - alto) {
                     drawCircle(color, cabeza, Offset(0f, cabeza))

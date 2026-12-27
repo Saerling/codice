@@ -297,9 +297,13 @@ val nord: Paleta
 fun colorDe(e: com.saerling.codice.datos.Entidad?, p: Paleta): Color {
     if (e == null) return p.tenue
     if (e.color != 0L) return p.legible(Color(e.color.toInt()))
+    if (ES_PC) return p.legible(colorVivo(e)) // el mismo tono de su retrato
     val tonos = listOf(p.acento, p.verde, p.morado, p.amarillo, p.naranja, p.rojo, p.acento3, Color(0xFF7FB6A4), Color(0xFFD99AB8), Color(0xFF9DA8E0))
     return p.legible(tonos[Math.floorMod(e.id.hashCode(), tonos.size)])
 }
+
+/** El color del personaje para rellenar barras y siluetas: vivo en el PC, como su retrato. */
+fun tonoDe(e: com.saerling.codice.datos.Entidad?, p: Paleta): Color = if (ES_PC && e != null) colorVivo(e) else colorDe(e, p)
 
 val COLORES_PERSONAJE = listOf(
     0xFF88C0D0, 0xFF81A1C1, 0xFF5E81AC, 0xFFA3BE8C, 0xFF7FB6A4, 0xFFEBCB8B, 0xFFD08770, 0xFFBF616A,

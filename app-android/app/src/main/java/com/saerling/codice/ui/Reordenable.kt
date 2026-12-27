@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,6 +48,7 @@ import kotlinx.coroutines.launch
 /**
  * Lista que se ordena arrastrando: mantén presionado el asa (≡) o la fila y muévela.
  * [alMover] recibe la posición de origen y la de destino al soltar.
+ * [encabezado] va encima de una fila y se queda en su sitio cuando la fila se mueve.
  * En el PC la fila se levanta, las vecinas se apartan con resorte y, al soltar, cae en su hueco.
  */
 @Composable
@@ -53,6 +57,7 @@ fun <T> ListaReordenable(
     clave: (T) -> Any,
     alMover: (desde: Int, hasta: Int) -> Unit,
     modifier: Modifier = Modifier,
+    encabezado: (@Composable (T) -> Unit)? = null,
     fila: @Composable ColumnScope.(item: T, asa: Modifier, arrastrando: Boolean) -> Unit,
 ) {
     val p = nord
@@ -89,7 +94,8 @@ fun <T> ListaReordenable(
     /** Dónde queda la fila en mano si se suelta en [d]. */
     fun hueco(o: Int, d: Int): Float = (if (d > o) (o + 1)..d else d until o).sumOf { alturas[clave(lista[it])] ?: 0 } * (if (d > o) 1f else -1f)
 
-    Column(modifier) {
+    // La fila en mano pasa por encima también de lo que sigue a la lista.
+    Column(modifier.zIndex(if (ES_PC && arrastrado >= 0) 1f else 0f)) {
         val enMano = arrastrado >= 0 && (esperando == null || esperando == items)
         val dest = if (enMano) destino() else -1
         val hArr = if (enMano && arrastrado in items.indices) alturas[clave(items[arrastrado])] ?: 0 else 0
@@ -108,7 +114,7 @@ fun <T> ListaReordenable(
             val corrido = remember(items) { Animatable(0f) }
             LaunchedEffect(items, corrimiento) { if (ES_PC) corrido.animateTo(corrimiento, spring(0.8f, 420f)) else corrido.snapTo(corrimiento) }
             val alza by animateFloatAsState(if (esArr && caida == null) 1f else 0f, spring(0.72f, 480f), label = "alza")
-            val asa = Modifier.pointerInput(k) {
+            val asa = Modifier.agarre().pointerInput(k) {
                 val alEmpezar: (Offset) -> Unit = {
                     val otra = pendiente
                     caida?.cancel(); caida = null; pendiente = null
@@ -143,6 +149,7 @@ fun <T> ListaReordenable(
                 // Con el ratón se arrastra de una vez; con el dedo hay que mantener, para no estorbar al deslizar.
                 if (ES_PC) detectDragGestures(alEmpezar, alSoltar, alCancelar, alMover) else detectDragGesturesAfterLongPress(alEmpezar, alSoltar, alCancelar, alMover)
             }
+            encabezado?.invoke(item)
             Column(
                 Modifier
                     .zIndex(if (ES_PC && (esArr || alza > 0.01f)) 1f else 0f)
@@ -166,6 +173,11 @@ private fun DrawScope.levantada(p: Paleta, alza: Float) {
         drawRoundRect(Color.Black, Offset(-aire - e, e * 0.2f - e + 5.dp.toPx()), Size(size.width + 2 * (aire + e), size.height + 2 * e), CornerRadius(radio + e), alpha = 0.018f * alza)
     }
     drawRoundRect(p.solido, Offset(-aire, 0f), Size(size.width + 2 * aire, size.height), CornerRadius(radio), alpha = alza)
+}
+
+/** En el PC, tomar el asa no es hacer clic en la fila: así no se oscurece al arrastrarla ni se abre al soltar. */
+private fun Modifier.agarre(): Modifier = if (!ES_PC) this else pointerInput(Unit) {
+    awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); if (currentEvent.buttons.isPrimaryPressed) d.consume() }
 }
 
 /** El asa (≡) para arrastrar una fila. */
