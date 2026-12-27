@@ -36,6 +36,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,37 +89,74 @@ fun PantallaLectura(nav: Navegador, historiaId: String, escenaId: String, modoIn
     var modo by remember { mutableIntStateOf(modoInicial) }
     val hid = historiaId.ifBlank { pr.historia?.id.orEmpty() }
     val escenas = pr.escenasDe(hid)
-    val inicio = escenas.indexOfFirst { it.third.id == escenaId }.coerceAtLeast(0)
+    // La escena que se está leyendo: cada modo la va diciendo y el siguiente empieza ahí.
+    var va by remember { mutableStateOf(escenas.getOrNull(escenas.indexOfFirst { it.third.id == escenaId }.coerceAtLeast(0))?.third?.id.orEmpty()) }
+    val inicio = remember(modo, hid) { escenas.indexOfFirst { it.third.id == va }.coerceAtLeast(0) }
+    var desde by remember { mutableStateOf(va) }
+    var salto by remember { mutableIntStateOf(0) }
+    var leyendo by remember { mutableStateOf(false) }
+    val pc = enPc()
+    fun cambiarModo(m: Int) { if (m != 0) leyendo = false; desde = va; salto++; modo = m }
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
-            TextoPropio(pr.historias.firstOrNull { it.id == hid }?.titulo ?: pr.titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f), maxLines = 1)
-        }
-        Box(Modifier.fillMaxWidth().columna(16.dp)) { Segmentado(listOf(t("Libro"), t("Tarjetas"), t("Novela visual"), t("Página")), modo) { modo = it } }
-        Spacer(Modifier.height(8.dp))
-        if (escenas.isEmpty()) { Vacio("Esta historia todavía no tiene escenas."); return@Column }
-        var desde by remember { mutableStateOf(escenaId) }
-        var salto by remember { mutableIntStateOf(0) }
-        when (modo) {
-            0 -> if (enPc()) Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.width(210.dp).verticalScroll(rememberScrollState())) {
-                    Etiqueta(t("Índice"), Modifier.padding(bottom = 6.dp))
-                    escenas.forEach { (cod, _, e) ->
-                        TextoPropio("$cod · ${e.titulo}", style = Tipo.pequeno, color = if (e.id == desde) p.acento else p.texto, maxLines = 2, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { desde = e.id; salto++ }.padding(8.dp))
+        val modos = listOf(t("Libro"), t("Tarjetas"), t("Novela visual"), t("Página"))
+        val titulo = pr.historias.firstOrNull { it.id == hid }?.titulo ?: pr.titulo
+        if (pc) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Pista("Volver", "Esc") { TeclaPc(icono = Iconos.atras, descripcion = "Volver") { nav.atras() } }
+                Spacer(Modifier.width(6.dp))
+                TextoPropio(titulo, style = Tipo.fuerte, color = p.texto, maxLines = 1)
+            }
+            Box(Modifier.width(400.dp)) { Segmentado(modos, modo) { cambiarModo(it) } }
+            if (escenas.isNotEmpty()) {
+                var indice by remember { mutableStateOf(false) }
+                var letra by remember { mutableStateOf(false) }
+                Row(Modifier.weight(1f, fill = false).sinFoco(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        Pista("Ir a un capítulo") { TeclaPc("Índice", activa = indice) { indice = true } }
+                        DropdownMenu(indice, { indice = false }) {
+                            escenas.forEach { (_, _, e) ->
+                                val aqui = e.id == va
+                                DropdownMenuItem(
+                                    text = { TextoPropio(tituloHoja(pr, e.id), style = if (aqui) Tipo.fuerte else Tipo.cuerpo, color = if (aqui) p.acento else p.texto, maxLines = 1, modifier = Modifier.widthIn(max = 300.dp)) },
+                                    leadingIcon = { Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (aqui) p.acento else Color.Transparent)) },
+                                    onClick = { indice = false; va = e.id; desde = e.id; salto++ },
+                                )
+                            }
+                        }
                     }
+                    if (modo != 3) Box {
+                        Pista("Letra y tamaño") { TeclaPc("Aa", activa = letra) { letra = true } }
+                        MenuLetra(letra, { letra = false }) { nav.ir(Ruta.Apariencia) }
+                    }
+                    Pista(if (leyendo) "Dejar de leer" else "Leer en voz alta") { TeclaPc(icono = if (leyendo) Iconos.pausa else Iconos.reproducir, descripcion = "Leer en voz alta", activa = leyendo) { if (leyendo) leyendo = false else { if (modo != 0) cambiarModo(0); leyendo = true } } }
+                    Pista("Abrir este capítulo para escribir") { Boton("Editar", principal = true, pequeno = true, icono = Iconos.pluma) { nav.ir(Ruta.Editor(va)) } }
                 }
-                Box(Modifier.weight(1f)) { LibroAbierto(pr, hid, desde, salto) }
-            } else VistaLibro(pr, hid, inicio)
-            1 -> VistaTarjetas(pr, hid, inicio, abrir = { nav.ir(Ruta.Editor(it)) })
-            2 -> NovelaVisual(pr, hid, inicio)
-            else -> VistaPagina(pr, hid)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
+                TextoPropio(titulo, style = Tipo.fuerte, color = p.texto, modifier = Modifier.weight(1f), maxLines = 1)
+            }
+            Box(Modifier.fillMaxWidth().columna(16.dp)) { Segmentado(modos, modo) { cambiarModo(it) } }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (escenas.isEmpty()) { Vacio("Esta historia todavía no tiene escenas."); return@Column }
+        // En los otros modos, el índice los vuelve a abrir en el capítulo escogido.
+        key(if (modo == 0) 0 else salto) {
+            val aqui = if (modo == 0) inicio else remember { escenas.indexOfFirst { it.third.id == desde }.coerceAtLeast(0) }
+            when (modo) {
+                0 -> if (pc) Box(Modifier.fillMaxSize().padding(horizontal = 6.dp)) { LibroAbierto(pr, hid, desde, salto, { va = it }, leyendo) { leyendo = false } } else VistaLibro(pr, hid, inicio) { va = it }
+                1 -> VistaTarjetas(pr, hid, aqui, { va = it }, abrir = { nav.ir(Ruta.Editor(it)) })
+                2 -> NovelaVisual(pr, hid, aqui) { va = it }
+                else -> VistaPagina(pr, hid, escenas[aqui].third.id) { va = it }
+            }
         }
     }
 }
 
 @Composable
-private fun VistaLibro(pr: Proyecto, hid: String, inicio: Int) {
+private fun VistaLibro(pr: Proyecto, hid: String, inicio: Int, alVer: (String) -> Unit) {
     val a = app()
     val p = nord
     val prefs by a.preferencias.prefs.collectAsState()
@@ -123,6 +164,7 @@ private fun VistaLibro(pr: Proyecto, hid: String, inicio: Int) {
     val estilo = Tipo.prosa.copy(fontFamily = fuente, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textIndent = if (prefs.sangria) TextIndent((prefs.tamano * 1.2f).sp) else TextIndent.None, textAlign = TextAlign.Justify)
     val escenas = pr.escenasDe(hid)
     val estado = rememberLazyListState(initialFirstVisibleItemIndex = inicio)
+    LaunchedEffect(estado.firstVisibleItemIndex) { escenas.getOrNull(estado.firstVisibleItemIndex)?.let { alVer(it.third.id) } }
     LazyColumn(Modifier.fillMaxSize(), state = estado, horizontalAlignment = Alignment.CenterHorizontally) {
         items(escenas.size) { i ->
             val (_, cap, e) = escenas[i]
@@ -152,39 +194,49 @@ fun BloquesTexto(md: String, estilo: androidx.compose.ui.text.TextStyle, archivo
 }
 
 @Composable
-private fun VistaTarjetas(pr: Proyecto, hid: String, inicio: Int, abrir: (String) -> Unit) {
+private fun VistaTarjetas(pr: Proyecto, hid: String, inicio: Int, alVer: (String) -> Unit, abrir: (String) -> Unit) {
     val a = app()
     val p = nord
     val escenas = pr.escenasDe(hid)
     val estado = rememberPagerState(initialPage = inicio) { escenas.size }
+    LaunchedEffect(estado.settledPage) { escenas.getOrNull(estado.settledPage)?.let { alVer(it.third.id) } }
+    val prefs by a.preferencias.prefs.collectAsState()
+    // En el PC, con tu letra y un renglón que se pueda seguir; el celular ya es angosto.
+    val estilo = if (!ES_PC) Tipo.prosa.copy(color = p.tinta, fontSize = 15.sp, lineHeight = 24.sp)
+        else Tipo.prosa.copy(fontFamily = fuenteDe(prefs.fuente).familia, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textIndent = if (prefs.sangria) TextIndent((prefs.tamano * 1.2f).sp) else TextIndent.None)
+    val ancho = if (ES_PC) prefs.anchoTexto.dp else androidx.compose.ui.unit.Dp.Infinity
     val alcance = rememberCoroutineScope()
     HorizontalPager(estado, Modifier.fillMaxSize().flechas({ alcance.launch { estado.animateScrollToPage((estado.currentPage - 1).coerceAtLeast(0)) } }, { alcance.launch { estado.animateScrollToPage((estado.currentPage + 1).coerceAtMost(escenas.lastIndex)) } }), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 26.dp), pageSpacing = 12.dp) { i ->
         val (cod, cap, e) = escenas[i]
         val pov = povDe(pr, e)
-        Column(Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(p.tarjeta).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$cod · ${cap.titulo}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.weight(1f))
+        Column(Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(if (ES_PC) p.solido else p.tarjeta).padding(if (ES_PC) 28.dp else 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max = ancho).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (ES_PC) (if (cap.escenas.size > 1) cap.titulo else "${i + 1} / ${escenas.size}") else "$cod · ${cap.titulo}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.weight(1f))
                 ChipEstado(e.estado)
             }
-            TextoPropio(e.titulo, style = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * 0.8f), color = p.texto, modifier = Modifier.padding(vertical = 8.dp))
-            if (pov != null) Text("POV · ${pov.nombre}", style = Tipo.pequeno, color = colorDe(pov, p), traducir = false)
-            if (e.sinopsis.isNotBlank()) TextoPropio(e.sinopsis, style = Tipo.pequeno.copy(fontStyle = FontStyle.Italic), color = p.tenue, modifier = Modifier.padding(vertical = 6.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                BloquesTexto(a.repo.texto(e.id), Tipo.prosa.copy(color = p.tinta, fontSize = 15.sp, lineHeight = 24.sp), a.repo::archivo)
+            TextoPropio(tituloHoja(pr, e.id), style = Tipo.titulo.copy(fontSize = Tipo.titulo.fontSize * if (ES_PC) 1f else 0.8f), color = p.texto, modifier = Modifier.widthIn(max = ancho).fillMaxWidth().padding(vertical = 8.dp))
+            if (pov != null) Text("POV · ${pov.nombre}", style = Tipo.pequeno, color = colorDe(pov, p), traducir = false, modifier = Modifier.widthIn(max = ancho).fillMaxWidth())
+            if (e.sinopsis.isNotBlank()) TextoPropio(e.sinopsis, style = Tipo.pequeno.copy(fontStyle = FontStyle.Italic), color = p.tenue, modifier = Modifier.widthIn(max = ancho).fillMaxWidth().padding(vertical = 6.dp))
+            val texto = remember(e.id, pr.modificado) { a.repo.texto(e.id) }
+            val desplaza = rememberScrollState()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.fillMaxSize().verticalScroll(desplaza), horizontalAlignment = Alignment.CenterHorizontally) { Column(Modifier.widthIn(max = ancho).fillMaxWidth()) { BloquesTexto(texto, estilo, a.repo::archivo) } }
+                if (ES_PC) BarraDeslizar(desplaza, Modifier.align(Alignment.CenterEnd))
             }
-            Boton(t("Editar esta escena"), Modifier.fillMaxWidth().padding(top = 8.dp), icono = Iconos.pluma) { abrir(e.id) }
+            Boton(if (ES_PC) "Editar este capítulo" else t("Editar esta escena"), Modifier.widthIn(max = ancho).fillMaxWidth().padding(top = 8.dp), icono = Iconos.pluma) { abrir(e.id) }
         }
     }
 }
 
 /** Una línea a la vez: narración en el centro y diálogos con el retrato y el color de quien habla. */
 @Composable
-private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
+private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int, alVer: (String) -> Unit) {
     val a = app()
     val p = nord
-    data class Linea(val texto: AnnotatedString, val hablante: String?)
-    val lineas = remember(pr.capitulos, hid, inicio) {
-        pr.escenasDe(hid).drop(inicio).flatMap { (_, _, e) ->
+    data class Linea(val texto: AnnotatedString, val hablante: String?, val escena: String)
+    // Todas, empezando donde ibas: así también se puede volver a lo de antes.
+    val lineas = remember(pr.capitulos, hid) {
+        pr.escenasDe(hid).flatMap { (_, _, e) ->
             val texto = a.repo.texto(e.id)
             val dialogos = Dialogos.analizar(texto, pr.personajes(), e.dialogos).associateBy { it.inicio }
             var pos = 0
@@ -192,14 +244,16 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
                 val ini = pos; pos += l.length + 1
                 if (l.isBlank() || Marcado.esCorte(l) || Marcado.imagenDe(l) != null) return@mapNotNull null
                 val d = dialogos[ini]
-                if (d != null) Linea(AnnotatedString(d.dicho.ifBlank { l }), d.hablanteId) else Linea(tramosAnotados(Marcado.tramos(l.trim())), null)
+                if (d != null) Linea(AnnotatedString(d.dicho.ifBlank { l }), d.hablanteId, e.id) else Linea(tramosAnotados(Marcado.tramos(l.trim())), null, e.id)
             }
         }
     }
-    var i by remember { mutableIntStateOf(0) }
+    val orden = pr.escenasDe(hid).map { it.third.id }
+    var i by remember { mutableIntStateOf(lineas.indexOfFirst { orden.indexOf(it.escena) >= inicio }.coerceAtLeast(0)) }
     if (lineas.isEmpty()) { Vacio("No hay texto que mostrar."); return }
     val actual = lineas[i.coerceIn(0, lineas.lastIndex)]
     val e = actual.hablante?.let { pr.entidad(it) }
+    LaunchedEffect(actual.escena) { alVer(actual.escena) }
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, colorDe(e, p).copy(alpha = if (e != null) 0.25f else 0.05f))))
             .flechas({ if (i > 0) i-- }, { if (i < lineas.lastIndex) i++ })
@@ -228,7 +282,7 @@ private fun NovelaVisual(pr: Proyecto, hid: String, inicio: Int) {
 
 /** Las páginas reales del PDF, para ver el libro como quedará impreso. */
 @Composable
-private fun VistaPagina(pr: Proyecto, hid: String) {
+private fun VistaPagina(pr: Proyecto, hid: String, escena: String, alVer: (String) -> Unit) {
     val a = app()
     val p = nord
     val ctx = LocalContext.current
@@ -237,17 +291,35 @@ private fun VistaPagina(pr: Proyecto, hid: String) {
     var renderer by remember { mutableStateOf<PdfRenderer?>(null) }
     var paginas by remember { mutableIntStateOf(0) }
     val bloqueo = remember { Any() }
+    // En qué página empieza cada capítulo, para abrir en el que ibas y saber cuál se ve.
+    var comienzos by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val estado = rememberLazyListState()
+    val alcance = rememberCoroutineScope()
+    var va by remember { mutableStateOf(escena) }
     LaunchedEffect(carta, pr.modificado) {
         withContext(Dispatchers.IO) {
             val f = File(ctx.cacheDir, "pagina.pdf")
             val libro = Exportador.libro(pr, hid, a.repo::texto, { a.repo.archivo(it).takeIf { f0 -> f0.exists() }?.readBytes() })
             val fuente = fuenteDe(prefs.fuente)
-            f.outputStream().use { Pdf.generar(ctx, libro, it, fuente.recurso, fuente.italica, if (carta) Pdf.CARTA else Pdf.A5, prefs.espacioParrafos) }
+            val empieza = ArrayList<Int>()
+            f.outputStream().use { Pdf.generar(ctx, libro, it, fuente.recurso, fuente.italica, if (carta) Pdf.CARTA else Pdf.A5, prefs.espacioParrafos) { pg -> empieza += pg } }
+            comienzos = empieza
             synchronized(bloqueo) {
                 renderer?.close()
                 renderer = PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY))
             }
             paginas = renderer?.pageCount ?: 0
+        }
+    }
+    val caps = pr.capitulosDe(hid)
+    LaunchedEffect(comienzos, paginas) {
+        if (comienzos.isEmpty() || paginas == 0) return@LaunchedEffect
+        val k = caps.indexOfFirst { c -> c.escenas.any { it.id == va } }
+        withFrameNanos { }
+        if (k > 0) comienzos.getOrNull(k)?.let { estado.scrollToItem((it - 1).coerceAtLeast(0)) }
+        snapshotFlow { estado.firstVisibleItemIndex + if (estado.firstVisibleItemScrollOffset > 0 && estado.layoutInfo.visibleItemsInfo.firstOrNull()?.let { estado.firstVisibleItemScrollOffset > it.size / 2 } == true) 1 else 0 }.collect { pg ->
+            val c = caps.getOrNull(comienzos.indexOfLast { it - 1 <= pg }.coerceAtLeast(0)) ?: return@collect
+            if (c.escenas.none { it.id == va }) c.escenas.firstOrNull()?.let { va = it.id; alVer(it.id) }
         }
     }
     DisposableEffect(Unit) { onDispose { synchronized(bloqueo) { renderer?.close() } } }
@@ -259,7 +331,9 @@ private fun VistaPagina(pr: Proyecto, hid: String) {
             Chip(t("Carta"), elegido(carta)) { carta = true }
         }
         val r = renderer
-        if (r != null) LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        fun ir(d: Int) { alcance.launch { estado.animateScrollToItem((estado.firstVisibleItemIndex + d + if (d < 0 && estado.firstVisibleItemScrollOffset > 4) 1 else 0).coerceIn(0, (paginas - 1).coerceAtLeast(0))) } }
+        val salto = with(androidx.compose.ui.platform.LocalDensity.current) { 90.dp.toPx() }
+        if (r != null) LazyColumn(Modifier.fillMaxSize().flechas({ ir(-1) }, { ir(1) }, { alcance.launch { estado.animateScrollBy(-salto) } }, { alcance.launch { estado.animateScrollBy(salto) } }), state = estado, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(paginas) { i ->
                 var bmp by remember(r, i) { mutableStateOf<Bitmap?>(null) }
                 LaunchedEffect(r, i) {

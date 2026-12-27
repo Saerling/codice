@@ -159,7 +159,7 @@ class Repositorio(
     }
 
     fun actualizar(cambio: (Proyecto) -> Proyecto) {
-        _proyecto.update { cambio(it).copy(modificado = System.currentTimeMillis()) }
+        _proyecto.update { cambio(it.conCitasFijas()).conCitasFijas().copy(modificado = System.currentTimeMillis()) }
         guardarPronto()
     }
 
@@ -206,7 +206,10 @@ class Repositorio(
         if (f.exists() && almacen.leer(f) == null) f.copyTo(File(f.parentFile, "${f.name}.ilegible-${System.currentTimeMillis()}"), overwrite = true)
     }
 
-    /** Guarda el texto y suma al día de hoy las palabras nuevas (solo las netas positivas). */
+    /** Las palabras que cada escena sumó hoy: borrarlas o deshacerlas las resta; quitar lo de otros días, no. */
+    private val sumadas = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** Guarda el texto y suma al día de hoy las palabras nuevas; si lo escrito hoy se deshace o se borra, las resta. */
     fun guardarTexto(escenaId: String, texto: String, hoy: LocalDate = LocalDate.now()) {
         val f = File(carpetaEscenas, "$escenaId.md")
         val anterior = almacen.leer(f) ?: ""
@@ -217,12 +220,16 @@ class Repositorio(
         versionAutomatica(escenaId, anterior)
         almacen.escribir(f, texto)
         val nuevas = Texto.contarPalabras(texto)
-        val delta = nuevas - Texto.contarPalabras(anterior)
+        val cambio = nuevas - Texto.contarPalabras(anterior)
+        val dia = hoy.toString()
+        val clave = "$dia/$escenaId"
+        val deHoy = sumadas[clave] ?: 0
+        val delta = cambio.coerceAtLeast(-deHoy)
+        sumadas[clave] = deHoy + delta
         actualizar { p ->
-            val dia = hoy.toString()
             p.copy(
                 ultimaEscenaId = escenaId,
-                palabrasPorDia = if (delta > 0) p.palabrasPorDia + (dia to ((p.palabrasPorDia[dia] ?: 0) + delta)) else p.palabrasPorDia,
+                palabrasPorDia = if (delta != 0) p.palabrasPorDia + (dia to ((p.palabrasPorDia[dia] ?: 0) + delta).coerceAtLeast(0)) else p.palabrasPorDia,
                 capitulos = p.capitulos.map { c ->
                     c.copy(escenas = c.escenas.map { e -> if (e.id == escenaId) e.copy(palabras = nuevas, modificada = System.currentTimeMillis()) else e })
                 },
@@ -448,7 +455,7 @@ class Repositorio(
         actualizar { p ->
             p.copy(
                 capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = listOf(unida)) else it },
-                avisos = p.avisos.map { it.copy(escenaId = a(it.escenaId)) },
+                avisos = p.avisos.map { av -> av.copy(escenaId = a(av.escenaId), citas = av.citas.map { if (it.startsWith("@")) "@" + a(it.drop(1)) else it }) },
                 hechos = p.hechos.map { it.copy(escenaId = a(it.escenaId)) },
                 eventos = p.eventos.map { it.copy(escenaId = a(it.escenaId)) },
                 entidades = p.entidades.map { en -> en.copy(origen = a(en.origen), secciones = en.secciones.map { s -> s.copy(campos = s.campos.map { it.copy(escenaId = a(it.escenaId)) }) }) },
@@ -498,7 +505,7 @@ class Repositorio(
             val entidades = u.antes.entidades.associateBy { it.id }
             p.copy(
                 capitulos = p.capitulos.map { if (it.id == capituloId) it.copy(escenas = partes) else it },
-                avisos = p.avisos.map { it.copy(escenaId = volver(it.escenaId, avisos[it.id]?.escenaId)) },
+                avisos = p.avisos.map { av -> av.copy(escenaId = volver(av.escenaId, avisos[av.id]?.escenaId), citas = (avisos[av.id]?.citas ?: av.citas).map { c -> if (c.startsWith("@")) "@" + (nuevo[c.drop(1)] ?: c.drop(1)) else c }) },
                 hechos = p.hechos.map { it.copy(escenaId = volver(it.escenaId, hechos[it.id]?.escenaId)) },
                 eventos = p.eventos.map { it.copy(escenaId = volver(it.escenaId, eventos[it.id]?.escenaId)) },
                 entidades = p.entidades.map { en ->

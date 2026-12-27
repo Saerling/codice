@@ -230,7 +230,10 @@ data class Aviso(
     val hecho: String = "",
     val resuelto: Boolean = false,
     val creado: Long = 0,
-)
+) {
+    /** El «E1.1» que escribió la Musa. */
+    val codigoCitado: String? get() = citas.map { it.trim('[', ']', ' ').substringBefore(' ') }.firstOrNull { it.startsWith("E") }
+}
 
 data class Reto(
     val id: String,
@@ -345,6 +348,14 @@ data class Proyecto(
     }
     fun codigo(escenaId: String): String = escenasOrdenadas().firstOrNull { it.third.id == escenaId }?.first ?: "E?"
     fun escenaPorCodigo(codigo: String): Escena? = escenasOrdenadas().firstOrNull { it.first == codigo }?.third
+    /** La escena que cita un aviso: la que era al crearlo, aunque después cambie de puesto. */
+    fun escenaCitada(a: Aviso): Escena? = a.citas.firstOrNull { it.startsWith("@") }?.let { escena(it.drop(1)) } ?: a.codigoCitado?.let { escenaPorCodigo(it) }
+    /** Los avisos citan «E1.1», que cambia al mover capítulos: se anota al lado de qué escena hablaban. */
+    fun conCitasFijas(): Proyecto {
+        fun falta(a: Aviso) = a.codigoCitado != null && a.citas.none { it.startsWith("@") }
+        if (avisos.none { falta(it) }) return this
+        return copy(avisos = avisos.map { a -> if (falta(a)) escenaPorCodigo(a.codigoCitado!!)?.let { a.copy(citas = a.citas + "@${it.id}") } ?: a else a })
+    }
     fun entidad(id: String): Entidad? = entidades.firstOrNull { it.id == id }
     fun entidadPorNombre(nombre: String): Entidad? {
         val n = Texto.normalizar(nombre).trim()

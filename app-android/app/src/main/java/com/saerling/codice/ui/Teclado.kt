@@ -21,16 +21,20 @@ import androidx.compose.ui.input.key.type
 
 /** Teclado físico (PC, o tablet con teclado): ← → y espacio para pasar páginas o líneas. */
 @Composable
-fun Modifier.flechas(atras: () -> Unit, adelante: () -> Unit): Modifier {
+fun Modifier.flechas(atras: () -> Unit, adelante: () -> Unit, arriba: (() -> Unit)? = null, abajo: (() -> Unit)? = null): Modifier {
     val foco = remember { FocusRequester() }
     val a by rememberUpdatedState(atras)
     val d by rememberUpdatedState(adelante)
+    val arr by rememberUpdatedState(arriba)
+    val aba by rememberUpdatedState(abajo)
     LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
     return focusRequester(foco).onKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown || e.isAltPressed || e.isCtrlPressed) return@onKeyEvent false
         when (e.key) {
             Key.DirectionLeft, Key.PageUp -> { a(); true }
             Key.DirectionRight, Key.PageDown, Key.Spacebar -> { d(); true }
+            Key.DirectionUp -> { arr?.invoke(); arr != null }
+            Key.DirectionDown -> { aba?.invoke(); aba != null }
             else -> false
         }
     }.focusable()

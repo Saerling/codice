@@ -10,8 +10,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.offset
 import com.saerling.codice.datos.Posiciones
 import com.saerling.codice.estilo.Menciones
 import com.saerling.codice.util.Busqueda
@@ -70,7 +82,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -137,6 +148,11 @@ object EditorAbierto {
     fun guardarTodo() { guardar?.invoke(); pendientes.forEach { it() } }
     /** Con el modo foco, en pantallas anchas también se esconden los paneles de los lados. */
     var enFoco by mutableStateOf(false)
+    /** En el PC, la ficha abierta en el panel de la derecha (vacío, ninguna) y si ese panel está a la vista. */
+    var ficha by mutableStateOf("")
+    var hayPanel by mutableStateOf(false)
+    /** Los atajos de la hoja cuando el teclado lo tiene otra cosa o nadie. */
+    var tecla: ((androidx.compose.ui.input.key.KeyEvent) -> Boolean)? = null
     /** Ir a un punto de una escena con su búsqueda puesta, aunque ya esté abierta al lado (pantallas anchas). */
     class Pedido(val escenaId: String, val consulta: String, val ini: Int, val fin: Int)
     var pedido by mutableStateOf<Pedido?>(null)
@@ -185,8 +201,16 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     var palabras by remember { mutableIntStateOf(Texto.contarPalabras(valor.text)) }
     val alcance = rememberCoroutineScope()
     val desplaza = remember { ScrollState(0) }
-    val trazado = remember { arrayOfNulls<TextLayoutResult>(1) }
-    val yCampo = remember { floatArrayOf(0f) }
+    val trazado = remember { arrayOfNulls<Trazo>(1) }
+    /** Dónde empieza el texto dentro de la hoja (x, y), sin contar lo desplazado. */
+    val sitioCampo = remember { floatArrayOf(0f, 0f) }
+    var anchoCampo by remember { mutableIntStateOf(0) }
+    var guardado by remember { mutableStateOf(true) }
+    /** El botón del ratón está apretado sobre la hoja: ni se mueve la página ni sale la barrita hasta soltarlo. */
+    var apretado by remember { mutableStateOf(false) }
+    val soltado = remember { longArrayOf(0) }
+    /** Sube cuando el teclado escribe o mueve el cursor: la página lo sigue. */
+    var seguir by remember { mutableIntStateOf(0) }
     var trazo by remember { mutableStateOf(false) }
     var enSuSitio by remember { mutableStateOf(lugar == null || lugar.arriba == 0) }
     val analizador = remember(pr.ajustes.muletillas) { AnalizadorEstilo(pr.ajustes.muletillas) }
@@ -197,7 +221,12 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val devolver = Pc.devolverFoco
     val devueltoAntes = remember { devolver }
     DisposableEffect(Unit) { onDispose { EditorAbierto.enFoco = false } }
-    var verAvisos by remember { mutableStateOf(true) }
+    var verAvisos by remember { mutableStateOf(!ES_PC) }
+    var isla by remember { mutableStateOf(false) }
+    var menciones by remember { mutableStateOf<List<Pair<IntRange, String>>>(emptyList()) }
+    /** El nombre bajo el ratón y si ya lleva ahí lo bastante para enseñar su tarjeta. */
+    var bajoRaton by remember { mutableStateOf<Pair<IntRange, String>?>(null) }
+    var tarjeta by remember { mutableStateOf<Pair<IntRange, String>?>(null) }
     var menuMusa by remember { mutableStateOf(false) }
     var mano by remember { mutableStateOf(false) }
     var ultimaMano by remember { mutableStateOf<IntRange?>(null) }
@@ -238,7 +267,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     val fuente = fuenteDe(prefs.fuente)
     val estiloProsa = Tipo.prosa.copy(
         fontFamily = fuente.familia, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta,
-        textIndent = if (prefs.sangria) TextIndent(firstLine = (prefs.tamano * 1.15f).sp) else TextIndent.None,
+        // En el PC la sangría la pone Resaltado, párrafo por párrafo: esta solo alcanza al primero.
+        textIndent = if (prefs.sangria && !ES_PC) TextIndent(firstLine = (prefs.tamano * 1.15f).sp) else TextIndent.None,
     )
 
     val leerLuego = remember { booleanArrayOf(false) }
@@ -257,12 +287,15 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         verSinonimos = null
         // Al cambiar algo mientras se lee, la voz espera; al seguir, retoma desde el cursor.
         if (frases.isNotEmpty()) { voz.parar(); sonando = false; frases = emptyList(); leerLuego[0] = true }
+        menciones = menciones.mapNotNull { (m, id) -> c.mover(m.first, m.last + 1)?.let { (i, f) -> (i until f) to id } }
         ultimaMano = ultimaMano?.let { m -> c.mover(m.first, m.last + 1)?.let { (i, f) -> i until f } }
         pasos++
     }
     /** Todo cambio del texto pasa por aquí. [suelto]: se deshace solo, sin juntarse con lo tecleado. */
     fun poner(n: TextFieldValue, suelto: Boolean = false) {
         tocado = n.text == valor.text && (n.selection != valor.selection || tocado)
+        if (n.text != valor.text) { guardado = false; tarjeta = null }
+        if (n.text != valor.text || n.selection != valor.selection && !apretado && System.currentTimeMillis() - soltado[0] > 200) seguir++
         if (n.text != valor.text) correr(historial.registrar(n.text, valor.selection.start..valor.selection.end, n.selection.start..n.selection.end, suelto = suelto), n.text)
         valor = n
     }
@@ -271,15 +304,15 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         alcance.launch {
             withFrameNanos { }
             val tr = trazado[0] ?: return@launch
-            val linea = tr.getLineForOffset(pos.coerceIn(0, tr.layoutInput.text.length))
-            val y = yCampo[0] + tr.getLineTop(linea)
-            val aLaVista = y >= desplaza.value && yCampo[0] + tr.getLineBottom(linea) <= desplaza.value + desplaza.viewportSize
+            val y = sitioCampo[1] + tr.arriba(pos)
+            val aLaVista = y >= desplaza.value && sitioCampo[1] + tr.abajo(pos) <= desplaza.value + desplaza.viewportSize
             if (siempre || !aLaVista) desplaza.animateScrollTo((y - desplaza.viewportSize / 3).toInt().coerceAtLeast(0))
         }
     }
     fun volverA(e: Historial.Estado?) {
         if (e == null) return
         repo.trasladarDialogos(escenaId, valor.text, e.texto) // quién habla, asignado a mano, vuelve con su línea
+        guardado = false
         correr(Cambio.entre(valor.text, e.texto), e.texto)
         valor = TextFieldValue(e.texto, TextRange(e.ini, e.fin))
         mostrar(e.ini)
@@ -288,11 +321,17 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
 
     LaunchedEffect(escenaId) { a.repo.abrirEscena(escenaId) }
     val cursor0 = remember { FocusRequester() }
-    LaunchedEffect(devolver) { if (devolver != devueltoAntes) runCatching { cursor0.requestFocus() } }
+    LaunchedEffect(devolver) { if (devolver != devueltoAntes && !buscando) runCatching { cursor0.requestFocus() } }
+    // Al cerrar la búsqueda, una nota o una ficha se sigue escribiendo donde estabas.
+    if (ES_PC) {
+        val encima = buscando || notaAbierta.isNotEmpty() || ficha.isNotEmpty() || EditorAbierto.ficha.isNotEmpty()
+        var hubo by remember { mutableStateOf(false) }
+        LaunchedEffect(encima) { if (encima) hubo = true else if (hubo) runCatching { cursor0.requestFocus() } }
+    }
     LaunchedEffect(Unit) {
         if (lugar != null && !enSuSitio) {
             snapshotFlow { trazo && desplaza.maxValue != Int.MAX_VALUE }.first { it }
-            trazado[0]?.let { tr -> desplaza.scrollTo((yCampo[0] + tr.getLineTop(tr.getLineForOffset(lugar.arriba.coerceIn(0, tr.layoutInput.text.length)))).toInt()) }
+            trazado[0]?.let { tr -> desplaza.scrollTo((sitioCampo[1] + tr.arriba(lugar.arriba)).toInt()) }
             enSuSitio = true
         }
         // Si estabas escribiendo al girar, sigues escribiendo. En el PC, siempre.
@@ -325,6 +364,11 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         val vivas = escena.notas.filter { !it.borrada }
         sitios = vivas.mapNotNull { n -> (sitios[n.id] ?: n.sitio(valor.text))?.let { n.id to it } }.toMap()
     }
+    // Los nombres de tu mundo que se subrayan: se corren con el texto y se buscan otra vez cuando paras un momento.
+    if (ES_PC) LaunchedEffect(valor.text, pr.entidades) {
+        delay(250)
+        menciones = withContext(Dispatchers.Default) { Menciones.todas(valor.text, pr.entidades) }
+    }
     fun anotarSitios(texto: String) {
         // Un trozo que se va borrando letra a letra conserva su cita entera: así vuelve a encontrarse al deshacer.
         fun puesta(n: NotaMargen): NotaMargen {
@@ -339,6 +383,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         delay(900)
         repo.guardarTexto(escenaId, valor.text)
         enDisco[0] = valor.text
+        guardado = true
         anotarSitios(valor.text)
     }
     LaunchedEffect(pr.modificado, escena.modificada) {
@@ -356,8 +401,8 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
             val ahora = valor.text
             if (ahora != enDisco[0]) { repo.guardarTexto(escenaId, ahora); enDisco[0] = ahora; runCatching { anotarSitios(ahora) } }
             if (enSuSitio) runCatching {
-                val s = desplaza.value - yCampo[0]
-                val arriba = trazado[0]?.takeIf { s > 0 }?.let { it.getLineStart(it.getLineForVerticalPosition(s + 1)) } ?: 0
+                val s = desplaza.value - sitioCampo[1]
+                val arriba = trazado[0]?.takeIf { s > 0 }?.let { it.inicioDeLinea(it.tr.getLineForVerticalPosition(s + 1)) } ?: 0
                 a.posiciones.poner(clave, Posiciones.Lugar(valor.selection.start, valor.selection.end, arriba))
             }
             Unit
@@ -375,9 +420,16 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
     }
     val hallados = remember(valor.text, consulta, opciones, buscando) { if (buscando) Busqueda.buscar(valor.text, consulta, opciones) else emptyList() }
     val cual = hallados.indexOfFirst { it.first == valor.selection.min && it.last + 1 == valor.selection.max }
-    val transformacion = remember(analisis, rangosAviso, colores, errores, hallados, cual, sitios, escena.notas, frases, suena, rayas, p) {
+    val densidad = LocalDensity.current
+    val medidor = rememberTextMeasurer(cacheSize = 0)
+    // Cuánto mide un renglón centrado (un corte de escena): se mide una vez cada uno.
+    val medidos = remember(estiloProsa, densidad) { HashMap<String, Float>() }
+    val sangrias = if (!ES_PC) null else remember(estiloProsa, densidad, anchoCampo, prefs.sangria) {
+        PonerSangrias(if (prefs.sangria) prefs.tamano * 1.15f else 0f, anchoCampo, densidad) { s, st -> medidos.getOrPut(s) { medidor.measure(AnnotatedString(s), estiloProsa.merge(st), softWrap = false).size.width.toFloat() } }
+    }
+    val transformacion = remember(analisis, rangosAviso, colores, errores, hallados, cual, sitios, escena.notas, frases, suena, rayas, sangrias, p) {
         val notadas = escena.notas.filter { !it.borrada && !it.hecha }.mapNotNull { sitios[it.id] }
-        Resaltado(analisis.marcas, rangosAviso, colores, errores, hallados, cual, notadas, frases.getOrNull(suena)?.let { it.ini until it.fin }, rayas.map { it.ini until maxOf(it.fin, it.ini + 1) }, p)
+        Resaltado(analisis.marcas, rangosAviso, colores, errores, hallados, cual, notadas, frases.getOrNull(suena)?.let { it.ini until it.fin }, rayas.map { it.ini until maxOf(it.fin, it.ini + 1) }, sangrias, p)
     }
     val cursor = valor.selection.start
     val errorEnCursor = errores.firstOrNull { cursor in it.inicio..it.fin }
@@ -417,12 +469,28 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         val r = trozoPara(valor.text, valor.selection.min, valor.selection.max)
         editarNota = NotaMargen("", "", r?.let { valor.text.substring(it.first, it.last + 1) }.orEmpty(), r?.first ?: 0)
     }
+    // La página sigue al cursor cuando escribes o te mueves con el teclado, con dos renglones de aire; la rueda no la mueve.
+    LaunchedEffect(seguir) {
+        if (!ES_PC || seguir == 0 || prefs.maquina || !conFoco) return@LaunchedEffect
+        withFrameNanos { }
+        val tr = trazado[0] ?: return@LaunchedEffect
+        val pos = valor.selection.end
+        val arriba = sitioCampo[1] + tr.arriba(pos); val abajo = sitioCampo[1] + tr.abajo(pos)
+        val aire = (abajo - arriba) * 2
+        val y = when {
+            abajo + aire > desplaza.value + desplaza.viewportSize -> abajo + aire - desplaza.viewportSize
+            arriba - aire / 2 < desplaza.value -> if (pos == 0) 0f else arriba - aire / 2
+            else -> return@LaunchedEffect
+        }.toInt().coerceIn(0, desplaza.maxValue)
+        // Un renglón, suave; un salto grande (pegar, Ctrl+Fin), de una vez casi.
+        desplaza.animateScrollTo(y, if (kotlin.math.abs(y - desplaza.value) < desplaza.viewportSize) spring(1f, 700f) else tween(120))
+    }
     // Máquina de escribir: la línea del cursor se queda a media altura, y el papel sube.
     LaunchedEffect(valor.selection, prefs.maquina, conFoco) {
         if (!prefs.maquina || !conFoco || !enSuSitio || !valor.selection.collapsed) return@LaunchedEffect
         withFrameNanos { }
         val tr = trazado[0] ?: return@LaunchedEffect
-        val y = yCampo[0] + tr.getLineTop(tr.getLineForOffset(valor.selection.end.coerceIn(0, tr.layoutInput.text.length)))
+        val y = sitioCampo[1] + tr.arriba(valor.selection.end)
         desplaza.animateScrollTo((y - desplaza.viewportSize * 0.42f).toInt().coerceAtLeast(0), tween(140))
     }
 
@@ -434,7 +502,30 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         if (elegidoAhora.isNotBlank() && elegidoAhora.length < 60 && '\n' !in elegidoAhora) consulta = elegidoAhora
         buscando = true
     }
+    BackHandler(enabled = ES_PC && foco) { foco = false }
     BackHandler(enabled = buscando) { buscando = false }
+    if (ES_PC) {
+        LaunchedEffect(bajoRaton) { tarjeta = null; if (bajoRaton != null) { delay(450); tarjeta = bajoRaton } }
+        LaunchedEffect(Unit) { snapshotFlow { desplaza.value }.collect { bajoRaton = null } }
+    }
+    /** La ficha de un nombre de la hoja: al lado si hay panel; si no, encima. */
+    fun abrirFicha(id: String) { tarjeta = null; bajoRaton = null; if (EditorAbierto.hayPanel && !foco) EditorAbierto.ficha = id else ficha = id }
+    fun relacionar() { citaElegida = valor.text.substring(valor.selection.min, valor.selection.max).trim().take(200) }
+    fun marcar(marca: String) = poner(if (ES_PC) alternarMarca(valor, marca) else envolver(valor, marca, marca), suelto = true)
+    fun leerDesdeAqui() = leer(VozAlta.desde(VozAlta.frases(valor.text), valor.selection.min))
+    fun cambiarVelocidad(v: Float) { a.preferencias.cambiar { it.copy(velocidadVoz = v) }; if (sonando) voz.leer(frases.map { it.dicha }, suena, v) }
+    fun alAtajo(e: androidx.compose.ui.input.key.KeyEvent) = atajoEditor(
+        e, { x, y -> if (x == y) marcar(x) else poner(envolver(valor, x, y), suelto = true) }, { foco = !foco }, { volverA(historial.deshacer()) }, { volverA(historial.rehacer()) }, { abrirBusqueda() },
+        { fin, sel -> val x = if (fin) valor.text.length else 0; valor = valor.copy(selection = TextRange(if (sel) valor.selection.start else x, x)); mostrar(x, siempre = true) },
+    ) { a.repo.guardarTexto(escenaId, valor.text); enDisco[0] = valor.text; guardado = true; a.repo.guardarAhora(); a.avisarYa("Guardado.") }
+    if (ES_PC) {
+        val atajo by androidx.compose.runtime.rememberUpdatedState<(androidx.compose.ui.input.key.KeyEvent) -> Boolean> { e -> alAtajo(e).also { if (it && !buscando) runCatching { cursor0.requestFocus() } } }
+        DisposableEffect(Unit) {
+            val f = { e: androidx.compose.ui.input.key.KeyEvent -> atajo(e) }
+            EditorAbierto.tecla = f
+            onDispose { if (EditorAbierto.tecla === f) EditorAbierto.tecla = null }
+        }
+    }
     val pedido = EditorAbierto.pedido
     LaunchedEffect(pedido) {
         if (pedido == null || pedido.escenaId != escenaId) return@LaunchedEffect
@@ -454,73 +545,188 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
         }
     }
     var ultimoTodo by remember { mutableLongStateOf(0L) }
+    /** Lo del botón de los tres puntos. */
+    fun opcionesDeHoja(): List<Opcion> = listOf(
+        Opcion(t("Buscar y reemplazar"), Iconos.buscar, "Ctrl F") { abrirBusqueda() },
+        Opcion(t("Leer en voz alta"), Iconos.reproducir) { leer(VozAlta.desde(VozAlta.frases(valor.text), valor.selection.min)) },
+        Opcion("${t("Notas al margen")}${escena.notasAbiertas.size.let { if (it > 0) " · $it" else "" }}", Iconos.nota) { notaAbierta = TODAS_LAS_NOTAS },
+        Opcion(t("Leer esta escena"), Iconos.libro) { nav.ir(Ruta.Lectura(pr.historiaDe(escenaId)?.id.orEmpty(), escenaId)) },
+        Opcion(t("Guardar versión"), Iconos.version) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarVersion(escenaId, "a mano"); a.avisarYa("Versión guardada.") },
+        Opcion(t("Versiones"), Iconos.reloj) { a.repo.guardarTexto(escenaId, valor.text); nav.ir(Ruta.Versiones(escenaId)) },
+        Opcion(t("Diálogos de la escena"), Iconos.dialogo) { verDialogos = true },
+        Opcion(t("Copiar para AO3"), Iconos.copiar) { a.repo.guardarTexto(escenaId, valor.text); Acciones.copiarEscenaParaAo3(a, escenaId) },
+        Opcion(if (prefs.corrector) t("Apagar corrector") else t("Encender corrector"), Iconos.corrector) { a.preferencias.cambiar { it.copy(corrector = !it.corrector) } },
+        Opcion(if (prefs.maquina) t("Dejar de fijar la línea") else t("Modo máquina de escribir"), Iconos.pluma) { a.preferencias.cambiar { it.copy(maquina = !it.maquina) } },
+        *(if (rayas.isNotEmpty()) arrayOf(Opcion("${t("Arreglar las rayas de diálogo")} · ${rayas.size}", Iconos.dialogo) {
+            val bien = Rayas.arreglar(valor.text)
+            repo.trasladarDialogos(escenaId, valor.text, bien)
+            poner(TextFieldValue(bien, TextRange(valor.selection.min.coerceAtMost(bien.length))), suelto = true)
+            rayas = emptyList()
+            a.avisarYa("Rayas arregladas. Con deshacer vuelve todo.")
+        }) else emptyArray()),
+        Opcion(t("Apariencia del texto"), Iconos.paleta) { nav.ir(Ruta.Apariencia) },
+    )
+    val islaEn = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val raiz = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val contenido = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    /** El nombre que hay justo bajo ese punto del texto. */
+    fun nombreEn(o: Offset): Pair<IntRange, String>? {
+        val tr = trazado[0] ?: return null
+        val pos = tr.en(o)
+        return menciones.firstOrNull { pos in it.first.first..it.first.last + 1 }?.takeIf { m -> tr.cajas(m.first).any { it.contains(o) } }
+    }
+    // Mira el ratón sin quitarle nada al campo: el nombre que toca, y el clic que abre su ficha.
+    val raton = if (!ES_PC) Modifier else Modifier.pointerInput(Unit) {
+        var bajo = Offset.Unspecified
+        awaitPointerEventScope {
+            while (true) {
+                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                val o = ev.changes.first().position
+                when (ev.type) {
+                    PointerEventType.Move, PointerEventType.Enter -> if (ev.changes.none { it.pressed }) nombreEn(o).let { if (it != bajoRaton) bajoRaton = it }
+                    PointerEventType.Exit -> bajoRaton = null
+                    PointerEventType.Press -> { bajoRaton = null; bajo = if (ev.changes.first().pressed && !ev.changes.first().previousPressed) o else Offset.Unspecified }
+                    PointerEventType.Release -> if (bajo != Offset.Unspecified && (o - bajo).getDistance() < 5f && valor.selection.collapsed) nombreEn(o)?.let { abrirFicha(it.second) }
+                }
+            }
+        }
+    }
+    val campoDeTexto: @Composable () -> Unit = {
+        BasicTextField(
+            value = valor,
+            onValueChange = { n ->
+                val antes = valor
+                val puesto = pegadoConFormato(ctx, valor, n)
+                poner(puesto)
+                Pegado.anotar(ctx, repo, escenaId, a.alcance, antes, puesto.text)
+            },
+            onTextLayout = { trazado[0] = Trazo(it); if (!trazo) trazo = true },
+            textStyle = estiloProsa,
+            cursorBrush = SolidColor(p.acento),
+            visualTransformation = transformacion,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.onPlaced { c -> contenido[0]?.takeIf { it.isAttached }?.localPositionOf(c, Offset.Zero)?.let { sitioCampo[0] = it.x; sitioCampo[1] = it.y } }.fillMaxWidth().padding(bottom = if (prefs.maquina) 320.dp else if (ES_PC) 96.dp else 40.dp).focusRequester(cursor0).onFocusChanged { conFoco = it.isFocused }.onPreviewKeyEvent { e ->
+                alAtajo(e)
+            },
+            decorationBox = { campo ->
+                // El ancho entero: medido a lo justo, la sangría mandaba la última palabra al renglón de abajo.
+                Box(if (ES_PC) Modifier.onSizeChanged { anchoCampo = it.width }.then(raton).subrayarNombres({ trazado[0] }, { menciones }, p.acento.copy(alpha = 0.36f)) else Modifier, propagateMinConstraints = true) {
+                    val tr = trazado[0]
+                    if (trazo && tr != null && !foco) escena.notas.filter { !it.borrada && !it.hecha }.forEach { n ->
+                        val r = sitios[n.id] ?: return@forEach
+                        if (r.first <= valor.text.length) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) { PuntoNota(tr.arriba(r.first).toInt()) { notaAbierta = n.id } }
+                    }
+                    if (valor.text.isEmpty()) Text("Empieza a escribir…", style = estiloProsa.copy(color = p.tenue, textIndent = if (prefs.sangria) TextIndent((prefs.tamano * 1.15f).sp) else TextIndent.None), modifier = Modifier.fillMaxWidth())
+                    campo()
+                }
+            },
+        )
+    }
+    val avisosDeHoja: @Composable () -> Unit = {
+        if (tarea != null && ia) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Orbe(14.dp, pensando = true); Spacer(Modifier.width(8.dp)); Text("$tarea…", style = Tipo.pequeno, color = p.tenue)
+        }
+        if (avisos.isNotEmpty() && !foco && !(ES_PC && EditorAbierto.hayPanel) && !Pc.margen) {
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { verAvisos = !verAvisos }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("${avisos.size} ${if (avisos.size == 1) t("aviso") else t("avisos")} ${t("de la Musa")}", style = Tipo.pequeno, color = p.acento, traducir = false)
+                Icon(if (verAvisos) Iconos.arriba else Iconos.abajo, null, tint = p.acento, modifier = Modifier.size(14.dp))
+            }
+            if (verAvisos) {
+                avisos.forEach { av -> TarjetaAviso(av, irA = { nav.ir(Ruta.Editor(it)) }) }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+    fun ponerSinonimo(q: String) {
+        val z = verSinonimos ?: return
+        if (z.last < valor.text.length && valor.text.substring(z.first, z.last + 1) == sinonimos.first) {
+            val antes = valor.text
+            val n = reemplazar(valor, z.first, z.last + 1, q)
+            repo.trasladarDialogos(escenaId, antes, n.text)
+            poner(n, suelto = true)
+        }
+        verSinonimos = null
+    }
+    /** La caja de un tramo del texto en la hoja a la vista. */
+    fun cajaDe(ini: Int, fin: Int): Rect? {
+        val tr = trazado[0] ?: return null
+        val y = sitioCampo[1] - desplaza.value; val x = sitioCampo[0]
+        val u = (fin - 1).coerceAtLeast(ini)
+        return if (tr.linea(ini) == tr.linea(u)) tr.caja(ini..u)?.translate(x, y) else Rect(x, y + tr.arriba(ini), x + anchoCampo, y + tr.abajo(u))
+    }
+    // La barrita espera a que sueltes el ratón o dejes de marcar con el teclado.
+    var marcado by remember { mutableStateOf(false) }
+    if (ES_PC) LaunchedEffect(valor.selection, apretado, conFoco) {
+        if (valor.selection.collapsed || apretado || !conFoco) marcado = false else if (!marcado) { delay(140); marcado = true }
+    }
+
+    // Un clic fuera de la isla la cierra, sin perderse.
+    val cierraIsla = if (!ES_PC) Modifier else Modifier.onGloballyPositioned { raiz[0] = it }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                if (ev.type != PointerEventType.Press || !isla) continue
+                val yo = raiz[0]; val ella = islaEn[0]
+                if (yo?.isAttached == true && ella?.isAttached == true && !yo.localBoundingBoxOf(ella).contains(ev.changes.first().position)) isla = false
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().then(cierraIsla)) {
         val ancha = maxWidth >= 520.dp
+        val hojaAncha = maxWidth >= 720.dp
         Column(Modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (ES_PC) Row(Modifier.fillMaxWidth().zIndex(1f).sinFoco().padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pista("Volver", "Esc") { TeclaPc(icono = Iconos.atras, descripcion = "Volver") { nav.atras() } }
+                Column(Modifier.weight(1f)) {
+                    TextoPropio(tituloHoja(pr, escenaId), style = Tipo.fuerte, color = p.texto, maxLines = 1)
+                    if (!foco && ancha) Text("${miles(palabras)} ${t("palabras")} · ${miles(pr.palabrasHoy())} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1)
+                }
+                sprint?.let { q -> Chip("%d:%02d".format(q.restante / 60, q.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() } }
+                if (!foco && ancha) Isla(
+                    isla, { isla = it }, pr.palabrasHoy(), pr.ajustes.metaDiaria, guardado, sonando, prefs.velocidadVoz, datosDelTexto(analisis, palabras),
+                    alLeer = { if (sonando) { voz.parar(); sonando = false } else leerDesdeAqui() }, alVelocidad = { cambiarVelocidad(it) }, alMedir = { islaEn[0] = it },
+                )
+                val lista = LocalIndice.current
+                if (lista != null && !foco) Pista("Lista de capítulos") { TeclaPc(icono = Iconos.libro, descripcion = "Lista de capítulos", activa = lista) { Pc.indice = !lista } }
+                if (!foco) Pista("Punto de vista") {
+                    Row(Modifier.toque { elegirPov = true }.height(36.dp).clip(CircleShape).background(p.control).padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (pov != null) MiniaturaFicha(pr, pov, 24.dp) else Icon(Iconos.ojo, t("Punto de vista"), tint = p.texto2, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+                        if (hojaAncha) TextoPropio(pov?.nombre?.take(14) ?: t("Sin POV"), style = Tipo.diminuto, color = p.texto, maxLines = 1)
+                        Icon(Iconos.abajo, null, tint = p.tenue, modifier = Modifier.size(12.dp))
+                    }
+                }
+                Pista(if (foco) "Volver a ver los paneles" else "Dejar solo la hoja", if (foco) "Esc" else "Ctrl Mayús F") {
+                    if (foco) Boton("Salir del foco", principal = true, pequeno = true, icono = Iconos.foco) { foco = false }
+                    else if (ancha) Boton("Foco", pequeno = true, icono = Iconos.foco) { foco = true }
+                    else TeclaPc(icono = Iconos.foco, descripcion = "Modo foco") { foco = true }
+                }
+                if (!foco) Box {
+                    var mas by remember { mutableStateOf(false) }
+                    Pista("Más opciones") { TeclaPc(icono = Iconos.puntos, descripcion = "Opciones") { mas = true } }
+                    DropdownMenu(mas, { mas = false }) { FilasDeMenu(opcionesDeHoja()) { mas = false } }
+                }
+                if (ia) Pista("Pedirle algo a la Musa") { Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = t("Musa") }.size(36.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) } }
+            } else Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Iconos.atras, t("Volver"), tint = p.texto, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable { nav.atras() }.padding(9.dp))
                 Column(Modifier.weight(1f)) {
                     TextoPropio(tituloHoja(pr, escenaId), style = Tipo.fuerte, color = p.texto, maxLines = 1)
-                    if (!foco && ancha) Text("${if (ES_PC) "" else pr.codigo(escenaId) + " · "}${miles(palabras)} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
+                    if (!foco && ancha) Text("${pr.codigo(escenaId)} · ${miles(palabras)} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false)
                 }
                 sprint?.let { s ->
                     Chip("%d:%02d".format(s.restante / 60, s.restante % 60), TonoChip.ACENTO, Iconos.reloj) { a.terminarSprint() }
                     Spacer(Modifier.width(4.dp))
                 }
-                if (ES_PC && !foco && ancha) {
-                    // La isla: cómo va el día y la voz alta.
-                    var isla by remember { mutableStateOf(false) }
-                    Box {
-                        Row(Modifier.clip(CircleShape).background(NOCHE_LUZ).clickable { isla = true }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(if (sonando) p.naranja else p.verde))
-                            Spacer(Modifier.width(8.dp))
-                            Text("${pr.palabrasHoy()}/${pr.ajustes.metaDiaria}", style = Tipo.diminuto, color = CREMA, traducir = false)
-                        }
-                        DropdownMenu(expanded = isla, onDismissRequest = { isla = false }, shape = RoundedCornerShape(20.dp), containerColor = p.solido) {
-                            DropdownMenuItem(text = { Text(if (sonando) "Pausar la voz" else "Leer en voz alta", style = Tipo.cuerpo, color = p.texto) }, onClick = {
-                                isla = false
-                                if (sonando) { voz.parar(); sonando = false } else leer(VozAlta.desde(VozAlta.frases(valor.text), valor.selection.min))
-                            })
-                        }
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    if (!valor.selection.collapsed) {
-                        Boton("Relación", pequeno = true, icono = Iconos.red) { citaElegida = valor.text.substring(valor.selection.min, valor.selection.max).trim().take(200) }
-                        Spacer(Modifier.width(6.dp))
-                    }
-                }
-                val lista = LocalIndice.current
-                if (lista != null && !foco) Icon(Iconos.libro, t("Lista de capítulos"), tint = if (lista) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { Pc.indice = !lista }.padding(9.dp))
                 if (!foco) Chip(pov?.nombre ?: t("POV"), elegido(pov != null), Iconos.ojo) { elegirPov = true }
                 Icon(Iconos.foco, t("Modo foco"), tint = if (foco) p.acento else p.tenue, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).clickable { foco = !foco }.padding(9.dp))
-                if (!foco) MenuPuntos(
-                    listOf(
-                        t("Buscar y reemplazar") to { abrirBusqueda() },
-                        t("Leer en voz alta") to { leer(VozAlta.desde(VozAlta.frases(valor.text), valor.selection.min)) },
-                        "${t("Notas al margen")}${escena.notasAbiertas.size.let { if (it > 0) " · $it" else "" }}" to { notaAbierta = TODAS_LAS_NOTAS },
-                        t("Leer esta escena") to { nav.ir(Ruta.Lectura(pr.historiaDe(escenaId)?.id.orEmpty(), escenaId)) },
-                        t("Guardar versión") to { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarVersion(escenaId, "a mano"); a.avisarYa("Versión guardada.") },
-                        t("Versiones") to { a.repo.guardarTexto(escenaId, valor.text); nav.ir(Ruta.Versiones(escenaId)) },
-                        t("Diálogos de la escena") to { verDialogos = true },
-                        t("Copiar para AO3") to { a.repo.guardarTexto(escenaId, valor.text); Acciones.copiarEscenaParaAo3(a, escenaId) },
-                        (if (prefs.corrector) t("Apagar corrector") else t("Encender corrector")) to { a.preferencias.cambiar { it.copy(corrector = !it.corrector) } },
-                        (if (prefs.maquina) t("Dejar de fijar la línea") else t("Modo máquina de escribir")) to { a.preferencias.cambiar { it.copy(maquina = !it.maquina) } },
-                        *(if (rayas.isNotEmpty()) arrayOf("${t("Arreglar las rayas de diálogo")} · ${rayas.size}" to {
-                            val bien = Rayas.arreglar(valor.text)
-                            repo.trasladarDialogos(escenaId, valor.text, bien)
-                            poner(TextFieldValue(bien, TextRange(valor.selection.min.coerceAtMost(bien.length))), suelto = true)
-                            rayas = emptyList()
-                            a.avisarYa("Rayas arregladas. Con deshacer vuelve todo.")
-                        }) else emptyArray()),
-                        t("Apariencia del texto") to { nav.ir(Ruta.Apariencia) },
-                    ),
-                )
+                if (!foco) MenuPuntos(opcionesDeHoja().map { it.texto to it.accion })
                 if (ia) Box(Modifier.toque { menuMusa = true }.semantics { contentDescription = t("Musa") }.size(40.dp), contentAlignment = Alignment.Center) { Orbe(20.dp, pensando = tarea != null) }
             }
             // En el teléfono los datos no caben al lado de los botones: van en su propia línea.
             if (!foco && !ancha) Text("${pr.codigo(escenaId)} · ${miles(palabras)} ${t("palabras")} · +${pr.palabrasHoy()} ${t("hoy")}", style = Tipo.diminuto, color = p.tenue, traducir = false, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
-            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(p.control)) {
+            if (!ES_PC) Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(p.control)) {
                 Box(Modifier.fillMaxWidth((pr.palabrasHoy().toFloat() / pr.ajustes.metaDiaria.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).background(p.acento))
             }
 
@@ -553,58 +759,97 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                 alLibro = { nav.ir(Ruta.Buscar(consulta)) }, alCerrar = { buscando = false },
             )
 
-            // Con ratón, un clic en cualquier parte vacía de la hoja sigue escribiendo al final.
-            val hoja = if (ES_PC) Modifier.pointerInput(Unit) { detectTapGestures { valor = valor.copy(selection = TextRange(valor.text.length)); runCatching { cursor0.requestFocus() } } } else Modifier
-            Column(Modifier.weight(1f).fillMaxWidth().then(hoja).verticalScroll(desplaza).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.widthIn(max = prefs.anchoTexto.dp).fillMaxWidth()) {
-                    if (tarea != null && ia) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Orbe(14.dp, pensando = true); Spacer(Modifier.width(8.dp)); Text("$tarea…", style = Tipo.pequeno, color = p.tenue)
-                    }
-                    if (avisos.isNotEmpty() && !foco && !Pc.margen) {
-                        Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { verAvisos = !verAvisos }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Iconos.chispa, null, tint = p.acento, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("${avisos.size} ${if (avisos.size == 1) t("aviso") else t("avisos")} ${t("de la Musa")}", style = Tipo.pequeno, color = p.acento, traducir = false)
-                            Icon(if (verAvisos) Iconos.arriba else Iconos.abajo, null, tint = p.acento, modifier = Modifier.size(14.dp))
-                        }
-                        if (verAvisos) {
-                            avisos.forEach { av -> TarjetaAviso(av, irA = { cod -> pr.escenaPorCodigo(cod)?.let { nav.ir(Ruta.Editor(it.id)) } }) }
-                            Spacer(Modifier.height(8.dp))
-                        }
-                    }
-                    BasicTextField(
-                        value = valor,
-                        onValueChange = { n ->
-                            val antes = valor
-                            val puesto = pegadoConFormato(ctx, valor, n)
-                            poner(puesto)
-                            Pegado.anotar(ctx, repo, escenaId, a.alcance, antes, puesto.text)
-                        },
-                        onTextLayout = { trazado[0] = it; if (!trazo) trazo = true },
-                        textStyle = estiloProsa,
-                        cursorBrush = SolidColor(p.acento),
-                        visualTransformation = transformacion,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.onPlaced { yCampo[0] = it.positionInParent().y }.fillMaxWidth().padding(bottom = if (prefs.maquina) 320.dp else 40.dp).focusRequester(cursor0).onFocusChanged { conFoco = it.isFocused }.onPreviewKeyEvent { e ->
-                            atajoEditor(e, { x, y -> poner(envolver(valor, x, y), suelto = true) }, { foco = !foco }, { volverA(historial.deshacer()) }, { volverA(historial.rehacer()) }, { abrirBusqueda() }, { fin, sel -> val x = if (fin) valor.text.length else 0; valor = valor.copy(selection = TextRange(if (sel) valor.selection.start else x, x)); mostrar(x, siempre = true) }) { a.repo.guardarTexto(escenaId, valor.text); a.repo.guardarAhora(); a.avisarYa("Guardado.") }
-                        },
-                        decorationBox = { campo ->
-                            Box {
-                                val tr = trazado[0]
-                                if (trazo && tr != null && !foco) escena.notas.filter { !it.borrada && !it.hecha }.forEach { n ->
-                                    val r = sitios[n.id] ?: return@forEach
-                                    if (r.first <= tr.layoutInput.text.length) Box(Modifier.align(Alignment.TopEnd)) { PuntoNota(tr.getLineTop(tr.getLineForOffset(r.first)).toInt()) { notaAbierta = n.id } }
+            if (ES_PC) Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), contentAlignment = Alignment.TopCenter) {
+                val margen = if (hojaAncha || foco || ancha) 64.dp else 32.dp
+                val forma = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+                Box(
+                    Modifier.widthIn(max = prefs.anchoTexto.dp + margen * 2).fillMaxSize().shadow(14.dp, forma, ambientColor = Color(0x33000000), spotColor = Color(0x40000000)).clip(forma).background(p.solido)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) when (awaitPointerEvent(PointerEventPass.Initial).type) {
+                                    PointerEventType.Press -> apretado = true
+                                    PointerEventType.Release -> { apretado = false; soltado[0] = System.currentTimeMillis() }
                                 }
-                                if (valor.text.isEmpty()) Text("Empieza a escribir…", style = estiloProsa.copy(color = p.tenue))
-                                campo()
                             }
                         },
-                    )
+                ) {
+                    // Un clic junto a un renglón pone el cursor en ese renglón, y desde el margen se puede arrastrar para marcar.
+                    val margenes = Modifier.pointerInput(Unit) {
+                        awaitEachGesture {
+                            val d = awaitFirstDown()
+                            fun en(o: Offset) = Offset(o.x - sitioCampo[0], o.y + desplaza.value - sitioCampo[1])
+                            val o = en(d.position)
+                            val tr = trazado[0] ?: return@awaitEachGesture
+                            if (o.x in 0f..anchoCampo.toFloat() && o.y in 0f..tr.tr.size.height.toFloat()) return@awaitEachGesture
+                            val ancla = tr.en(o).coerceIn(0, valor.text.length)
+                            valor = valor.copy(selection = TextRange(ancla))
+                            runCatching { cursor0.requestFocus() }
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break
+                                if (!c.pressed) break
+                                if ((c.position - d.position).getDistance() > 4f) valor = valor.copy(selection = TextRange(ancla, (trazado[0] ?: tr).en(en(c.position)).coerceIn(0, valor.text.length)))
+                            }
+                        }
+                    }
+                    Column(Modifier.fillMaxSize().then(margenes).verticalScroll(desplaza).onPlaced { contenido[0] = it }.padding(horizontal = margen).padding(top = 40.dp)) {
+                        avisosDeHoja()
+                        TextoPropio(tituloHoja(pr, escenaId), style = Tipo.titulo, color = p.texto, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+                        campoDeTexto()
+                    }
+                    BarraDeslizar(desplaza, Modifier.align(Alignment.CenterEnd).padding(top = 8.dp, bottom = 22.dp))
+                    JuntoAlTexto(marcado, encima = true, { cajaDe(valor.selection.min, valor.selection.max) }) {
+                        BarraSeleccion(
+                            if (palabraTocada != null) sinonimos.second else emptyList(), verSinonimos != null, { verSinonimos = if (verSinonimos == null) palabraTocada else null }, { ponerSinonimo(it) },
+                            { marcar("**") }, { marcar("*") }, { poner(alternarComillas(valor), suelto = true) }, { relacionar() }, { nuevaNota() },
+                        )
+                    }
+                    JuntoAlTexto(verSinonimos != null && valor.selection.collapsed && sinonimos.second.isNotEmpty(), encima = false, { verSinonimos?.let { cajaDe(it.first, it.last + 1) } }) {
+                        Box(Modifier.sinFoco().vidrioQueFlota(20.dp).padding(6.dp)) { ListaSinonimos(sinonimos.second) { ponerSinonimo(it) } }
+                    }
+                    var ultimaTarjeta by remember { mutableStateOf<Pair<IntRange, String>?>(null) }
+                    if (tarjeta != null && ultimaTarjeta != tarjeta) ultimaTarjeta = tarjeta
+                    JuntoAlTexto(tarjeta != null, encima = false, { tarjeta?.let { cajaDe(it.first.first, it.first.last + 1) } }) { ultimaTarjeta?.let { pr.entidad(it.second) }?.let { TarjetaNombre(pr, it) } }
+                }
+            }
+            else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(desplaza).onPlaced { contenido[0] = it }.padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max = prefs.anchoTexto.dp).fillMaxWidth()) {
+                    avisosDeHoja()
+                    campoDeTexto()
                 }
             }
 
             val aSustituir = verSinonimos
-            if (aSustituir != null && sinonimos.second.isNotEmpty()) FilaSinonimos(sinonimos.second, { verSinonimos = null }) { s ->
+            if (ES_PC) FranjaPc {
+                // De alto fijo: lo que sale según dónde esté el cursor no mueve la hoja.
+                if (rayaEnCursor != null) {
+                    Icon(Iconos.dialogo, null, tint = p.naranja, modifier = Modifier.size(16.dp))
+                    Text(rayaEnCursor.porque, style = Tipo.pequeno, color = p.texto2, maxLines = 2, modifier = Modifier.weight(1f))
+                    Chip(t("Arreglar"), TonoChip.ACENTO) {
+                        val n = reemplazar(valor, rayaEnCursor.ini, rayaEnCursor.fin, rayaEnCursor.puesto)
+                        repo.trasladarDialogos(escenaId, valor.text, n.text)
+                        rayas = rayas - rayaEnCursor
+                        poner(n, suelto = true)
+                    }
+                } else if (errorEnCursor != null) {
+                    val sugerencias by produceState(errorEnCursor.sugerencias, errorEnCursor.palabra) { value = errorEnCursor.sugerencias; value = corrector.sugerencias(errorEnCursor) }
+                    Icon(Iconos.corrector, null, tint = p.rojo, modifier = Modifier.size(16.dp))
+                    UnRenglon(Modifier.weight(1f)) { sugerencias.forEach { q -> Chip(q, TonoChip.ACENTO, traducir = false) { poner(reemplazar(valor, errorEnCursor.inicio, errorEnCursor.fin, q), suelto = true) } } }
+                    Chip(t("Añadir al diccionario")) { a.preferencias.cambiar { it.copy(diccionario = (it.diccionario + errorEnCursor.palabra).distinct()) } }
+                } else {
+                    Box(Modifier.weight(1f)) { if (!foco) Leyenda(analisis, errores.size, dialogos) }
+                    if (!foco) {
+                        if (dialogoEnCursor != null) {
+                            val h = dialogoEnCursor.hablanteId?.let { pr.entidad(it) }
+                            Pista(when (dialogoEnCursor.fuente) { FuenteHablante.ALTERNANCIA -> "Habla por turnos. Clic para cambiarlo"; FuenteHablante.MANUAL -> "Lo elegiste tú. Clic para cambiarlo"; else -> "Quién habla. Clic para cambiarlo" }) {
+                                Chip(if (h != null) "${t("Habla")}: ${h.nombre.take(16)}" else t("¿Quién habla?"), TonoChip.ACENTO, Iconos.dialogo, traducir = false) { elegirHablante = dialogoEnCursor }
+                            }
+                        }
+                        if (valor.selection.collapsed && sinonimos.second.isNotEmpty() && palabraTocada != null && fichaEnCursor == null) Chip(t("Sinónimos"), elegido(verSinonimos != null), Iconos.mover) { verSinonimos = if (verSinonimos == null) palabraTocada else null }
+                        notaEnCursor?.let { n -> Chip(n.texto.take(18) + if (n.texto.length > 18) "…" else "", TonoChip.ACENTO, Iconos.nota, traducir = false) { notaAbierta = n.id } }
+                        fichaEnCursor?.let { e -> Chip(e.nombre.take(20), elegido(ficha == e.id || EditorAbierto.ficha == e.id), iconoDe(e.tipo), traducir = false) { if (EditorAbierto.ficha == e.id) EditorAbierto.ficha = "" else if (ficha == e.id) ficha = "" else abrirFicha(e.id) } }
+                    }
+                }
+            } else if (aSustituir != null && sinonimos.second.isNotEmpty()) FilaSinonimos(sinonimos.second, { verSinonimos = null }) { s ->
                 if (aSustituir.last < valor.text.length && valor.text.substring(aSustituir.first, aSustituir.last + 1) == sinonimos.first) {
                     val antes = valor.text
                     val n = reemplazar(valor, aSustituir.first, aSustituir.last + 1, s)
@@ -647,7 +892,7 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                     fichaEnCursor?.let { e -> Chip(e.nombre.take(20), if (ficha == e.id) TonoChip.ELEGIDO else TonoChip.NEUTRO, iconoDe(e.tipo)) { ficha = if (ficha == e.id) "" else e.id } }
                 }
             }
-            if (!foco) Leyenda(analisis, errores.size, dialogos)
+            if (!foco && !ES_PC) Leyenda(analisis, errores.size, dialogos)
             if (mano) PanelEscrituraMano(
                 alInsertar = { texto ->
                     if (texto.startsWith("\u0008")) {
@@ -668,10 +913,24 @@ private fun EditorEscena(nav: Navegador, escenaId: String, buscar: String) {
                 alSiguiente = { leer(suena + 1) },
                 alVelocidad = {
                     val v = listOf(0.8f, 1f, 1.2f, 1.5f).let { l -> l[(l.indexOfFirst { it >= prefs.velocidadVoz - 0.01f } + 1) % l.size] }
-                    a.preferencias.cambiar { it.copy(velocidadVoz = v) }
-                    if (sonando) voz.leer(frases.map { it.dicha }, suena, v)
+                    cambiarVelocidad(v)
                 },
                 alCerrar = { voz.parar(); frases = emptyList(); suena = -1; sonando = false },
+            ) else if (ES_PC) BarraPc(
+                alDeshacer = if (pasos >= 0 && historial.puedeDeshacer) ({ volverA(historial.deshacer()) }) else null,
+                alRehacer = if (historial.puedeRehacer) ({ volverA(historial.rehacer()) }) else null,
+                alNegrita = { marcar("**") }, alCursiva = { marcar("*") }, alRaya = { poner(envolver(valor, "—", ""), suelto = true) },
+                insertar = listOf(
+                    Opcion("Comillas «»", Iconos.cita) { poner(alternarComillas(valor), suelto = true) },
+                    Opcion("Corte de escena ⁂", Iconos.lineas) { poner(envolver(valor, "\n* * *\n", ""), suelto = true) },
+                    Opcion("Párrafo nuevo", Iconos.pagina, "Intro") { poner(envolver(valor, "\n", ""), suelto = true) },
+                    Opcion("Imagen", Iconos.imagen) { insertarImagen() },
+                    Opcion("Nota al margen", Iconos.nota) { nuevaNota() },
+                    Opcion(if (mano) "Cerrar la escritura a mano" else "Escribir a mano", Iconos.mano) { mano = !mano },
+                ),
+                buscando = buscando, alBuscar = { if (buscando) buscando = false else abrirBusqueda() },
+                conFicha = ficha.isNotEmpty(), alFicha = { ficha = if (ficha.isEmpty()) LISTA_FICHAS else "" },
+                seguir = leerLuego[0], alLeer = { leerDesdeAqui() }, alApariencia = { nav.ir(Ruta.Apariencia) },
             ) else BarraTeclado(
                 alInsertar = { antes, despues -> poner(envolver(valor, antes, despues), suelto = true) }, alImagen = insertarImagen, alMano = { mano = !mano }, mano = mano,
                 alDeshacer = if (pasos >= 0 && historial.puedeDeshacer) ({ volverA(historial.deshacer()) }) else null,
@@ -836,16 +1095,19 @@ internal fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
         }
         TextoPropio(av.mensaje, style = Tipo.cuerpo, color = p.texto2, modifier = Modifier.padding(top = 4.dp))
         if (av.pregunta.isNotBlank()) TextoPropio(av.pregunta, style = Tipo.cuerpo.copy(fontStyle = FontStyle.Italic), color = p.texto2)
-        val citaEscena = av.citas.map { it.trim('[', ']', ' ').substringBefore(' ') }.firstOrNull { it.startsWith("E") }
+        val pr by a.repo.proyecto.collectAsState()
+        val citada = pr.escenaCitada(av)
+        // En el PC no hay escenas: se nombra el capítulo.
+        val verCita = citada?.let { e -> "${t("Ver")} ${if (ES_PC) tituloHoja(pr, e.id).let { if (it.length > 24) it.take(23) + "…" else it } else pr.codigo(e.id)}" }.orEmpty()
         FilaBotones {
             when (av.tipo) {
                 TipoAviso.DUDA -> {
                     Boton("Sí, es intencional", principal = true, pequeno = true) { a.repo.avisoIntencional(av.id) }
-                    if (citaEscena != null) Boton("${t("Ver")} $citaEscena", pequeno = true) { irA(citaEscena) }
+                    if (citada != null) Boton(verCita, pequeno = true) { irA(citada.id) }
                     Boton("Ignorar", pequeno = true) { a.repo.resolverAviso(av.id) }
                 }
                 TipoAviso.CONTRADICCION -> {
-                    if (citaEscena != null) Boton("${t("Ver")} $citaEscena", pequeno = true) { irA(citaEscena) }
+                    if (citada != null) Boton(verCita, pequeno = true) { irA(citada.id) }
                     Boton("Ya lo corregí", principal = true, pequeno = true) { a.repo.resolverAviso(av.id) }
                     Boton("Es intencional", pequeno = true) { a.repo.avisoIntencional(av.id) }
                 }
@@ -858,7 +1120,7 @@ internal fun TarjetaAviso(av: Aviso, irA: (String) -> Unit) {
 @Composable
 private fun Leyenda(an: Analisis, errores: Int, dialogos: List<LineaDialogo>) {
     val r = an.resumen
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val chips: @Composable () -> Unit = {
         if (errores > 0) Chip("${t("Ortografía")} $errores", TonoChip.ROJO)
         if (r.muletillas > 0) Chip("${t("Muletillas")} ${r.muletillas}", TonoChip.NARANJA)
         if (r.adverbios > 0) Chip("-mente ${r.adverbios}", TonoChip.MORADO)
@@ -868,6 +1130,10 @@ private fun Leyenda(an: Analisis, errores: Int, dialogos: List<LineaDialogo>) {
         if (r.palabras > 0) Chip("${t("Diálogo")} ${r.porcentajeDialogo} %")
         val dudosos = dialogos.count { it.hablanteId == null }
         if (dudosos > 0) Chip("${t("Sin hablante")} $dudosos", TonoChip.MORADO)
+    }
+    if (ES_PC) UnRenglon(Modifier.fillMaxWidth()) { chips() }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        chips()
     }
 }
 
@@ -960,6 +1226,7 @@ private class Resaltado(
     private val notas: List<IntRange>,
     private val suena: IntRange?,
     private val rayas: List<IntRange>,
+    private val sangrias: PonerSangrias?,
     private val p: Paleta,
 ) : VisualTransformation {
     private val negrita = Regex("\\*\\*([^*\\n]+?)\\*\\*")
@@ -968,9 +1235,13 @@ private class Resaltado(
 
     override fun filter(text: AnnotatedString): TransformedText {
         val s = text.text
-        val b = AnnotatedString.Builder(text)
+        // En el PC, con los espacios invisibles ya puestos; los estilos se corren con ellos.
+        val puesto = sangrias?.poner(s) { ini, fin -> conMarcas(s, ini, fin) }
+        val b = puesto?.b ?: AnnotatedString.Builder(text)
+        val v = puesto?.sitios
+        fun estilo(e: SpanStyle, ini: Int, fin: Int) { if (fin > ini) { if (v == null) b.addStyle(e, ini, fin) else b.addStyle(e, v.aVista(ini), v.aVista(fin - 1) + 1) } }
         val n = s.length
-        for ((r, c) in dialogos) if (r.last < n && r.first <= r.last) b.addStyle(SpanStyle(color = c), r.first, r.last + 1)
+        for ((r, c) in dialogos) if (r.last < n && r.first <= r.last) estilo(SpanStyle(color = c), r.first, r.last + 1)
         var pos = 0
         while (pos <= n) {
             val fin = s.indexOf('\n', pos).let { if (it < 0) n else it }
@@ -979,25 +1250,25 @@ private class Resaltado(
             val linea = s.substring(pos, fin)
             when {
                 linea.isNotEmpty() && Marcado.esCorte(linea) -> {
-                    b.addStyle(ParagraphStyle(textAlign = TextAlign.Center, textIndent = TextIndent.None), pos, fin)
-                    b.addStyle(SpanStyle(color = p.tenue, letterSpacing = 0.3.em), pos, fin)
+                    if (v == null) b.addStyle(ParagraphStyle(textAlign = TextAlign.Center, textIndent = TextIndent.None), pos, fin)
+                    estilo(CORTE.copy(color = p.tenue), pos, fin)
                 }
                 Marcado.imagenDe(linea) != null -> {
-                    b.addStyle(ParagraphStyle(textAlign = TextAlign.Center, textIndent = TextIndent.None), pos, fin)
-                    b.addStyle(SpanStyle(color = p.acento, fontSize = 0.75.em, fontStyle = FontStyle.Italic, background = p.acento.copy(alpha = 0.08f)), pos, fin)
+                    if (v == null) b.addStyle(ParagraphStyle(textAlign = TextAlign.Center, textIndent = TextIndent.None), pos, fin)
+                    estilo(PIE.copy(color = p.acento, background = p.acento.copy(alpha = 0.08f)), pos, fin)
                 }
                 else -> {
                     negrita.findAll(linea).forEach { m ->
                         val i = pos + m.range.first
                         val f = pos + m.range.last + 1
-                        b.addStyle(SpanStyle(fontWeight = FontWeight.Bold), i + 2, f - 2)
-                        b.addStyle(tenue, i, i + 2); b.addStyle(tenue, f - 2, f)
+                        estilo(SpanStyle(fontWeight = FontWeight.Bold), i + 2, f - 2)
+                        estilo(tenue, i, i + 2); estilo(tenue, f - 2, f)
                     }
                     cursiva.findAll(linea).forEach { m ->
                         val i = pos + m.range.first
                         val f = pos + m.range.last + 1
-                        b.addStyle(SpanStyle(fontStyle = FontStyle.Italic), i + 1, f - 1)
-                        b.addStyle(tenue, i, i + 1); b.addStyle(tenue, f - 1, f)
+                        estilo(SpanStyle(fontStyle = FontStyle.Italic), i + 1, f - 1)
+                        estilo(tenue, i, i + 1); estilo(tenue, f - 1, f)
                     }
                 }
             }
@@ -1011,17 +1282,20 @@ private class Resaltado(
                 TipoMarca.REPETICION -> SpanStyle(background = p.amarillo.copy(alpha = 0.22f))
                 TipoMarca.FRASE_LARGA -> SpanStyle(background = p.borde.copy(alpha = 0.18f))
             }
-            b.addStyle(estilo, m.inicio, m.fin)
+            estilo(estilo, m.inicio, m.fin)
         }
-        for (e in errores) if (e.fin <= n && e.inicio < e.fin) b.addStyle(SpanStyle(textDecoration = TextDecoration.Underline, background = p.rojo.copy(alpha = 0.16f)), e.inicio, e.fin)
-        for (r in avisos) if (r.last < n) b.addStyle(SpanStyle(background = p.rojo.copy(alpha = 0.25f)), r.first, r.last + 1)
-        for (r in notas) if (r.last < n) b.addStyle(SpanStyle(background = p.acento.copy(alpha = 0.16f)), r.first, r.last + 1)
-        for (r in rayas) if (r.last < n) b.addStyle(SpanStyle(background = p.naranja.copy(alpha = 0.4f)), r.first, r.last + 1)
-        suena?.let { r -> if (r.last < n) b.addStyle(SpanStyle(background = p.acento.copy(alpha = 0.24f)), r.first, r.last + 1) }
+        for (e in errores) if (e.fin <= n && e.inicio < e.fin) estilo(SpanStyle(textDecoration = TextDecoration.Underline, background = p.rojo.copy(alpha = 0.16f)), e.inicio, e.fin)
+        for (r in avisos) if (r.last < n) estilo(SpanStyle(background = p.rojo.copy(alpha = 0.25f)), r.first, r.last + 1)
+        for (r in notas) if (r.last < n) estilo(SpanStyle(background = p.acento.copy(alpha = 0.16f)), r.first, r.last + 1)
+        for (r in rayas) if (r.last < n) estilo(SpanStyle(background = p.naranja.copy(alpha = 0.4f)), r.first, r.last + 1)
+        suena?.let { r -> if (r.last < n) estilo(SpanStyle(background = p.acento.copy(alpha = 0.24f)), r.first, r.last + 1) }
         // Con miles de coincidencias, pintar solo las cercanas: cada una es un estilo que hay que componer.
         val desde = (cual - 150).coerceAtLeast(0)
-        for (i in desde until minOf(hallados.size, desde + 300)) hallados[i].let { r -> if (r.last < n) b.addStyle(if (i == cual) SpanStyle(background = p.lleno, color = p.sobreLleno) else SpanStyle(background = p.amarillo.copy(alpha = 0.38f)), r.first, r.last + 1) }
-        return TransformedText(b.toAnnotatedString(), OffsetMapping.Identity)
+        for (i in desde until minOf(hallados.size, desde + 300)) hallados[i].let { r -> if (r.last < n) estilo(if (i == cual) SpanStyle(background = p.lleno, color = p.sobreLleno) else SpanStyle(background = p.amarillo.copy(alpha = 0.38f)), r.first, r.last + 1) }
+        return TransformedText(b.toAnnotatedString(), if (v == null) OffsetMapping.Identity else object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = v.aVista(offset)
+            override fun transformedToOriginal(offset: Int) = v.aTexto(offset).coerceIn(0, n)
+        })
     }
 
     private fun conMarcas(s: String, ini: Int, fin: Int): Boolean {
@@ -1029,6 +1303,53 @@ private class Resaltado(
         val c = (ini until fin).firstOrNull { !s[it].isWhitespace() } ?: return false
         return s[c] in "#⁂!~-"
     }
+}
+
+/** Cómo se ven un corte de escena y el renglón de una imagen, sin sus colores: con esto se miden para centrarlos. */
+private val CORTE = SpanStyle(letterSpacing = 0.3.em)
+private val PIE = SpanStyle(fontSize = 0.75.em, fontStyle = FontStyle.Italic)
+
+/**
+ * La sangría de cada párrafo y el centrado de los cortes, con un espacio delante tan ancho como haga falta. Con estilos de
+ * párrafo, Compose añadiría un renglón vacío en cada uno.
+ */
+internal class PonerSangrias(private val sangria: Float, private val ancho: Int, private val densidad: androidx.compose.ui.unit.Density, private val medir: (String, SpanStyle) -> Float) {
+    class Puesto(val b: AnnotatedString.Builder, val sitios: Sangrias)
+
+    fun poner(s: String, conMarcas: (Int, Int) -> Boolean): Puesto {
+        val b = AnnotatedString.Builder(s.length + 200)
+        val puestas = ArrayList<Int>()
+        val anchos = ArrayList<Float>()
+        val espacio = medir("\u00A0", SpanStyle())
+        val fijo = with(densidad) { sangria.sp.toPx() }
+        var pos = 0
+        while (pos <= s.length) {
+            val fin = s.indexOf('\n', pos).let { if (it < 0) s.length else it }
+            val renglon = if (conMarcas(pos, fin)) s.substring(pos, fin) else ""
+            val x = when {
+                renglon.isNotEmpty() && Marcado.esCorte(renglon) -> (ancho - medir(renglon, CORTE)) / 2
+                renglon.isNotEmpty() && Marcado.imagenDe(renglon) != null -> (ancho - medir(renglon, PIE)) / 2
+                else -> fijo
+            }
+            if (x > espacio) { puestas.add(b.length); anchos.add(x - espacio); b.append('\u00A0') }
+            b.append(s, pos, minOf(fin + 1, s.length))
+            pos = fin + 1
+        }
+        puestas.forEachIndexed { i, q ->
+            b.addStyle(SpanStyle(letterSpacing = with(densidad) { anchos[i].toSp() }), q, q + 1)
+            b.addStringAnnotation(Sangrias.MARCA, "", q, q + 1)
+        }
+        return Puesto(b, Sangrias(puestas.toIntArray()))
+    }
+}
+
+/** Los datos del capítulo en palabras, para la isla. */
+private fun datosDelTexto(an: Analisis, palabras: Int): String {
+    val r = an.resumen
+    return listOfNotNull(
+        "${miles(palabras)} ${t("palabras")}", if (r.frases > 0) "≈${r.mediaPalabrasFrase.toInt()} ${t("por frase")}" else null, if (r.palabras > 0) "${r.porcentajeDialogo} % ${t("de diálogo")}" else null,
+        if (r.muletillas > 0) "${r.muletillas} ${t("Muletillas").lowercase()}" else null, if (r.repeticiones > 0) "${r.repeticiones} ${t("Repeticiones").lowercase()}" else null, if (r.frasesLargas > 0) "${r.frasesLargas} ${t("Frases largas").lowercase()}" else null,
+    ).joinToString(" · ")
 }
 
 /** En el PC los botones que no caben bajan de línea; en el celular se deslizan. */

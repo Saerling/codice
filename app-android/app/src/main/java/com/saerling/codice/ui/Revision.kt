@@ -90,7 +90,7 @@ internal fun PuntoNota(y: Int, alPulsar: () -> Unit) {
     val p = nord
     val marca = t("Nota al margen")
     Box(
-        Modifier.offset { IntOffset(0, y) }.offset(x = 14.dp).size(26.dp, 30.dp).clip(CircleShape).clickable(onClick = alPulsar).semantics { contentDescription = marca },
+        Modifier.sinFoco().offset { IntOffset(0, y) }.offset(x = if (ES_PC) 34.dp else 14.dp).size(26.dp, 30.dp).clip(CircleShape).clickable(onClick = alPulsar).semantics { contentDescription = marca },
         contentAlignment = Alignment.Center,
     ) { Icon(Iconos.nota, null, tint = p.acento, modifier = Modifier.size(15.dp)) }
 }
@@ -100,7 +100,7 @@ internal fun PuntoNota(y: Int, alPulsar: () -> Unit) {
 internal fun BarraLectura(frase: Int, de: Int, sonando: Boolean, velocidad: Float, alAnterior: () -> Unit, alPausa: () -> Unit, alSiguiente: () -> Unit, alVelocidad: () -> Unit, alCerrar: () -> Unit) {
     val p = nord
     Row(
-        Modifier.fillMaxWidth().columna(14.dp, 760.dp).padding(vertical = 8.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(p.vidrio).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().sinFoco().columna(14.dp, if (ES_PC) 480.dp else 760.dp).padding(vertical = 8.dp).height(52.dp).clip(RoundedCornerShape(26.dp)).background(p.vidrio).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Tecla(Iconos.atras, t("Frase anterior"), frase > 0, alAnterior)

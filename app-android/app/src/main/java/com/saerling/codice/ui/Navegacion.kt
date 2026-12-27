@@ -325,6 +325,7 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, i
     val izquierda = remember { Navegador(Ruta.Manuscrito) { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false } }
     val alAbrir: (Ruta) -> Boolean = { r -> if (r is Ruta.Editor) { nav.reemplazar(r); true } else false }
     val derecha = rememberSaveable(saver = Saver<Navegador, String>({ it.guardar() }, { s -> Navegador(Ruta.Mundo, alAbrir).also { it.recuperar(s, a.repo.actual) } })) { Navegador(Ruta.Mundo, alAbrir) }
+    if (ES_PC) androidx.compose.runtime.DisposableEffect(Unit) { EditorAbierto.hayPanel = true; onDispose { EditorAbierto.hayPanel = false; EditorAbierto.ficha = "" } }
     CompositionLocalProvider(LocalTitulo provides null) { Row(Modifier.fillMaxSize()) {
         if (conIndice && !EditorAbierto.enFoco) {
             Box(Modifier.width(300.dp).fillMaxHeight()) { Pantalla(izquierda, izquierda.actual) }
@@ -332,19 +333,34 @@ private fun TresPaneles(nav: Navegador, ruta: Ruta.Editor, conIndice: Boolean, i
         }
         Box(Modifier.weight(1f).fillMaxHeight()) { CompositionLocalProvider(LocalIndice provides if (indiceCabe) conIndice else null) { PantallaEditor(nav, ruta.escenaId, ruta.buscar) } }
         if (!EditorAbierto.enFoco) Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
-        if (!EditorAbierto.enFoco) Column(Modifier.width(if (ES_PC) 320.dp else 340.dp).fillMaxHeight()) {
+        if (!EditorAbierto.enFoco) Box(Modifier.width(if (ES_PC) 320.dp else 340.dp).fillMaxHeight()) { Column(Modifier.fillMaxSize()) {
             val pestanas: @Composable () -> Unit = {
-                if (ES_PC) Chip("Margen", elegido(panel == 3)) { panel = 3 }
+                if (ES_PC) {
+                    // Los avisos no salen sobre la hoja: aquí se ve cuántos hay.
+                    val n = if (pr.ajustes.iaApagada) 0 else pr.avisosAbiertos.count { it.escenaId == ruta.escenaId }
+                    Chip(if (n > 0) "${t("Margen")} · $n" else t("Margen"), elegido(panel == 3), traducir = false) { panel = 3 }
+                }
                 Chip("Mundo", elegido(panel == 0), if (ES_PC) null else Iconos.mundo) { panel = 0; derecha.raiz(Ruta.Mundo) }
                 Chip(if (ES_PC) "Tiempo" else "Cronología", elegido(panel == 1), if (ES_PC) null else Iconos.tiempo) { panel = 1; derecha.raiz(Ruta.LineaTiempo) }
                 if (!pr.ajustes.iaApagada) Chip("Musa", elegido(panel == 2), if (ES_PC) null else Iconos.chispa) { panel = 2; derecha.raiz(Ruta.Musa) }
             }
             // En el PC, si no caben en una línea, la última baja a la siguiente.
-            if (ES_PC) FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
+            if (ES_PC) FlowRow(Modifier.fillMaxWidth().sinFoco().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             else Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { pestanas() }
             Box(Modifier.weight(1f)) {
                 BackHandler(enabled = panel != 3 && derecha.pila.size > 1) { derecha.atras() }
                 if (panel == 3) PanelMargen(nav, ruta.escenaId) else Pantalla(derecha, derecha.actual)
+            }
+        }
+            if (ES_PC) {
+                // La ficha entra por la derecha, encima: lo que había en el panel sigue ahí al cerrarla.
+                val ficha = pr.entidad(EditorAbierto.ficha)
+                var ultima by remember { mutableStateOf(ficha) }
+                if (ficha != null && ultima != ficha) ultima = ficha
+                BackHandler(enabled = ficha != null) { EditorAbierto.ficha = "" }
+                androidx.compose.animation.AnimatedVisibility(ficha != null, enter = androidx.compose.animation.slideInHorizontally(spring(0.8f, 420f)) { it / 6 } + fadeIn(tween(140)), exit = androidx.compose.animation.slideOutHorizontally(tween(160)) { it / 6 } + fadeOut(tween(130))) {
+                    ultima?.let { e -> FichaAlLado(pr, e, { EditorAbierto.ficha = it }, { EditorAbierto.ficha = ""; if (it != ruta.escenaId) nav.reemplazar(Ruta.Editor(it)) }, { nav.ir(Ruta.Ficha(e.id)) }, { EditorAbierto.ficha = "" }) }
+                }
             }
         }
     } }

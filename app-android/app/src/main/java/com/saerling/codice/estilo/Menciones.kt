@@ -27,6 +27,18 @@ object Menciones {
         return nombres(entidades).firstOrNull { (n, _) -> posiciones(trozo, n).any { c in it..(it + n.length) } }?.second
     }
 
+    /** Cada nombre de una ficha en el texto, con su sitio, en orden y sin encimarse (el nombre más largo gana). */
+    fun todas(texto: String, entidades: List<Entidad>): List<Pair<IntRange, String>> {
+        val tomadas = java.util.BitSet(texto.length)
+        val res = ArrayList<Pair<IntRange, String>>()
+        for ((n, e) in nombres(entidades)) for (i in posiciones(texto, n)) {
+            if (tomadas.nextSetBit(i).let { it >= 0 && it < i + n.length }) continue
+            tomadas.set(i, i + n.length)
+            res.add((i until i + n.length) to e.id)
+        }
+        return res.sortedBy { it.first.first }
+    }
+
     /** Las que salen en el texto, primero las que aparecen antes. */
     fun en(texto: String, entidades: List<Entidad>): List<Entidad> =
         nombres(entidades).mapNotNull { (n, e) -> posiciones(texto, n).firstOrNull()?.let { it to e } }.sortedBy { it.first }.map { it.second }.distinctBy { it.id }

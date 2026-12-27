@@ -29,7 +29,7 @@ object Pdf {
     val A5 = Formato(420, 595, 50, 10.5f, 1.45f)
     val CARTA = Formato(612, 792, 72, 12f, 1.5f)
 
-    fun generar(ctx: Context, l: Libro, salida: OutputStream, fuenteRegular: Int?, fuenteItalica: Int?, f: Formato = A5, espacioParrafos: Boolean = false): Int {
+    fun generar(ctx: Context, l: Libro, salida: OutputStream, fuenteRegular: Int?, fuenteItalica: Int?, f: Formato = A5, espacioParrafos: Boolean = false, alCapitulo: (Int) -> Unit = {}): Int {
         val regular = fuenteRegular?.let { runCatching { ResourcesCompat.getFont(ctx, it) }.getOrNull() } ?: Typeface.SERIF
         val italica = fuenteItalica?.let { runCatching { ResourcesCompat.getFont(ctx, it) }.getOrNull() } ?: Typeface.create(regular, Typeface.ITALIC)
         val doc = PdfDocument()
@@ -135,6 +135,7 @@ object Pdf {
                 nueva(); y = f.alto * 0.38f
                 dibujar(SpannableStringBuilder(parte).apply { setSpan(AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER), 0, length, 0) }, TextPaint(pintura).apply { textSize = f.tamano * 2f })
             }
+            alCapitulo(numero + 1) // en qué página empieza
             capitulo(l.tituloCapitulo(i), c.texto)
         }
         if (l.certificado.isNotEmpty()) capitulo(l.certificado.first(), l.certificado.drop(1).joinToString("\n\n"))

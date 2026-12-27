@@ -146,7 +146,8 @@ fun main(args: Array<String>) {
             onCloseRequest = { v.salir() }, state = v.estado, icon = icono, alwaysOnTop = v.fijada,
             title = if (prefs.bienvenidaVista) "${proyecto.titulo} · Códice" else "Códice",
             onPreviewKeyEvent = { atajos.tecla(it) },
-            onKeyEvent = { e -> e.esEscape() && Atras.ir() },
+            // Lo que nadie usó: Esc vuelve, y con un capítulo abierto valen sus atajos aunque la hoja no tenga el teclado.
+            onKeyEvent = { e -> e.esEscape() && Atras.ir() || com.saerling.codice.ui.Pc.capas == 0 && !com.saerling.codice.ui.Pc.saltar && com.saerling.codice.ui.EditorAbierto.tecla?.invoke(e) == true },
         ) {
             DisposableEffect(window) {
                 window.minimumSize = Dimension(420, 560)

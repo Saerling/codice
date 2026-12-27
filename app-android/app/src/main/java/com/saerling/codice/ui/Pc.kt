@@ -3,6 +3,28 @@ package com.saerling.codice.ui
 /* La forma de escritorio (versión A de la muestra): menú lateral, columnas y libro a dos páginas.
    Solo se usa en el PC (ES_PC) con la ventana ancha; en el celular y la tablet no cambia nada. */
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.LineHeightStyle
+import com.saerling.codice.estilo.VozAlta
+import com.saerling.codice.util.Voz
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
@@ -263,14 +285,16 @@ fun PanelMargen(nav: Navegador, escenaId: String) {
     val pr by a.repo.proyecto.collectAsState()
     DisposableEffect(Unit) { Pc.margen = true; onDispose { Pc.margen = false } }
     val avisos = if (pr.ajustes.iaApagada) emptyList() else pr.avisosAbiertos.filter { it.escenaId == escenaId }
-    val salen = remember(escenaId, pr.modificado) { Menciones.en(a.repo.texto(escenaId), pr.personajes()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp)) {
-        if (avisos.isEmpty()) Text("Sin avisos en esta escena.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(6.dp))
-        avisos.forEach { av -> TarjetaAviso(av, irA = { cod -> pr.escenaPorCodigo(cod)?.let { nav.reemplazar(Ruta.Editor(it.id)) } }) }
+    // Fuera del hilo de la ventana: se repite con cada guardado y no puede frenar lo que se teclea.
+    val palabras = pr.escena(escenaId)?.modificada
+    val salen by produceState<List<Entidad>>(emptyList(), escenaId, palabras, pr.entidades) { value = withContext(Dispatchers.IO) { Menciones.en(a.repo.texto(escenaId), pr.personajes()) } }
+    Column(Modifier.fillMaxSize().sinFoco().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp)) {
+        if (avisos.isEmpty()) Text("Sin avisos en este capítulo.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.padding(6.dp))
+        avisos.forEach { av -> key(av.id) { TarjetaAviso(av, irA = { nav.reemplazar(Ruta.Editor(it)) }) } }
         if (salen.isNotEmpty()) {
-            Etiqueta("En esta escena", Modifier.padding(top = 14.dp, bottom = 4.dp))
+            Etiqueta("En este capítulo", Modifier.padding(top = 14.dp, bottom = 4.dp))
             salen.forEach { e ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.ir(Ruta.Ficha(e.id)) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { EditorAbierto.ficha = e.id }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     MiniaturaFicha(pr, e, 30.dp)
                     Spacer(Modifier.width(9.dp))
                     TextoPropio(e.nombre, style = Tipo.fuerte, color = p.texto)
@@ -355,7 +379,7 @@ fun SaltoRapido(nav: Navegador) {
 }
 
 /** Una hoja del libro abierto: el título si empieza capítulo y el tramo de texto que cabe, o una imagen. */
-private class Hoja(val titulo: String?, val texto: AnnotatedString, val escena: String, val inicio: Int, val imagen: String = "")
+private class Hoja(val titulo: String?, val texto: AnnotatedString, val escena: String, val inicio: Int, val imagen: String = "", val sigue: Boolean = false)
 
 private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, String>, medidor: TextMeasurer, estilo: TextStyle, sangria: TextIndent, anchoPx: Int, altoPx: Int, tituloPx: Int): List<Hoja> = buildList {
     pr.escenasDe(hid).groupBy { it.second.id }.values.forEach { escenas ->
@@ -380,7 +404,7 @@ private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, Stri
                     var parte = texto.subSequence(desde, t.getLineEnd(fin))
                     // El trozo que sigue de la hoja anterior no lleva sangría: si no, ocuparía una línea más.
                     if (desde !in inicios) parte = AnnotatedString(parte.text, parte.spanStyles, parte.paragraphStyles.mapIndexed { i, r -> if (i == 0) AnnotatedString.Range(r.item.copy(textIndent = TextIndent.None), r.start, r.end) else r })
-                    add(Hoja(titulo, parte, e.id, desplazado + desde))
+                    add(Hoja(titulo, parte, e.id, desplazado + desde, sigue = desde !in inicios))
                     titulo = null
                     linea = fin + 1
                 }
@@ -400,25 +424,60 @@ private suspend fun maquetar(pr: Proyecto, hid: String, textos: Map<String, Stri
     }
 }
 
-/** El libro a dos páginas. Se pasa con las flechas del teclado o los botones; [desde] es la escena a la que saltar. */
+/** El texto de varias hojas seguido, para leerlo en voz alta sabiendo en qué hoja va cada frase. */
+private class Lectura(hojas: List<Hoja>, desde: Int) {
+    private class Trozo(val ini: Int, val fin: Int, val hoja: Int, val en: Int)
+    private val trozos = ArrayList<Trozo>()
+    val frases: List<VozAlta.Frase>
+    init {
+        val sb = StringBuilder()
+        for (i in desde until hojas.size) {
+            val h = hojas[i]
+            h.titulo?.let { sb.append("\n\n"); trozos.add(Trozo(sb.length, sb.length + it.length, i, -1)); sb.append(it).append("\n") }
+            h.texto.paragraphStyles.forEachIndexed { k, r ->
+                if (k > 0 || !h.sigue) sb.append('\n')
+                trozos.add(Trozo(sb.length, sb.length + r.end - r.start, i, r.start))
+                sb.append(h.texto.text, r.start, r.end)
+            }
+        }
+        frases = VozAlta.frases(sb.toString())
+    }
+    fun hojaDe(i: Int): Int? = frases.getOrNull(i)?.let { f -> trozos.lastOrNull { it.ini <= f.ini }?.hoja }
+    /** Lo que suena, dentro del texto de esa hoja. */
+    fun tramos(i: Int, hoja: Int): List<IntRange> = frases.getOrNull(i)?.let { f ->
+        trozos.filter { it.hoja == hoja && it.en >= 0 && it.ini < f.fin && it.fin > f.ini }.map { t -> t.en + maxOf(0, f.ini - t.ini) until t.en + minOf(t.fin, f.fin) - t.ini }
+    }.orEmpty()
+}
+
+/**
+ * El libro a dos páginas. Se pasa con las flechas del teclado o de los lados, la rueda o un clic en la hoja; [desde] es la
+ * escena a la que saltar y [alVer] avisa cuál está a la vista. Con [leyendo], lo lee en voz alta y pasa solo.
+ */
 @Composable
-fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
+fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int, alVer: (String) -> Unit = {}, leyendo: Boolean = false, alCallar: () -> Unit = {}) {
     val a = app()
     val p = nord
+    val ctx = LocalContext.current
     val prefs by a.preferencias.prefs.collectAsState()
     val fuente = fuenteDe(prefs.fuente).familia
-    val estilo = Tipo.prosa.copy(fontFamily = fuente, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textAlign = TextAlign.Justify)
+    // Cada párrafo con su interlineado entero: recortado, los renglones se juntaban donde cambia el párrafo.
+    val estilo = Tipo.prosa.copy(
+        fontFamily = fuente, fontSize = prefs.tamano.sp, lineHeight = (prefs.tamano * prefs.interlineado).sp, color = p.tinta, textAlign = TextAlign.Justify,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
     val sangria = if (prefs.sangria) TextIndent((prefs.tamano * 1.2f).sp) else TextIndent.None
     val medidor = rememberTextMeasurer(cacheSize = 0)
-    BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(p.tarjeta).padding(horizontal = 40.dp, vertical = 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val densidad = LocalDensity.current
-        val anchoHoja = (maxWidth - 48.dp) / 2
+        val lado = if (maxWidth < 760.dp) 32.dp else 46.dp
+        val anchoLibro = (maxWidth - 112.dp).coerceAtMost((prefs.anchoTexto * 1.7f).dp + lado * 4)
+        val anchoHoja = anchoLibro / 2 - lado * 2
         val anchoPx = with(densidad) { anchoHoja.roundToPx() }
-        val altoPx = with(densidad) { (maxHeight - 40.dp - (prefs.tamano * prefs.interlineado).dp).roundToPx() }
+        val altoPx = with(densidad) { (maxHeight - 60.dp - 40.dp - 52.dp).roundToPx() }
         val tituloPx = with(densidad) { 96.dp.roundToPx() }
         // Fuera del hilo de la ventana y con un respiro: una novela larga no la congela al cambiar de tamaño.
         val listas by produceState<List<Hoja>?>(null, pr.modificado, hid, anchoPx, altoPx, estilo, sangria) {
-            delay(200)
+            if (value != null) delay(200)
             val textos = withContext(Dispatchers.IO) { pr.escenasDe(hid).associate { it.third.id to a.repo.texto(it.third.id) } }
             value = maquetar(pr, hid, textos, medidor, estilo, sangria, anchoPx, altoPx, tituloPx)
         }
@@ -427,6 +486,7 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
         // Dónde se está leyendo (escena y letra), para seguir ahí aunque cambie el tamaño.
         var marca by remember { mutableStateOf(desde to 0) }
         var saltado by remember { mutableIntStateOf(-1) }
+        val ver by rememberUpdatedState(alVer)
         LaunchedEffect(salto, hojas) {
             if (hojas.isEmpty()) return@LaunchedEffect
             val orden = pr.escenasDe(hid).map { it.third.id }
@@ -436,35 +496,117 @@ fun LibroAbierto(pr: Proyecto, hid: String, desde: String, salto: Int) {
                 hojas.indexOfFirst { orden.indexOf(it.escena) >= k }.let { if (it < 0) hojas.lastIndex else it }
             } else hojas.indexOfLast { it.escena == marca.first && it.inicio <= marca.second }.coerceAtLeast(0)
             par = i / 2
-            hojas.getOrNull(i)?.let { marca = it.escena to it.inicio }
+            hojas.getOrNull(i)?.let { marca = it.escena to it.inicio; ver(it.escena) }
         }
         val ultimo = ((hojas.size - 1) / 2).coerceAtLeast(0)
         val actual = par.coerceIn(0, ultimo)
-        fun pasar(d: Int) {
+        fun irA(x: Int) {
             if (hojas.isEmpty()) return
-            par = (actual + d).coerceIn(0, ultimo)
-            hojas.getOrNull(par * 2)?.let { marca = it.escena to it.inicio }
+            par = x.coerceIn(0, ultimo)
+            hojas.getOrNull(par * 2)?.let { marca = it.escena to it.inicio; ver(it.escena) }
         }
+        fun pasar(d: Int) = irA(actual + d)
+
+        // La voz: empieza en la hoja a la vista y pasa las páginas sola.
+        var lectura by remember { mutableStateOf<Lectura?>(null) }
+        var suena by remember { mutableIntStateOf(-1) }
+        var sonando by remember { mutableStateOf(false) }
+        val callar by rememberUpdatedState(alCallar)
+        val alSonar by rememberUpdatedState<(Int) -> Unit> { i -> suena = i; sonando = true; lectura?.hojaDe(i)?.let { if (it / 2 != actual) irA(it / 2) } }
+        val voz = remember { Voz(ctx, { alSonar(it) }, { sonando = false; callar() }, { m -> sonando = false; callar(); a.avisarYa(m) }, { sonando = false }) }
+        DisposableEffect(Unit) { onDispose { voz.cerrar() } }
+        fun leer(i: Int) { val l = lectura ?: return; if (l.frases.isEmpty()) return; suena = i.coerceIn(0, l.frases.lastIndex); sonando = true; voz.leer(l.frases.map { it.dicha }, suena, prefs.velocidadVoz) }
+        LaunchedEffect(leyendo, hojas) {
+            if (!leyendo) { voz.parar(); sonando = false; lectura = null; suena = -1; return@LaunchedEffect }
+            if (hojas.isEmpty()) return@LaunchedEffect
+            lectura = Lectura(hojas, actual * 2)
+            if (lectura!!.frases.isEmpty()) { a.avisarYa("No hay nada que leer."); callar() } else leer(0)
+        }
+
         // Las flechas van por fuera de los botones: al hacer clic en uno, las teclas siguen llegando.
-        key(salto, Pc.devolverFoco) { Column(Modifier.fillMaxSize().flechas({ pasar(-1) }, { pasar(1) })) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                if (hojas.isEmpty()) Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue)
-                else for (k in 0..1) {
-                    Column(Modifier.width(anchoHoja).fillMaxHeight()) {
-                        val h = hojas.getOrNull(actual * 2 + k)
-                        if (h != null) {
-                            h.titulo?.let { TextoPropio(it, style = Tipo.titulo.copy(fontFamily = fuente), color = p.texto, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(96.dp)) }
-                            if (h.imagen.isNotEmpty()) ImagenArchivo(a.repo.archivo(h.imagen), Modifier.fillMaxWidth().weight(1f), lado = 1200, escala = ContentScale.Fit)
-                            else Text(h.texto, style = estilo, overflow = TextOverflow.Clip)
+        key(salto, Pc.devolverFoco) { Column(Modifier.fillMaxSize().flechas({ pasar(-1) }, { pasar(1) }), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.weight(1f).fillMaxWidth().sinFoco(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                FlechaLibro(Iconos.atras, "Página anterior", actual > 0) { pasar(-1) }
+                val forma = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+                Box(Modifier.width(anchoLibro).fillMaxHeight().padding(bottom = 10.dp, top = 2.dp)) {
+                    // El canto: las hojas que quedan por leer asoman a la derecha.
+                    if (actual < ultimo) {
+                        Box(Modifier.matchParentSize().offset(8.dp, 8.dp).clip(forma).background(p.solido.copy(alpha = 0.45f)))
+                        Box(Modifier.matchParentSize().offset(4.dp, 4.dp).clip(forma).background(lerp(p.solido, p.texto, 0.09f)))
+                    }
+                    val rueda = remember { longArrayOf(0) }
+                    val paso by rememberUpdatedState<(Int) -> Unit> { pasar(it) }
+                    Box(
+                        Modifier.fillMaxSize().shadow(18.dp, forma, ambientColor = Color(0x40000000), spotColor = Color(0x4D000000)).clip(forma).background(p.solido)
+                            .pointerInput(Unit) { detectTapGestures { o -> paso(if (o.x < size.width / 2) -1 else 1) } }
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val d = if (ev.type == PointerEventType.Scroll) ev.changes.first().scrollDelta.y else 0f
+                                        // Un giro de la rueda, una página: los que siguen enseguida son el mismo giro.
+                                        if (d != 0f && ev.changes.first().uptimeMillis - rueda[0] > 260) { rueda[0] = ev.changes.first().uptimeMillis; paso(if (d > 0) 1 else -1) }
+                                    }
+                                }
+                            },
+                    ) {
+                        if (hojas.isEmpty()) Text(if (listas == null) "Maquetando…" else "Esta historia todavía no tiene texto.", style = Tipo.pequeno, color = p.tenue, modifier = Modifier.align(Alignment.Center))
+                        else AnimatedContent(
+                            actual, Modifier.fillMaxSize(), label = "pagina",
+                            transitionSpec = {
+                                val s = if (targetState > initialState) 1 else -1
+                                (slideInHorizontally(spring(0.86f, 480f)) { with(densidad) { 28.dp.roundToPx() } * s } + fadeIn(tween(170))) togetherWith (slideOutHorizontally(tween(150)) { with(densidad) { -18.dp.roundToPx() } * s } + fadeOut(tween(110))) using null
+                            },
+                        ) { n ->
+                            Row(Modifier.fillMaxSize()) {
+                                for (k in 0..1) Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = lado).padding(top = 40.dp)) {
+                                    val i = n * 2 + k
+                                    val h = hojas.getOrNull(i)
+                                    if (h != null) {
+                                        h.titulo?.let { TextoPropio(it, style = Tipo.titulo.copy(fontFamily = if (Tipo.titulo.fontFamily == Serif) Serif else fuente), color = p.texto, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(96.dp)) }
+                                        if (h.imagen.isNotEmpty()) ImagenArchivo(a.repo.archivo(h.imagen), Modifier.fillMaxWidth().weight(1f), lado = 1200, escala = ContentScale.Fit)
+                                        else {
+                                            val dice = lectura?.tramos(suena, i).orEmpty()
+                                            Text(if (dice.isEmpty()) h.texto else AnnotatedString.Builder(h.texto).apply { dice.forEach { addStyle(androidx.compose.ui.text.SpanStyle(background = p.acento.copy(alpha = 0.2f)), it.first, it.last + 1) } }.toAnnotatedString(), style = estilo, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f))
+                                        }
+                                        Text("${i + 1}", style = Tipo.diminuto, color = p.tenue, traducir = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().height(36.dp))
+                                    }
+                                }
+                            }
                         }
+                        // El lomo: la sombra donde se juntan las dos páginas.
+                        val sombra = if (p.claro) Color(0xFF3A220A) else Color.Black
+                        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color.Transparent, 0.455f to Color.Transparent, 0.5f to sombra.copy(alpha = if (p.claro) 0.2f else 0.5f), 0.545f to Color.Transparent, 1f to Color.Transparent)))
                     }
                 }
+                FlechaLibro(Iconos.derecha, "Página siguiente", actual < ultimo) { pasar(1) }
             }
-            Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Icon(Iconos.atras, t("Atrás"), tint = p.texto, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable { pasar(-1) }.padding(7.dp))
-                Text("${actual * 2 + 1} / ${hojas.size.coerceAtLeast(1)}", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.padding(horizontal = 14.dp))
-                Icon(Iconos.derecha, t("Siguiente"), tint = p.texto, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable { pasar(1) }.padding(7.dp))
+            Box(Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
+                val l = lectura
+                if (leyendo && l != null) BarraLectura(
+                    suena.coerceAtLeast(0), l.frases.size, sonando, prefs.velocidadVoz, { leer(suena - 1) }, { if (sonando) { voz.parar(); sonando = false } else leer(suena) }, { leer(suena + 1) },
+                    {
+                        val v = listOf(0.8f, 1f, 1.2f, 1.5f).let { x -> x[(x.indexOfFirst { it >= prefs.velocidadVoz - 0.01f } + 1) % x.size] }
+                        a.preferencias.cambiar { it.copy(velocidadVoz = v) }
+                        if (sonando) voz.leer(l.frases.map { it.dicha }, suena, v)
+                    }, alCallar,
+                ) else if (hojas.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val va by animateFloatAsState(if (ultimo == 0) 1f else actual.toFloat() / ultimo, spring(0.85f, 420f), label = "avance")
+                    Box(Modifier.width(320.dp).height(6.dp).clip(CircleShape).background(p.control)) { Box(Modifier.fillMaxSize().graphicsLayer { scaleX = va.coerceIn(0f, 1f); transformOrigin = TransformOrigin(0f, 0.5f) }.background(p.acento)) }
+                    Text("${if (ultimo == 0) 100 else actual * 100 / ultimo} %", style = Tipo.diminuto, color = p.tenue, traducir = false, modifier = Modifier.width(44.dp))
+                }
             }
         } }
+    }
+}
+
+/** La flecha alta al lado del libro. */
+@Composable
+private fun FlechaLibro(icono: ImageVector, nombre: String, hay: Boolean, alPulsar: () -> Unit) {
+    val p = nord
+    Pista(nombre) {
+        Box(Modifier.toque(habilitado = hay, alPulsar = alPulsar).size(48.dp, 200.dp).clip(RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
+            Icon(icono, t(nombre), tint = p.texto.copy(alpha = if (hay) 1f else 0.25f), modifier = Modifier.size(22.dp))
+        }
     }
 }

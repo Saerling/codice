@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -73,16 +72,19 @@ internal fun BarraBuscar(
             Campo(consulta, alConsulta, t("Buscar en la escena"), Modifier.weight(1f), icono = Iconos.buscar, foco = foco, alTerminar = alSiguiente)
             Spacer(Modifier.width(6.dp))
             if (consulta.isNotEmpty()) Text(if (cuantos == 0) "0" else if (cual >= 0) "${cual + 1}/$cuantos" else "$cuantos", style = Tipo.pequeno, color = if (cuantos == 0) p.rojo else p.texto2, traducir = false)
-            Tecla(Iconos.arriba, t("Anterior"), cuantos > 0, alAnterior)
-            Tecla(Iconos.abajo, t("Siguiente"), cuantos > 0, alSiguiente)
-            Tecla(Iconos.cerrar, t("Cerrar"), true, alCerrar)
+            // Sin quedarse con el teclado: Intro sigue buscando desde el campo.
+            Row(Modifier.sinFoco()) {
+                Tecla(Iconos.arriba, t("Anterior"), cuantos > 0, alAnterior)
+                Tecla(Iconos.abajo, t("Siguiente"), cuantos > 0, alSiguiente)
+                Tecla(Iconos.cerrar, t("Cerrar"), true, alCerrar)
+            }
         }
         if (cambiando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Campo(nuevo, alNuevo, t("Cambiar por"), Modifier.weight(1f), icono = Iconos.pluma)
             Boton(if (nuevo.isEmpty()) "Quitar" else "Cambiar", pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiar)
             Boton("Todo", principal = nuevo.isNotEmpty(), pequeno = true, habilitado = cuantos > 0, alPulsar = alCambiarTodo)
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilaDeChips(espacio = 6.dp) {
             Chip(t("Reemplazar"), elegido(cambiando)) { cambiando = !cambiando }
             Chip(t("En todo el libro"), icono = Iconos.libro, alPulsar = alLibro)
             OpcionesBusqueda(op, alOp)
@@ -100,8 +102,10 @@ internal fun OpcionesBusqueda(op: Busqueda.Opciones, alOp: (Busqueda.Opciones) -
 @Composable
 internal fun Tecla(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, activa: Boolean, alPulsar: () -> Unit) {
     val p = nord
-    Box(Modifier.toque(habilitado = activa, alPulsar = alPulsar).size(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icono, descripcion, tint = if (activa) p.texto else p.tenue.copy(alpha = 0.4f), modifier = Modifier.size(20.dp))
+    Pista(descripcion) {
+        Box(Modifier.toque(habilitado = activa, alPulsar = alPulsar).size(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icono, descripcion, tint = if (activa) p.texto else p.tenue.copy(alpha = 0.4f), modifier = Modifier.size(20.dp))
+        }
     }
 }
 
@@ -189,33 +193,40 @@ private fun FichaBreve(pr: Proyecto, e: Entidad, alAbrir: (String) -> Unit, alCo
         Tecla(Iconos.cerrar, t("Cerrar"), true) { alAbrir("") }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (e.descripcion.isNotBlank()) TextoPropio(e.descripcion, style = Tipo.cuerpo, color = p.texto2)
-        val datos = buildList {
-            pr.entidad(e.padreId)?.let { add(t(if (e.tipo == com.saerling.codice.datos.TipoEntidad.PERSONAJE) "Vive en" else "Forma parte de") to it.nombre) }
-            pr.entidad(e.duenoId)?.let { add(t("Lo tiene") to it.nombre) }
-            if (e.estatura > 0) add(t("Estatura (cm)") to "${e.estatura.toInt()}")
-            e.secciones.filter { it.titulo != "Frases" }.flatMap { it.campos }.filter { it.valor.isNotBlank() }.forEach { add(t(it.etiqueta) to it.valor) }
-        }
-        datos.forEach { (k, v) ->
-            Row(Modifier.fillMaxWidth()) {
-                TextoPropio(k, style = Tipo.pequeno, color = p.tenue, modifier = Modifier.width(104.dp))
-                TextoPropio(v, style = Tipo.pequeno, color = p.texto, modifier = Modifier.weight(1f))
-            }
-        }
-        e.reglas.filter { it.isNotBlank() }.forEach { TextoPropio("· $it", style = Tipo.pequeno, color = p.texto2) }
-        val hechos = pr.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }
-        if (hechos.isNotEmpty()) {
-            Text("Lo que ya contaste", style = Tipo.pestana, color = p.texto, modifier = Modifier.padding(top = 4.dp))
-            hechos.takeLast(8).forEach { TextoPropio("· ${it.texto}", style = Tipo.pequeno, color = p.texto2) }
-        }
+        DatosDeFicha(pr, e)
         val vinculos = pr.relacionesDe(e.id).mapNotNull { r -> pr.entidad(if (r.a == e.id) r.b else r.a)?.let { r to it } }
         if (vinculos.isNotEmpty()) {
             Text("Relaciones", style = Tipo.pestana, color = p.texto, modifier = Modifier.padding(top = 4.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilaDeChips(espacio = 6.dp) {
                 vinculos.forEach { (r, o) -> Chip(if (r.a == e.id) t(r.tipo) + (if (r.tipo.endsWith(" de") || r.tipo.endsWith(" a")) " " else ": ") + o.nombre else "${o.nombre}: ${t(r.tipo).lowercase()}") { alAbrir(o.id) } }
             }
         }
         Spacer(Modifier.height(2.dp))
         Boton("Abrir la ficha completa", pequeno = true, icono = Iconos.derecha) { alCompleta(e.id) }
+    }
+}
+
+/** Lo que dice una ficha, en corto: descripción, datos, reglas y lo que ya contaste de ella. */
+@Composable
+internal fun androidx.compose.foundation.layout.ColumnScope.DatosDeFicha(pr: Proyecto, e: Entidad) {
+    val p = nord
+    if (e.descripcion.isNotBlank()) TextoPropio(e.descripcion, style = Tipo.cuerpo, color = p.texto2)
+    val datos = buildList {
+        pr.entidad(e.padreId)?.let { add(t(if (e.tipo == com.saerling.codice.datos.TipoEntidad.PERSONAJE) "Vive en" else "Forma parte de") to it.nombre) }
+        pr.entidad(e.duenoId)?.let { add(t("Lo tiene") to it.nombre) }
+        if (e.estatura > 0) add(t("Estatura (cm)") to "${e.estatura.toInt()}")
+        e.secciones.filter { it.titulo != "Frases" }.flatMap { it.campos }.filter { it.valor.isNotBlank() }.forEach { add(t(it.etiqueta) to it.valor) }
+    }
+    datos.forEach { (k, v) ->
+        Row(Modifier.fillMaxWidth()) {
+            TextoPropio(k, style = Tipo.pequeno, color = p.tenue, modifier = Modifier.width(104.dp))
+            TextoPropio(v, style = Tipo.pequeno, color = p.texto, modifier = Modifier.weight(1f))
+        }
+    }
+    e.reglas.filter { it.isNotBlank() }.forEach { TextoPropio("· $it", style = Tipo.pequeno, color = p.texto2) }
+    val hechos = pr.hechos.filter { it.entidadId == e.id && it.estado != EstadoHecho.DESCARTADO }
+    if (hechos.isNotEmpty()) {
+        Text("Lo que ya contaste", style = Tipo.pestana, color = p.texto, modifier = Modifier.padding(top = 4.dp))
+        hechos.takeLast(8).forEach { TextoPropio("· ${it.texto}", style = Tipo.pequeno, color = p.texto2) }
     }
 }

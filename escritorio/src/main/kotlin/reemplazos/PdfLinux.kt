@@ -61,7 +61,7 @@ object Pdf {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    fun generar(ctx: Context, l: Libro, salida: OutputStream, fuenteRegular: Int?, fuenteItalica: Int?, f: Formato = A5, espacioParrafos: Boolean = false): Int = PDDocument().use { doc ->
+    fun generar(ctx: Context, l: Libro, salida: OutputStream, fuenteRegular: Int?, fuenteItalica: Int?, f: Formato = A5, espacioParrafos: Boolean = false, alCapitulo: (Int) -> Unit = {}): Int = PDDocument().use { doc ->
         val fuentes = Fuentes(doc, fuenteRegular, fuenteItalica)
         doc.documentInformation.apply { title = l.titulo; if (l.autor.isNotBlank()) author = l.autor; creator = "Códice" }
         val anchoTexto = (f.ancho - 2 * f.margen).toFloat()
@@ -218,6 +218,7 @@ object Pdf {
         }
         l.capitulos.forEachIndexed { i, c ->
             l.parteEn(i)?.let { parte -> nueva(); y = f.alto * 0.38f; parrafo(listOf(Tramo(parte)), f.tamano * 2f, centrado = true) }
+            alCapitulo(numero + 1) // en qué página empieza
             capitulo(l.tituloCapitulo(i), c.texto)
         }
         if (l.certificado.isNotEmpty()) capitulo(l.certificado.first(), l.certificado.drop(1).joinToString("\n\n"))
