@@ -20,11 +20,10 @@ from comun import extraer_json, leer_jsonl, normalizar
 
 
 def veredicto(d: dict | None) -> str:
-    if not d or not isinstance(d.get("avisos"), list):
+    if not d or not isinstance(d.get("lineas"), list):
         return "invalido"
-    if not d["avisos"]:
-        return "ok"
-    return normalizar(str(d["avisos"][0].get("veredicto", "?")))
+    chocan = {normalizar(str(x.get("choca", ""))) for x in d["lineas"] + (d.get("reglas") or []) if isinstance(x, dict)}
+    return "contradiccion" if "si" in chocan else "duda" if "quiza" in chocan else "hueco" if d.get("huecos") else "ok"
 
 
 def nombres(d: dict | None) -> set[str]:

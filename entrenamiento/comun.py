@@ -283,8 +283,8 @@ class Maestro:
                 if f:
                     hechos.append({"entidad": n, "texto": f[:80], "cita": f})
             return json_compacto({"hechos": hechos})
-        if "Compara los hechos NUEVOS" in prompt:
-            return json_compacto({"avisos": []})
+        if "<canon>" in prompt:
+            return json_compacto({"lineas": [], "reglas": [], "huecos": []})
         if "Lee la escena como un lector" in prompt:
             return json_compacto({"observaciones": [{"tipo": "engancha", "texto": "El final deja una pregunta abierta."}], "pregunta_del_lector": "¿Qué pasará después?"})
         if "<resultado>" in prompt:

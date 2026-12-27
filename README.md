@@ -53,7 +53,7 @@ Para llevar un proyecto de un equipo a otro: *Exportar › Respaldo .codice* y �
 ## Usar la Musa
 
 1. Abre **Musa › Modelo**.
-2. **Descargar Gemma 4 E2B** (unos 2,6 GB; mejor con Wi-Fi) o **Importar mi modelo** para usar un `.litertlm` entrenado.
+2. Descarga **Gemma 4 E4B** (3,7 GB; el recomendado en el PC: entiende y escribe mejor) o **Gemma 4 E2B** (2,6 GB; más rápido, el recomendado en el celular), mejor con Wi-Fi. Puedes tener los dos y cambiar con *Usar*. También puedes usar *Importar mi modelo* con un `.litertlm` entrenado.
 3. En el editor, toca el libro de arriba a la derecha: *Revisar escena*, *Lector beta* o *Lógica y ciencia*. En la pestaña Musa puedes preguntarle a tu mundo.
 4. Con el celular cargando, la Musa revisa sola las escenas que cambiaste.
 

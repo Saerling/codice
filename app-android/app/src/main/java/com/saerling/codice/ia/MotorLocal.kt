@@ -11,6 +11,7 @@ import com.google.ai.edge.litertlm.ModelInfo
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
 import com.google.ai.edge.litertlm.SpeculativeDecodingMode
+import com.google.ai.edge.litertlm.ThinkingConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
     val estado: StateFlow<EstadoMotor> = _estado.asStateFlow()
 
     private var engine: Engine? = null
+    private var sabePensar = false
     private val cerrojo = Mutex()
 
     // Un controlador de GPU malo puede cerrar la app de golpe, sin error que atrapar. A la segunda seguida, se usa CPU una semana.
@@ -76,6 +78,7 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
                     val nuevo = Engine(config)
                     nuevo.initialize()
                     engine = nuevo
+                    sabePensar = piensa(archivo)
                     _estado.value = EstadoMotor.Listo(archivo.name, backend)
                     return@withLock
                 } catch (t: Throwable) {
@@ -101,13 +104,19 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         prompt: String,
         temperatura: Double,
         alAvanzar: ((String) -> Unit)?,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = conversar(sistema, prompt, temperatura, alAvanzar, false)
+
+    override suspend fun razonar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?): String =
+        conversar(sistema, prompt, temperatura, alAvanzar, true)
+
+    private suspend fun conversar(sistema: String, prompt: String, temperatura: Double, alAvanzar: ((String) -> Unit)?, pensando: Boolean): String = withContext(Dispatchers.IO) {
         cerrojo.withLock {
             val motor = engine ?: throw IllegalStateException("La Musa no está cargada")
             val config = ConversationConfig(
                 systemInstruction = Contents.of(sistema),
                 // Con ideas u opiniones, preguntar otra vez da otra respuesta; al analizar, la misma escena da siempre lo mismo.
                 samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = temperatura, seed = if (temperatura > 0.25) kotlin.random.Random.nextInt(1, Int.MAX_VALUE) else 0),
+                thinkingConfig = if (pensando && sabePensar) ThinkingConfig(true, PIENSA) else null,
             )
             // La primera respuesta con GPU también puede cerrar la app: cuenta igual que la carga.
             val probando = !gpuProbada && (_estado.value as? EstadoMotor.Listo)?.backend == "GPU"
@@ -144,5 +153,12 @@ class MotorLocal(private val ctx: Context) : GeneradorTexto {
         runCatching { engine?.close() }
         engine = null
         _estado.value = EstadoMotor.Apagado
+    }
+
+    private fun piensa(archivo: File): Boolean = runCatching { ModelInfo.from(archivo.absolutePath).use { (it as? ModelInfo.Llm)?.supportsThinking() == true } }.getOrDefault(false)
+
+    private companion object {
+        /** Cuántos pedacitos de palabra puede gastar pensando: con esto alcanza para comprobar un viaje o una cuenta. */
+        const val PIENSA = 600
     }
 }

@@ -136,33 +136,24 @@ def main():
                 continue
             texto_mut, cita_mut_final = cambio
             distractores = rnd.sample(hechos, k=min(3, len(hechos)))
-            canon = [f"- [F:{h['entidad']}] {h['texto']} ({cod_a})"] + [
-                f"- [F:{d['entidad']}] {d['texto']} ({c})" for c, d in distractores if d is not h]
+            canon = [h] + [d for _, d in distractores if d is not h]
             rnd.shuffle(canon)
             tipo = rnd.random()
             if tipo < 0.55:          # contradicción
-                nuevos = f"- [F:{h['entidad']}] {texto_mut} — «{cita_mut_final}»"
-                en_escena = cita_mut_final
-                aviso = {"antes": h["texto"], "ahora": en_escena, "veredicto": "contradiccion",
-                         "mensaje": rnd.choice(MENSAJES).format(a=cod_a, b=cod_b, h1=minus(h["texto"]), h2=minus(texto_mut)),
-                         "pregunta": "", "hecho": texto_mut, "citas": [cod_a, cod_b]}
-                salida = {"avisos": [aviso]}
+                en_escena, choca = cita_mut_final, "si"
+                extra = {"mensaje": rnd.choice(MENSAJES).format(a=cod_a, b=cod_b, h1=minus(h["texto"]), h2=minus(texto_mut))}
             elif tipo < 0.75:        # duda: rumor o mentira
                 marco = rnd.choice(["Decían en el mercado que", "Según los rumores,", "{P} mintió al decir que", "Alguien aseguró que"])
                 marco = marco.replace("{P}", rnd.choice(NOMBRES))
-                frase = f"{marco} {minus(cita_mut_final)}"
-                nuevos = f"- [F:{h['entidad']}] {texto_mut} (lo dice otro personaje) — «{frase}»"
-                en_escena = frase
-                aviso = {"antes": h["texto"], "ahora": en_escena, "veredicto": "duda",
-                         "mensaje": f"En {cod_a} {minus(h['texto'])}; en {cod_b} se dice que {minus(texto_mut)}.",
-                         "pregunta": "¿Es un rumor o una mentira a propósito, o hay que corregir uno de los dos?",
-                         "hecho": texto_mut, "citas": [cod_a, cod_b]}
-                salida = {"avisos": [aviso]}
+                en_escena, choca = f"{marco} {minus(cita_mut_final)}", "quiza"
+                extra = {"mensaje": f"En {cod_a} {minus(h['texto'])}; en {cod_b} se dice que {minus(texto_mut)}.",
+                         "pregunta": "¿Es un rumor o una mentira a propósito, o hay que corregir uno de los dos?"}
             else:                    # ok: se repite el mismo hecho
-                en_escena = h["cita"]
-                nuevos = f"- [F:{h['entidad']}] {h['texto']} — «{h['cita']}»"
-                salida = {"avisos": []}
-            prompt = llenar("continuidad", canon="\n".join(canon), reglas="(sin reglas)", id=cod_b, escena=en_escena, nuevos=nuevos)
+                en_escena, choca, extra = h["cita"], "no", {}
+            salida = {"lineas": [{"n": i, "antes": d["texto"], "dice": en_escena, "choca": choca, **extra} if d is h else {"n": i, "antes": d["texto"], "dice": "", "choca": "no"}
+                                 for i, d in enumerate(canon, 1)], "reglas": [], "huecos": []}
+            prompt = llenar("continuidad", canon="\n".join(f"{i}. {d['entidad']}: {d['texto']}" for i, d in enumerate(canon, 1)),
+                            reglas="(sin reglas)", id=cod_b, escena=en_escena)
             ejemplos.append(ejemplo(prompt, salida, "continuidad_sintetica", libro=libro))
 
     # Reglas de magia
@@ -172,25 +163,25 @@ def main():
         p = rnd.choice(NOMBRES)
         hecho = texto_hecho.format(P=p)
         cod = f"E{rnd.randint(2, 30)}.{rnd.randint(1, 4)}"
-        reglas_txt = "\n".join(f"[R:{nombre}#{i + 1}] {r}" for i, r in enumerate(reglas))
-        canon = f"- [F:{p}] Practica {nombre} ({cod[:-2]}.1)"
-        nuevos = f"- [F:{p}] {hecho[0].upper() + hecho[1:]} — «{hecho[0].upper() + hecho[1:]}.»"
-        if veredicto == "ok":
-            salida = {"avisos": []}
-        elif veredicto == "contradiccion":
-            salida = {"avisos": [{"antes": reglas[regla - 1], "ahora": hecho[0].upper() + hecho[1:] + ".", "veredicto": "contradiccion", "mensaje": f"{hecho[0].upper() + hecho[1:]}, pero la regla {regla} de {nombre} dice: «{reglas[regla - 1]}»",
-                                  "pregunta": "", "hecho": hecho[0].upper() + hecho[1:], "citas": [f"R:{nombre}#{regla}", cod]}]}
-        else:
-            salida = {"avisos": [{"antes": "", "ahora": hecho[0].upper() + hecho[1:] + ".", "veredicto": "hueco", "mensaje": f"{hecho[0].upper() + hecho[1:]}: ninguna regla de {nombre} dice si eso es posible.",
-                                  "pregunta": "¿Quieres añadir una regla para este caso?", "hecho": hecho[0].upper() + hecho[1:], "citas": [cod]}]}
-        prompt = llenar("continuidad", canon=canon, reglas=reglas_txt, id=cod, escena=f"{hecho[0].upper() + hecho[1:]}.", nuevos=nuevos)
+        # La línea 1 es el canon; las reglas siguen la numeración, igual que en la app.
+        reglas_txt = "\n".join(f"{i + 2}. {nombre}: {r}" for i, r in enumerate(reglas))
+        frase = hecho[0].upper() + hecho[1:] + "."
+        lineas = [{"n": 1, "antes": f"practica {nombre}", "dice": "", "choca": "no"}]
+        por_regla = [{"n": i + 2, "antes": r, "dice": "", "choca": "no"} for i, r in enumerate(reglas)]
+        huecos = []
+        if veredicto == "contradiccion":
+            por_regla[regla - 1] = {"n": regla + 1, "antes": reglas[regla - 1], "dice": frase, "choca": "si", "mensaje": f"{frase[:-1]}, pero la regla dice: «{reglas[regla - 1]}»"}
+        elif veredicto != "ok":
+            huecos = [{"dice": frase, "mensaje": f"{frase[:-1]}: ninguna regla de {nombre} dice si eso es posible."}]
+        salida = {"lineas": lineas, "reglas": por_regla, "huecos": huecos}
+        prompt = llenar("continuidad", canon=f"1. {p}: practica {nombre}", reglas=reglas_txt, id=cod, escena=frase)
         ejemplos.append(ejemplo(prompt, salida, "reglas_magia"))
 
     n = escribir_jsonl(config.DATOS / "ej_continuidad.jsonl", ejemplos)
     tipos = {}
     for e in ejemplos:
         v = e["messages"][-1]["content"]
-        k = "ok" if '"avisos":[]' in v else ("duda" if '"duda"' in v else "hueco" if '"hueco"' in v else "contradiccion")
+        k = "contradiccion" if '"choca":"si"' in v else "duda" if '"choca":"quiza"' in v else "ok" if '"huecos":[]' in v else "hueco"
         tipos[k] = tipos.get(k, 0) + 1
     print(f"{n} ejemplos de continuidad: {tipos}")
 

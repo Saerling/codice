@@ -7,18 +7,14 @@
 <escena id="{{id}}">
 {{escena}}
 </escena>
-<nuevos escena="{{id}}">
-{{nuevos}}
-</nuevos>
 <tarea>
-Busca lo que la escena {{id}} dice distinto del CANON (hechos confirmados y fichas) o contra las REGLAS. Ve línea por línea del canon y de las reglas y mira si la escena la respeta: edades, aspecto, mano que usa, parentescos, fechas, lo que cada uno sabe hacer, cuándo y cómo funciona la magia.
-Por cada choque, un aviso:
-- "antes": lo que dice el canon o la regla.
-- "ahora": la frase exacta de la escena que choca.
-- "veredicto": "contradiccion" si no pueden ser verdad los dos a la vez; "duda" si hay una explicación posible dentro de la historia (pasó el tiempo, alguien miente, recuerdos de otra vida); "hueco" si la escena hace algo que ninguna regla del sistema cubre.
-- "mensaje": el choque, en una frase para el autor. "pregunta": solo en "duda", UNA pregunta corta.
-- "hecho": el hecho nuevo al que se refiere, si está en la lista. "citas": los códigos de las dos partes ([E1.2], [F:Nombre], [R:Sistema#n]).
-No avises de lo que coincide ni de lo que la escena no menciona. Si todo está bien, devuelve la lista vacía.
+<canon> es lo que ya es verdad en la novela y <reglas> es cómo funciona su mundo. Busca en la escena {{id}} lo que los contradice.
+Ve por los números de <canon>, en orden y sin saltarte ninguno, y después por los de <reglas>. Por cada número:
+- "antes": lo que dice esa línea, copiado.
+- "dice": la frase exacta de la escena sobre ese mismo tema: el color de los ojos, la edad, la mano que usa, cuántos años pasaron, a qué hora lo hace, si hace algo que no sabe hacer. Si la escena no toca ese tema, "".
+- "choca": "si" cuando no pueden ser verdad las dos cosas (otro color, otra cifra, otra mano, otra hora, hace lo que no sabía hacer); "quiza" cuando la historia podría explicarlo; "no" en todo lo demás.
+- "mensaje": solo si choca, el choque en una frase corta para el autor. "pregunta": solo si es "quiza".
+En "huecos", solo si la escena usa la magia de una forma que ninguna regla permite ni prohíbe; casi siempre va vacío.
 Responde solo con este JSON:
-{"avisos":[{"antes":"","ahora":"","veredicto":"contradiccion|duda|hueco","mensaje":"","pregunta":"","hecho":"","citas":[]}]}
+{"lineas":[{"n":1,"antes":"","dice":"","choca":"no"}],"reglas":[{"n":2,"antes":"","dice":"","choca":"no"}],"huecos":[]}
 </tarea>

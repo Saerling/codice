@@ -32,6 +32,10 @@ import kotlinx.coroutines.flow.update
 interface GeneradorTexto {
     val listo: Boolean
     suspend fun generar(sistema: String, prompt: String, temperatura: Double = 0.2, alAvanzar: ((String) -> Unit)? = null): String
+
+    /** Igual, pero el modelo piensa antes de contestar, si sabe hacerlo. Tarda más: para cuentas y lógica. */
+    suspend fun razonar(sistema: String, prompt: String, temperatura: Double = 0.2, alAvanzar: ((String) -> Unit)? = null): String =
+        generar(sistema, prompt, temperatura, alAvanzar)
 }
 
 /** Plantillas de assets/prompts con huecos {{nombre}}. Son las mismas con las que se entrena el modelo. */
@@ -159,34 +163,48 @@ class Musa(
                 (it.estado == EstadoHecho.CONFIRMADO || it.estado == EstadoHecho.INTENCIONAL)
         }
         val sistemas = p.entidades.filter { it.tipo == TipoEntidad.SISTEMA && !it.propuesta }
-        val deFichas = mencionadas.flatMap { e -> datos(e).map { "- [F:${e.nombre}] $it (ficha)" } }
+        // Cada línea del canon y cada regla, con su número y de dónde salió: la Musa las revisa una por una.
+        val lineas = ArrayList<Pair<String, String>>()
+        canon.forEach { h -> lineas.add("${p.entidad(h.entidadId)?.nombre}: ${h.texto}" to if (h.escenaId.isBlank()) "F:${p.entidad(h.entidadId)?.nombre}" else p.codigo(h.escenaId)) }
+        mencionadas.filter { it.tipo != TipoEntidad.SISTEMA }.forEach { e -> datos(e, conRol = false).forEach { lineas.add("${e.nombre}: $it" to "F:${e.nombre}") } }
+        val delCanon = lineas.take(MAX_LINEAS)
+        val deReglas = sistemas.flatMap { s -> s.reglas.mapIndexed { i, r -> "${s.nombre}: $r" to "R:${s.nombre}#${i + 1}" }.ifEmpty { if (s.descripcion.isBlank()) emptyList() else listOf("${s.nombre}: ${s.descripcion}" to "F:${s.nombre}") } }.take(MAX_LINEAS)
+        val todas = delCanon + deReglas
         var avisos = 0
-        if (canon.isNotEmpty() || deFichas.isNotEmpty() || sistemas.isNotEmpty()) {
-            val textoCanon = (canon.map { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} (${if (h.escenaId.isBlank()) "ficha" else p.codigo(h.escenaId)})" } + deFichas)
+        if (todas.isNotEmpty()) {
+            fun numeradas(l: List<Pair<String, String>>, desde: Int) = l.mapIndexed { i, (t, _) -> "${desde + i}. $t" }.joinToString("\n")
             val leidas = porPartes(codigo, partes) { parte -> pedirJson(
                 "continuidad",
                 mapOf(
-                    "canon" to recortarLineas(textoCanon, 5000).ifBlank { "(sin hechos confirmados)" },
-                    "reglas" to reglas(sistemas),
+                    "canon" to numeradas(delCanon, 1).ifBlank { "(sin hechos confirmados)" },
+                    "reglas" to numeradas(deReglas, delCanon.size + 1).ifBlank { "(sin reglas)" },
                     "id" to codigo,
                     "escena" to parte,
-                    "nuevos" to nuevosHechos.filter { partes.size == 1 || it.cita.isBlank() || it.cita in parte }
-                        .joinToString("\n") { h -> "- [F:${p.entidad(h.entidadId)?.nombre}] ${h.texto} — «${h.cita}»" }.ifBlank { "(ninguno)" },
                 ),
             ) }
-            val lista = leidas.flatMap { it.objetos("avisos") }.mapNotNull { a ->
-                val tipo = when (Texto.normalizar(a.texto("veredicto"))) {
-                    "contradiccion" -> TipoAviso.CONTRADICCION
-                    "duda" -> TipoAviso.DUDA
-                    "hueco" -> TipoAviso.HUECO
+            val lista = leidas.flatMap { r -> r.objetos("lineas") + r.objetos("reglas") + r.objetos("huecos").map { it + ("choca" to "hueco") } }.mapNotNull { a ->
+                val hueco = Texto.normalizar(a.texto("choca")).trim() == "hueco"
+                // A veces pone en «huecos» lo que va contra una regla, y dice cuál.
+                val n = (a["n"] as? Number)?.toInt() ?: Regex("regla (\\d+)").find(Texto.normalizar(a.texto("mensaje")))?.groupValues?.get(1)?.toIntOrNull()
+                val linea = n?.let { todas.getOrNull(it - 1) }
+                val tipo = when (Texto.normalizar(a.texto("choca")).trim()) {
+                    "si", "true" -> TipoAviso.CONTRADICCION
+                    "quiza", "duda" -> TipoAviso.DUDA
+                    "hueco" -> if (linea != null) TipoAviso.CONTRADICCION else TipoAviso.HUECO
                     else -> return@mapNotNull null
                 }
-                val msg = a.texto("mensaje").trim()
-                val ahora = a.texto("ahora")
+                if (linea == null && !hueco) return@mapNotNull null
+                val dice = a.texto("dice")
+                val msg = a.texto("mensaje").trim().replace(Regex("^(Contradicci[oó]n|Choque|Duda)\\s*:\\s*", RegexOption.IGNORE_CASE), "").replace(Regex("\\(?[Rr]egla (\\d+)\\)?")) { m -> todas.getOrNull(m.groupValues[1].toInt() - 1)?.let { "regla «${it.first.substringAfter(": ").trim('.')}»" } ?: "regla" }.trim().ifBlank { linea?.let { "${it.first}. Aquí dice: «${Texto.recortar(dice.trim('«', '»', '"', ' '), 160)}»" }.orEmpty() }
                 // Un choque señala una frase de la escena, y no «avisa» de que algo coincide o de que no se menciona.
-                if (ahora.isNotBlank() && !estaEn(ahora, texto) || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
+                val sostenido = if (dice.isBlank()) linea != null && a.texto("mensaje").isNotBlank() else estaEn(dice, texto) || (hueco && linea != null)
+                if (!sostenido || SIN_CHOQUE.containsMatchIn(Texto.normalizar(msg))) return@mapNotNull null
                 if (msg.isBlank() || p.avisos.any { it.escenaId == escenaId && Texto.normalizar(it.mensaje) == Texto.normalizar(msg) }) null
-                else Aviso(Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), codigos(a, "citas"), a.texto("hecho"), creado = System.currentTimeMillis())
+                else Aviso(
+                    Texto.nuevoId(), tipo, escenaId, msg, a.texto("pregunta"), listOfNotNull(linea?.second, codigo),
+                    nuevosHechos.firstOrNull { it.cita.isNotBlank() && (Texto.normalizar(it.cita) in Texto.normalizar(dice) || Texto.normalizar(dice) in Texto.normalizar(it.cita)) }?.texto.orEmpty(),
+                    creado = System.currentTimeMillis(),
+                )
             }.distinctBy { Texto.normalizar(it.mensaje) }
             avisos = lista.size
             if (lista.isNotEmpty()) repo.actualizar { it.copy(avisos = it.avisos + lista) }
@@ -213,7 +231,7 @@ class Musa(
             // Cada parte se guarda al salir: si una falla o se corta, lo anterior ya está.
             val r = runCatching { pedirJson(
                 "organizar",
-                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.filter { it.tipo != TipoEntidad.DOCUMENTO }.joinToString("; ") { it.nombre }.take(2000), "texto" to parte),
+                mapOf("proyecto" to contextoProyecto(), "existentes" to p.entidades.filter { e -> e.tipo != TipoEntidad.DOCUMENTO && e.nombres.any { nombrada(it, parte) } }.joinToString("; ") { it.nombre }.take(2000).ifBlank { "(ninguna)" }, "texto" to parte),
             ) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull() ?: return@porPartes null
             alLeer(Organizador.juntar(MundoImportado(
                 r.objetos("fichas").mapNotNull { f ->
@@ -303,7 +321,7 @@ class Musa(
                 "realismo",
                 mapOf("mundo" to contextoProyecto() + "\n" + reglas(p.entidades.filter { it.tipo == TipoEntidad.SISTEMA }), "id" to codigo, "escena" to parte),
             )
-            Json.deModelo(conHerramientas(prompt, ArrayList(), 0.2))
+            Json.deModelo(conHerramientas(prompt, ArrayList(), 0.2, razonando = true))
         }
         if (leidas.isEmpty()) return@ocupada 0
         val obs = leidas.flatMap { it.objetos("observaciones") }.filter { it.texto("texto").isNotBlank() }.distinctBy { Texto.normalizar(it.texto("texto")) }
@@ -345,9 +363,16 @@ class Musa(
                 "modo" to if (p.ajustes.modoTaller) "Además de los errores, puedes aclarar una frase que se enrede, sin cambiarle el tono."
                 else "Corrige solo errores: tildes, letras, puntuación, concordancia. No toques el estilo.",
             ), 0.1)
-            val corregido = m?.let { enTexto(it["corregido"]) }.orEmpty()
-            if (corregido.isNotBlank()) {
-                val cambios = m!!.lista("cambios").map { enTexto(it) }.filter { it.isNotBlank() }
+            val suyo = m?.let { enTexto(it["corregido"]) }.orEmpty()
+            if (suyo.isNotBlank()) {
+                // Lo que a los modelos pequeños se les pasa siempre: «habían doce escalones», y los nombres de tus fichas sin tilde.
+                var corregido = HABIAN.replace(suyo) { it.groupValues[1] + "abía" }
+                p.entidades.filter { it.tipo == TipoEntidad.PERSONAJE || it.tipo == TipoEntidad.LUGAR }.flatMap { it.nombres }.flatMap { it.split(' ') }.distinct()
+                    .filter { it.length > 2 && it.first().isUpperCase() && Texto.normalizar(it) != it.lowercase() }
+                    .forEach { n -> corregido = Regex("(?<![\\p{L}])${Regex.escape(Texto.normalizar(n).replaceFirstChar { it.uppercase() })}(?![\\p{L}])").replace(corregido, Regex.escapeReplacement(n)) }
+                // Qué cambió lo dice la comparación, no el modelo: así nunca cuenta un cambio que no hizo ni se calla uno.
+                val original = Regex("[«\"“](.{40,})[»\"”]", RegexOption.DOT_MATCHES_ALL).find(pregunta)?.groupValues?.get(1) ?: pregunta.substringAfter(":", "").trim()
+                val cambios = if (original.length < 40) m!!.lista("cambios").map { enTexto(it) }.filter { it.isNotBlank() } else cambiosEntre(original, corregido)
                 return MensajeChat(false, corregido + if (cambios.isEmpty()) "" else "\n\nQué cambié:\n" + cambios.joinToString("\n") { "• $it" })
             }
         }
@@ -377,7 +402,8 @@ class Musa(
         val salida = conHerramientas(prompt, registro, if (taller) 0.8 else 0.3, fuentes)
         val m = Json.deModelo(salida)
         return if (m != null && m["respuesta"] != null) {
-            MensajeChat(false, enTexto(m["respuesta"]), codigos(m, "citas"), frases(m, "solo_en_fichas"), registro, fuentes)
+            val (t, enMedio) = sinCodigos(enTexto(m["respuesta"]))
+            MensajeChat(false, t, (codigos(m, "citas") + enMedio).distinct(), frases(m, "solo_en_fichas"), registro, fuentes)
         } else {
             MensajeChat(false, salida.replace(Regex("```(json)?"), "").trim(), herramientas = registro, fuentes = fuentes)
         }
@@ -464,6 +490,23 @@ class Musa(
         m.lista(k).flatMap { if (it is List<*>) it else listOf(it) }.map { it?.toString().orEmpty() }
             .flatMap { t -> CODIGO.findAll(t).map { it.value.trim() }.toList() }.distinct()
 
+    /**
+     * Quita los códigos de en medio de la frase y los devuelve aparte. Si la frase los necesita («al final de [E3.1]»,
+     * «hablar con [F:Berta]»), pone lo que significan: el capítulo o el nombre.
+     */
+    private fun sinCodigos(t: String): Pair<String, List<String>> {
+        val vistos = ArrayList<String>()
+        val limpio = ENTRE_CORCHETES.replace(t) { m ->
+            val (antes, espacio, grupo) = m.destructured
+            val cs = CODIGO.findAll(grupo).map { it.value.trim() }.toList()
+            vistos.addAll(cs)
+            val palabra = Texto.normalizar(antes).trim('(', '«', '"', ',', ':')
+            if (cs.isEmpty() || Regex("[.,;:)»\"!?]$").containsMatchIn(antes) || ANTES_DE_NOMBRE.none { Texto.normalizar(it) == palabra }) antes
+            else antes + espacio + cs.map { c -> if (c.startsWith("E")) "el capítulo ${c.drop(1).substringBefore('.')}" else c.substringAfter(':').substringBefore('#') }.distinct().joinToString(" y ")
+        }.replace(Regex("\\bde el (?=capítulo)"), "del ").replace(Regex("\\ba el (?=capítulo)"), "al ").replace(Regex(" ?\\(\\s*\\)"), "").replace(Regex(" +([.,;:])"), "$1")
+        return limpio.trim() to vistos.distinct()
+    }
+
     /** Lo que solo está en las fichas viene como código o como frase: la frase se deja, sin pasarse de larga. */
     private fun frases(m: Map<String, Any?>, k: String): List<String> =
         m.lista(k).flatMap { if (it is List<*>) it else listOf(it) }.map { Texto.recortar(it?.toString().orEmpty().trim().removePrefix("[").removeSuffix("]").trim(), 160) }.filter { it.isNotEmpty() }.distinct().take(4)
@@ -475,27 +518,29 @@ class Musa(
         temperatura: Double,
         fuentes: MutableList<String> = ArrayList(),
         maxRondas: Int = 3,
+        razonando: Boolean = false,
     ): String {
         var prompt = promptInicial
         repeat(maxRondas) {
-            val salida = generar(prompt, temperatura)
+            val salida = generar(prompt, temperatura, razonando)
             val llamada = ProtocoloHerramientas.detectar(salida) ?: return salida
             val res = herramientas.ejecutar(llamada, p.ajustes.internet)
             registro.add("${llamada.nombre}: ${llamada.args.texto(if (llamada.nombre == "calcular") "expresion" else "consulta").ifBlank { llamada.comoJson() }}")
             res.fuente?.let { fuentes.add(it) }
             prompt += "\n<llamada>${llamada.comoJson()}</llamada>\n<resultado>${res.texto}</resultado>"
         }
-        return generar("$prompt\nYa no hay más herramientas: responde ahora con el JSON final.", temperatura)
+        return generar("$prompt\nYa no hay más herramientas: responde ahora con el JSON final.", temperatura, razonando)
     }
 
     // =============================================================
     // Utilidades
     // =============================================================
 
-    private suspend fun generar(prompt: String, temperatura: Double): String {
+    private suspend fun generar(prompt: String, temperatura: Double, razonando: Boolean = false): String {
         check(generador.listo) { "La Musa no está cargada. Ve a Musa › Modelo." }
         _parcial.value = ""
-        return generador.generar(prompts.sistema, prompt, temperatura) { _parcial.value = it }
+        return if (razonando) generador.razonar(prompts.sistema, prompt, temperatura) { _parcial.value = it }
+        else generador.generar(prompts.sistema, prompt, temperatura) { _parcial.value = it }
     }
 
     private suspend fun pedirJson(plantilla: String, valores: Map<String, String>, temperatura: Double = 0.2): Map<String, Any?>? {
@@ -554,17 +599,47 @@ class Musa(
     }.ifBlank { "(sin fichas relacionadas)" }
 
     /** Lo que la ficha dice en sus campos: edad, ojos, estatura, con quién se relaciona… */
-    private fun datos(e: Entidad): List<String> = buildList {
-        if (e.rol.isNotBlank()) add("Rol: ${e.rol}")
+    private fun datos(e: Entidad, conRol: Boolean = true): List<String> = buildList {
+        if (conRol && e.rol.isNotBlank()) add("Rol: ${e.rol}")
         if (e.estatura > 0) add("Estatura: ${e.estatura.toInt()} cm")
         e.secciones.filter { it.titulo != "Frases" }.flatMap { it.campos }.filter { it.valor.isNotBlank() }
             .forEach { add((if (it.etiqueta.isBlank()) "" else "${it.etiqueta}: ") + Texto.recortar(it.valor.replace('\n', ' ').trim(), 240)) }
         p.entidad(e.padreId)?.let { add("Está en: ${it.nombre}") }
         p.entidad(e.duenoId)?.let { add("Lo tiene: ${it.nombre}") }
         p.relaciones.forEach { r ->
+            // Para revisar basta con decir cada vínculo una vez, desde su primera ficha.
+            if (!conRol && r.a != e.id) return@forEach
             val otra = p.entidad(if (r.a == e.id) r.b else if (r.b == e.id) r.a else return@forEach) ?: return@forEach
             add(if (r.a == e.id || !vinculoConSentido(r.tipo)) "${r.tipo} → ${otra.nombre}" else VINCULOS_AL_REVES[r.tipo]?.let { "$it → ${otra.nombre}" } ?: "${otra.nombre}: ${r.tipo} → ${e.nombre}")
         }
+    }
+
+    /** Los cambios de una corrección, palabra por palabra: «subio → subió». */
+    private fun cambiosEntre(antes: String, ahora: String): List<String> {
+        val a = antes.trim().split(Regex("\\s+")); val b = ahora.trim().split(Regex("\\s+"))
+        if (a.size > 1500 || b.size > 1500) return emptyList()
+        val t = Array(a.size + 1) { IntArray(b.size + 1) }
+        for (i in a.indices.reversed()) for (j in b.indices.reversed()) t[i][j] = if (a[i] == b[j]) t[i + 1][j + 1] + 1 else maxOf(t[i + 1][j], t[i][j + 1])
+        val res = ArrayList<String>()
+        var i = 0; var j = 0
+        while (i < a.size || j < b.size) {
+            if (i < a.size && j < b.size && a[i] == b[j]) { i++; j++; continue }
+            val i0 = i; val j0 = j
+            while ((i < a.size || j < b.size) && !(i < a.size && j < b.size && a[i] == b[j])) {
+                if (j >= b.size || i < a.size && t[i + 1][j] >= t[i][j + 1]) i++ else j++
+            }
+            val quitado = a.subList(i0, i); val puesto = b.subList(j0, j)
+            if (quitado.size == puesto.size) quitado.zip(puesto).forEach { (x, y) ->
+                if (x == y) return@forEach
+                // Sin la coma o el punto pegados, salvo que el cambio sea ese signo.
+                val (x1, y1) = x.trim { !it.isLetterOrDigit() } to y.trim { !it.isLetterOrDigit() }
+                res.add(if (x1 != y1 && x1.isNotEmpty() && y1.isNotEmpty()) "$x1 → $y1" else "$x → $y")
+            }
+            else if (quitado.isEmpty()) res.add("añadí «${puesto.joinToString(" ")}»")
+            else if (puesto.isEmpty()) res.add("quité «${quitado.joinToString(" ")}»")
+            else res.add("${quitado.joinToString(" ")} → ${puesto.joinToString(" ")}")
+        }
+        return res.distinct().let { if (it.size > 15) it.take(15) + "y ${it.size - 15} más" else it }
     }
 
     /** ¿Aparece ese nombre, o alguna de sus palabras propias? */
@@ -603,10 +678,17 @@ class Musa(
     }
 
     private companion object {
-        val CORREGIR = Regex("\\b(corrige|corrigeme|corrigelo|corregir|corregirme|corrijas|corrección|correccion)\\b|\\brevisa(me)? (la ortografia|este|el siguiente)|ortografia")
+        val CORREGIR = Regex("\\b(corrig\\w*|correg\\w*|corrij\\w*|correccion(es)?)\\b|\\brevisa(me)? (la ortografia|este|el siguiente)|ortografia")
+        val HABIAN = Regex("\\b([Hh])abían(?= (?:\\d|un[oa]s? |dos |tres |cuatro |cinco |seis |siete |ocho |nueve |diez |once |doce |veinte|treinta|cien|mil |much[oa]s |poc[oa]s |vari[oa]s |algun[oa]s |demasiad[oa]s ))")
         val SALUDO = Regex("^(hola|buenas|buenos dias|hey|gracias|muchas gracias|ok|listo|vale)\\b.{0,60}$|que (puedes|sabes) hacer|en que (me )?(puedes|ayudas)|como funcionas|quien eres")
+        /** Cuántas líneas del canon (y cuántas reglas) se revisan por escena: más, y la Musa se pierde. */
+        const val MAX_LINEAS = 30
+        /** Los códigos que mete en medio de la frase: van en los chips, no en el texto. */
+        private const val UN_CODIGO = "\\[(?:(?:E\\d+\\.\\d+(?: ¶\\d+)?|[FR]:[^\\],]+|Proyecto|Texto)(?:[,;] ?)?)+]"
+        val ENTRE_CORCHETES = Regex("(\\S*)( ?)($UN_CODIGO(?:(?:,| y|, y)? ?$UN_CODIGO)*)", RegexOption.IGNORE_CASE)
+        val ANTES_DE_NOMBRE = setOf("de", "en", "a", "con", "por", "según", "como", "desde", "hasta", "que", "sobre", "para", "ver", "y", "o", "entre", "tras", "del", "al")
         val CODIGO = Regex("\\bE\\d+\\.\\d+(?: ¶\\d+)?|\\b[FR]:[^\\]\",;#]+(?:#\\d+)?")
-        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide con|coinciden con|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
+        val SIN_CHOQUE = Regex("no se menciona|no menciona|solo (se )?menciona|coincide|coinciden|concuerda|no especifica|no (hay|existe) (contradiccion|ningun)|no contradice|es coherente|es consistente")
         /** Preguntas por el libro entero, no por un detalle. Va sobre el texto sin tildes. */
         val GENERAL = Regex("resum|\\bhistoria\\b|\\btrama\\b|\\bhilos?\\b|novela|\\blibro\\b|argumento|hasta (ahora|aqui|el momento)|\\bseguir\\b|continuar|\\bfinal\\b|\\bcapitulos\\b|personajes|protagonista|opinas|te parece")
         val NUMEROS = listOf(
